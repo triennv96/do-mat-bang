@@ -508,3 +508,9 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .hang-mau { display: flex; gap: 6px; }
 .o-mau-p { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--vien); font-size: 12px; color: #999; }
 .o-mau-p.chon { outline: 2px solid var(--cam); outline-offset: 2px; }
+.the6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.the6 button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px; border: 1px solid var(--vien); border-radius: 10px; background: #fff; font-size: 16px; }
+.the6 button small { font-size: 10px; color: #555; line-height: 1.1; text-align: center; }
+.the6 button:disabled { opacity: .35; }
+.the6 button.xoa small { color: var(--do); }
+.the6 button:not(:disabled):hover { border-color: var(--cam); }
