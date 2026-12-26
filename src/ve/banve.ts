@@ -499,7 +499,8 @@ export function BanVe(pr: Props) {
       const mut = cong(banLe, nhan(mo, r));
       const [B, D, M] = [S(banLe), S(dauKia), S(mut)];
       const rp = r * v.s;
-      const cw = ((D[0] - B[0]) * (M[1] - B[1]) - (D[1] - B[1]) * (M[0] - B[0])) > 0 ? 1 : 0;
+      // Cung đi từ đầu cánh (M) quanh bản lề (B) tới mép kia (D): sweep=1 khi góc M→D quay thuận chiều (y hướng xuống)
+      const cw = ((M[0] - B[0]) * (D[1] - B[1]) - (M[1] - B[1]) * (D[0] - B[0])) > 0 ? 1 : 0;
       phan.push(line(banLe, mut, 'canh-cua'));
       phan.push(html`<path d=${`M ${M[0]} ${M[1]} A ${rp} ${rp} 0 0 ${cw} ${D[0]} ${D[1]}`} class="cung-cua" />`);
     };
