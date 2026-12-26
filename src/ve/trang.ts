@@ -2,7 +2,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DS_MON, MAU_SAN, MON, NHOM, TEN_NHOM, VL_OP } from './danhmuc.ts';
-import { MAC_DINH_O, chuVi, dienTich, dinh, maMoi, tenTuong, tinhHoanThien, type CongTrinh, type DinhKem, type LoaiO, type Phong } from './mohinh.ts';
+import { MAC_DINH_O, giaTriO, kieuMoO, maO, soCanhO, trangThaiO, chuVi, dienTich, dinh, maMoi, tenTuong, tinhHoanThien, type CongTrinh, type DinhKem, type LoaiO, type Phong } from './mohinh.ts';
 
 type Sua = (f: (c: CongTrinh) => void) => void;
 const vnd = (v: number) => Math.round(v).toLocaleString('vi-VN');
@@ -319,3 +319,37 @@ export function DinhKemBang({ ct, sua, dich, onNhac, onDong, onChonDich, onXoaDi
 const KHO = 'dbg:kho';
 export const docKho = (): Record<string, CongTrinh> => { try { return JSON.parse(localStorage.getItem(KHO) || '{}'); } catch { return {}; } };
 export const ghiKho = (k: Record<string, CongTrinh>) => localStorage.setItem(KHO, JSON.stringify(k));
+
+// ---------- Phiếu cửa: mỗi cửa một trang để in / lưu PDF ----------
+export function inPhieuCua(ct: CongTrinh) {
+  const trang: string[] = [];
+  const TEN_MO: Record<string, string> = { quay: 'Mở quay', truot: 'Trượt', coDinh: 'Cố định' };
+  for (const p of ct.phong) for (const o of p.o) {
+    const i = p.tuong.findIndex(t => t.id === o.tuong); const t = p.tuong[i]; if (!t) continue;
+    const L = t.dai, C = p.caoTran, W = 560, k = (W - 80) / Math.max(L, 1), H = C * k + 90;
+    const X = (x: number) => 40 + x * k, Y = (y: number) => 30 + (C - y) * k;
+    const v = (kh: any) => `${trangThaiO(o, kh) === 'uoc' ? '≈' : ''}${Math.round(giaTriO(p, o, kh))}`;
+    const svg = `<svg viewBox="0 0 ${W} ${H}" width="100%"><rect x="${X(0)}" y="${Y(C)}" width="${L * k}" height="${C * k}" fill="#f3efe7" stroke="#333"/>
+      <rect x="${X(o.cach)}" y="${Y(o.cachSan + o.cao)}" width="${o.rong * k}" height="${o.cao * k}" fill="#fff" stroke="#8a5a2b" stroke-width="2"/>
+      <text x="${X(o.cach + o.rong / 2)}" y="${Y(o.cachSan + o.cao) - 6}" text-anchor="middle" font-size="13" font-weight="700">${v('rong')}</text>
+      <text transform="translate(${X(o.cach + o.rong) + 14} ${Y(o.cachSan + o.cao / 2)}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="700">${v('cao')}</text>
+      ${o.cachSan > 0 ? `<text transform="translate(${X(o.cach) - 8} ${Y(o.cachSan / 2)}) rotate(-90)" text-anchor="middle" font-size="12">${v('cachSan')}</text>` : ''}
+      <line x1="${X(0)}" y1="${Y(0) + 18}" x2="${X(L)}" y2="${Y(0) + 18}" stroke="#999"/>
+      <text x="${X(o.cach / 2)}" y="${Y(0) + 14}" text-anchor="middle" font-size="12">${v('cachDau')}</text>
+      <text x="${X(o.cach + o.rong + (L - o.cach - o.rong) / 2)}" y="${Y(0) + 14}" text-anchor="middle" font-size="12">${v('cachCuoi')}</text>
+      <text x="${X(L / 2)}" y="${Y(0) + 36}" text-anchor="middle" font-size="13" font-weight="700">Tường ${tenTuong(p, i)} · ${Math.round(L)}</text>
+      <text x="${X(0)}" y="${Y(C) - 8}" font-size="12" font-weight="700">${tenTuong(p, i).split('–')[0]}</text><text x="${X(L)}" y="${Y(C) - 8}" text-anchor="end" font-size="12" font-weight="700">${tenTuong(p, i).split('–')[1] || ''}</text>
+      <text transform="translate(${X(0) - 14} ${Y(C / 2)}) rotate(-90)" text-anchor="middle" font-size="11" fill="#666">trần ${C}</text></svg>`;
+    const anh = (ct.dinhKem || []).filter(d => d.dich === o.id && d.kieu !== 'am').map(d => d.kieu === 'ghi' ? `<p class="ghi">📝 ${d.noiDung}</p>` : `<img src="${noiDungDK(d)}">`).join('');
+    trang.push(`<section><div class="dau"><h1>${maO(p, o)} · ${MAC_DINH_O[o.loai].ten}</h1><span>${ct.ten} · ${p.ten}</span></div>
+      <table><tr><td>Rộng × cao</td><td><b>${v('rong')} × ${v('cao')} mm</b></td></tr><tr><td>Cao bậu</td><td>${v('cachSan')}</td></tr>
+      <tr><td>Kiểu mở</td><td>${TEN_MO[kieuMoO(o)]} · ${soCanhO(o)} cánh${o.vao ? ' · mở ra ngoài' : ''}${o.lat ? ' · bản lề góc cuối' : ''}</td></tr>
+      ${o.chatLieu ? `<tr><td>Chất liệu</td><td>${o.chatLieu}</td></tr>` : ''}${o.ghiChu ? `<tr><td>Ghi chú</td><td>${o.ghiChu}</td></tr>` : ''}</table>${svg}<div class="anh">${anh}</div>
+      <p class="chu">≈ là số ước, chưa đo · ${[ct.khach, ct.diaChi, ct.ngayDo || ct.suaLuc].filter(Boolean).join(' · ')}</p></section>`);
+  }
+  if (!trang.length) return false;
+  const w = window.open('', '_blank'); if (!w) return false;
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Phiếu cửa · ${ct.ten}</title><style>body{font:13px system-ui;margin:0}section{padding:28px 34px;page-break-after:always;max-width:720px;margin:auto}.dau{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #e8742a;padding-bottom:6px}h1{font-size:22px;margin:0}table{margin:12px 0;border-collapse:collapse}td{padding:3px 14px 3px 0}td:first-child{color:#777}.anh img{max-width:48%;margin:4px;border-radius:6px}.ghi{background:#fff7e6;padding:6px 8px;border-radius:6px}.chu{color:#999;font-size:11px}</style>${trang.join('')}`);
+  w.document.close(); setTimeout(() => w.print(), 400);
+  return true;
+}

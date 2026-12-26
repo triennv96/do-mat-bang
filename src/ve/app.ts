@@ -8,7 +8,7 @@ import { BangMatCat, BangThang } from './bang-thang.ts';
 import { MatDung } from './matdung.ts';
 import { cotGoc } from './cotgoc.ts';
 import { SapXep } from './sapxep.ts';
-import { BangGia, CaiDat, DinhKemBang, DuToan, HoanThienCT, apMacDinh, apVatLieuThem, docKho, duToan, ghiKho, type DichDK } from './trang.ts';
+import { BangGia, CaiDat, DinhKemBang, DuToan, HoanThienCT, apMacDinh, apVatLieuThem, inPhieuCua, docKho, duToan, ghiKho, type DichDK } from './trang.ts';
 import { hinhThang, layThang } from './thang.ts';
 import { Xem3D } from './xem3d.ts';
 import {
@@ -740,7 +740,8 @@ export function App() {
             <b>${m.ph.ten}</b> · ${m.ten}: ${m.khoa.map(k => CHU_THIEU[k]).join(', ')}</button>`)}
             ${thieu.length > 30 && html`<small class="mo">… và ${thieu.length - 30} mục nữa</small>`}</div>
           <button class="hang-chinh" onClick=${() => doThieu()}>📏 Đo lần lượt các chỗ còn thiếu</button>`}
-        <div class="luoi2"><button class="o-vuong" onClick=${() => { setDichDK(null); setTrang('dinhKem'); }}>📎 Đính kèm</button><button class="o-vuong" onClick=${guiCho}>↗ Gửi cho</button></div>`;
+        <div class="luoi2"><button class="o-vuong" onClick=${() => { setDichDK(null); setTrang('dinhKem'); }}>📎 Đính kèm</button><button class="o-vuong" onClick=${guiCho}>↗ Gửi cho</button></div>
+        <button class="hang" onClick=${() => { if (!inPhieuCua(ct)) setNhac({ s: 'Chưa có cửa nào để in phiếu' }); }}>🖨 Phiếu cửa (${ct.phong.reduce((s, x) => s + x.o.length, 0)}) · mỗi cửa 1 trang → In / PDF</button>`;
     })()}
     ${ct.phong.map(ph => { const t = tongKet(ph); return html`<button class=${'the-tk' + (ph.id === p.id ? ' chon' : '')} onClick=${() => { setIdP(ph.id); setVua(v => v + 1); }}>
       <div class="tk-dau"><b>${ph.ten}</b><span class="so-lon">${m2(t.dienTich)} m²</span></div>
