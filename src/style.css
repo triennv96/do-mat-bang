@@ -492,3 +492,15 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .ds-thieu { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; }
 .ds-thieu button { text-align: left; font-size: 12.5px; padding: 6px 8px; border-radius: 8px; background: #fff7f0; border: 0; line-height: 1.35; }
 .ds-thieu button:hover { background: #fdeadb; }
+.ghim { cursor: pointer; }
+.ghim path { fill: #d64541; stroke: #fff; stroke-width: 1.5; }
+.ghim text { font: 700 10px sans-serif; fill: #fff; pointer-events: none; }
+.do-diem { fill: #2f80c9; stroke: #fff; stroke-width: 2; pointer-events: none; }
+.do-duong { stroke: #2f80c9; stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
+.do-nhan rect { fill: #2f80c9; }
+.do-nhan text { font: 700 12px sans-serif; fill: #fff; }
+.do-nhan { pointer-events: none; }
+.khao-sat { position: absolute; right: 12px; bottom: 118px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 7; }
+.khao-sat > button { height: 40px; border-radius: 20px; background: #fff; border: 1px solid var(--vien); box-shadow: 0 2px 6px #0001; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.khao-sat > button.chinh { background: #1f2328; color: #fff; border-color: #1f2328; }
+.khao-sat > button.bat { background: var(--cam); color: #fff; border-color: var(--cam); }

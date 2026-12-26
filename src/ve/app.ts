@@ -88,6 +88,9 @@ export function App() {
   const setThangBan = (k: 'sua' | 'mc' | null, id?: string) => setThangBanS(k ? { id: id || (chon?.kieu === 'vat' ? chon.id : ''), k } : null);
   const [mcVe, setMcVe] = useState<number | null>(null);
   const [sapXep, setSapXep] = useState(false);
+  const [khaoSat, setKhaoSat] = useState<'ghim' | 'do2' | null>(null);
+  const [moKS, setMoKS] = useState(false);
+  const [doDiem, setDoDiem] = useState<[number, number][]>([]);
   const [trang, setTrang] = useState<'caiDat' | 'duToan' | 'bangGia' | 'hoanThien' | 'dinhKem' | null>(null);
   const [dichDK, setDichDK] = useState<DichDK | null>(null);
   const [tangXemS, setTangXem] = useState<number | null>(null);
@@ -131,6 +134,7 @@ export function App() {
   };
 
   const doiCc = (k: CongCu) => {
+    setKhaoSat(null); setDoDiem([]);
     setCc(k); setBong(null); setBongVat(null); setBan(null); setSangSo(null); setMenu(null); setMdT(null); setCgJ(null);
     if (k === 've' || k === 'dat') setChon(null);
     if (k === 'do') batDauDo();
@@ -197,6 +201,39 @@ export function App() {
     }
     setBan(null); setChon(null);
     setNhac({ s: bo.size ? `Đã đi hết — còn ${bo.size} số bỏ qua` : '✓ Đã đo đủ mọi số' });
+  };
+  const chamNen = (q: [number, number]) => {
+    if (khaoSat === 'do2') { setDoDiem(d => d.length >= 2 ? [q] : [...d, q]); return; }
+    if (khaoSat === 'ghim') {
+      const id = maMoi();
+      const so = (ct.ghim || []).filter(g => g.phong === p.id).length + 1;
+      sua(c => { (c.ghim ||= []).push({ id, phong: p.id, x: Math.round(q[0]), y: Math.round(q[1]) }); });
+      setKhaoSat(null);
+      setDichDK({ loai: 'ghim', id, phong: p.id, ten: `Ghim ${so} · ${p.ten}` }); setTrang('dinhKem');
+    }
+  };
+  const doCheo = () => {
+    const ph = hien(), n = ph.tuong.length;
+    if (!ph.khep || n < 4) { setNhac({ s: 'Đo chéo cần phòng khép kín từ 4 tường' }); return; }
+    const chon2 = prompt(`Đo chéo giữa 2 góc cách nhau một góc (VD: ${tenGoc(0)}${tenGoc(2)}). Nhập tên 2 góc:`, tenGoc(0) + tenGoc(2));
+    if (!chon2) return;
+    const ten = chon2.toUpperCase().replace(/[^A-Z]/g, '');
+    let i = -1;
+    for (let k = 0; k < n; k++) { const a = tenGoc(k), b = tenGoc((k + 2) % n); if (ten === a + b || ten === b + a) { i = k; break; } }
+    if (i < 0) { setNhac({ s: 'Chọn 2 góc cách nhau đúng một góc, VD ' + tenGoc(0) + tenGoc(2) }); return; }
+    const a = ph.tuong[i].dai, b = ph.tuong[(i + 1) % n].dai, j = (i + 1) % n;
+    setBan({
+      tieuDe: `Đường chéo ${tenGoc(i)}–${tenGoc((i + 2) % n)}`, phu: `${ph.ten} · phòng tự nắn góc ${tenGoc(j)} cho khớp`,
+      xong: d => {
+        const cos = (a * a + b * b - d * d) / (2 * a * b);
+        if (!(cos > -1 && cos < 1)) { setNhac({ s: `Đường chéo phải nằm giữa ${Math.round(Math.abs(a - b))} và ${Math.round(a + b)}` }); return; }
+        const g = Math.acos(cos) * 180 / Math.PI;
+        let lech = 0;
+        sua((_, p2) => { lech = datGoc(p2, j, g); });
+        setBan(null);
+        setNhac({ s: `Đã nắn góc ${tenGoc(j)} = ${(Math.round(g * 10) / 10).toLocaleString('vi-VN')}°${lech > 5 ? ` · còn hở ${Math.round(lech)} mm` : ''}` });
+      },
+    });
   };
   const batDauDo = () => {
     const ph = hien();
@@ -583,7 +620,7 @@ export function App() {
         if (e.key === 'Backspace') { datGt(gtR.current.slice(0, -1)); e.preventDefault(); return; }
         if (e.key === 'Enter') { e.preventDefault(); xongSo(); return; }
         if (e.key === 'Tab' && banR.current?.ke) { e.preventDefault(); banR.current.ke(); return; }
-        if (e.key === 'Escape') { setBan(null); setSangSo(null); if (s.cc === 'do') setCc('chon'); return; }
+        if (e.key === 'Escape') { setKhaoSat(null); setDoDiem([]); setBan(null); setSangSo(null); if (s.cc === 'do') setCc('chon'); return; }
         return;
       }
       if (e.key === 'Escape') { setBong(null); setBongVat(null); setChon(null); setMenu(null); return; }
@@ -908,6 +945,7 @@ export function App() {
         ${p.tuong.length >= 3 && !coXien && html`<button class="hang" onClick=${() => setHienGoc(!hienGoc)}>∠ ${hienGoc ? 'Ẩn góc' : 'Chỉnh góc / tường xiên (phòng không vuông)'}</button>`}
         <button class="hang" onClick=${() => { setChon({ kieu: 'phong' }); setMenu('phong'); }}>▢ Chọn phòng (xoay, lật, nhân bản…)</button>
         <div class="luoi3 ht-nut">${(['tran', 'tuong', 'san'] as const).map(k => html`<button class="o-vuong" onClick=${() => { setHtTab(k); setMenu('ht'); }}>${{ tran: '▭ Trần', tuong: '▥ Tường', san: '▦ Sàn' }[k]}</button>`)}</div>
+        ${p.khep && p.tuong.length >= 4 && html`<button class="hang" onClick=${doCheo}>⤢ Đo chéo (phòng tự nắn)</button>`}
         ${p.khep && html`<button class="hang" onClick=${() => { setCgJ(0); setCgSo(cotGoc(p, 0) || [100, 100]); }}>▣ Cột góc đưa ra</button>`}
         <button class="hang" onClick=${() => doiCc('do')}>📏 Đo lần lượt <kbd>N</kbd></button>
         <button class="hang" onClick=${() => moDinhKem({ loai: 'phong', id: p.id })}>📎 Đính kèm phòng</button>
@@ -935,6 +973,7 @@ export function App() {
       ${!p.khep && p.tuong.length >= 2 && html`<button class="chip-nut" onClick=${khepVaBao}>◯ Khép phòng</button>`}
       ${!p.khep && p.tuong.length > 0 && html`<button class="chip-nut" onClick=${xoaTuongCuoi}>↶ Bỏ tường cuối</button>`}
       ${p.tuong.length > 0 && html`<button class="chip-nut" onClick=${xoaTrang}>🧹 Xoá trắng</button>`}
+      <button class=${'chip-nut' + (khaoSat === 'do2' ? ' chon' : '')} onClick=${() => { setKhaoSat(khaoSat === 'do2' ? null : 'do2'); setDoDiem([]); }}>📐 Đo 2 điểm</button>
     </div>`
     : null;
   const dsMonHien = timDat.trim() ? timMon(timDat) : DS_MON.filter(x => x.nhom === nhomDat);
@@ -1021,7 +1060,7 @@ export function App() {
               ${phongTang.length ? html`<button class="chip-nut" onClick=${() => { const t2 = tangXem + 1; sua((c, ph) => { ph.tang = t2; c.soTang = Math.max(soTang, t2 + 1); }); setTangXem(t2); }}>⇧ Lên tầng</button>`
                 : tangXem === soTang - 1 && soTang > 1 && html`<button class="chip-nut" onClick=${() => { sua(c => { c.soTang = soTang - 1; }); setTangXem(soTang - 2); }}>✕ Bỏ tầng trống</button>`}</div>
             ${phongTang.some(x => x.id === p.id) && html`<div class="hang-nut-sx"><button class="chip-nut" onClick=${() => xoayPhong(90)}>⟳ 90°</button><button class="chip-nut" onClick=${latPhong}>⇋ Lật</button><button class="chip-nut" onClick=${latDoc}>⇵ Lật</button><button class="chip-nut" onClick=${() => { setSapXep(false); setCc('chon'); setVua(v => v + 1); }}>✎ Mở phòng</button></div>`}
-          </div>` : html`<${BanVe} p=${p} congCu=${cc} veKieu=${veKieu} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} gocSang=${cgJ} datMon=${datMon} bongVat=${bongVat} onBongVat=${setBongVat} onDoiVat=${doiVat} onChamKc=${chamKc} onChamSoVat=${soVat} bong=${bong} vuaKhung=${vua}
+          </div>` : html`<${BanVe} p=${p} congCu=${cc} veKieu=${veKieu} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} chamNen=${khaoSat ? chamNen : null} doDiem=${doDiem} ghim=${(ct.ghim || []).filter(g => g.phong === p.id).map((g, i) => ({ ...g, so: i + 1 }))} onChamGhim=${(id: string) => { const so = (ct.ghim || []).filter(g => g.phong === p.id).findIndex(g => g.id === id) + 1; setDichDK({ loai: 'ghim', id, phong: p.id, ten: `Ghim ${so} · ${p.ten}` }); setTrang('dinhKem'); }} gocSang=${cgJ} datMon=${datMon} bongVat=${bongVat} onBongVat=${setBongVat} onDoiVat=${doiVat} onChamKc=${chamKc} onChamSoVat=${soVat} bong=${bong} vuaKhung=${vua}
           onBong=${setBong} onChon=${(c: Chon) => { setChon(c); setMenu(null); if (ban && !sangSo) setBan(null); }} onChamSo=${(id: string) => moSo(id)} onVe=${onVe}
           onDoiO=${keoO}
           onNhac=${(s: string) => setNhac({ s })} />`}
@@ -1029,6 +1068,11 @@ export function App() {
         ${hopBongVat}
         ${nhac && html`<div class="nhac">${nhac.s}${nhac.nut && html`<button onClick=${() => { nhac.nut!.lam(); setNhac(null); }}>${nhac.nut.ten}</button>`}</div>`}
         <div class="nut-noi"><button title="Vừa khung" onClick=${() => setVua(v => v + 1)}>${IC.khung}</button></div>
+        ${!sapXep && html`<div class="khao-sat">
+          ${moKS && html`<button onClick=${() => { setMoKS(false); moDinhKem({ loai: 'phong', id: p.id }); }}>📷 Chụp</button>
+            <button class=${khaoSat === 'ghim' ? 'bat' : ''} onClick=${() => { setMoKS(false); setKhaoSat('ghim'); setNhac({ s: 'Chạm vào chỗ cần ghim trên mặt bằng' }); }}>📍 Ghim</button>
+            <button class=${khaoSat === 'do2' ? 'bat' : ''} onClick=${() => { setMoKS(false); setKhaoSat('do2'); setDoDiem([]); setNhac({ s: 'Chạm 2 điểm để đo khoảng cách (bắt vào góc phòng)' }); }}>📐 Đo 2 điểm</button>`}
+          <button class=${khaoSat ? 'bat' : 'chinh'} onClick=${() => { if (khaoSat) { setKhaoSat(null); setDoDiem([]); } else setMoKS(!moKS); }}>${khaoSat ? '✕ Thoát ' + (khaoSat === 'ghim' ? 'ghim' : 'đo') : moKS ? '✕' : '◎ Khảo sát'}</button></div>`}
         ${thanhDuoi}
       </main>
       <aside class=${'bang-phai' + (ban || chon || menu === 'phong' || menu === 'ht' || cc === 'tong' ? ' mo-dt' : '')}>${bang}</aside>
@@ -1041,7 +1085,7 @@ export function App() {
     ${trang === 'duToan' && html`<${DuToan} ct=${ct} sua=${sua} onBangGia=${() => setTrang('bangGia')} onHoanThien=${() => setTrang('hoanThien')} onDong=${() => setTrang(null)} />`}
     ${trang === 'bangGia' && html`<${BangGia} ct=${ct} sua=${sua} onDong=${() => setTrang('duToan')} />`}
     ${trang === 'hoanThien' && html`<${HoanThienCT} ct=${ct} sua=${sua} onDuToan=${() => setTrang('duToan')} onDong=${() => setTrang(null)} />`}
-    ${trang === 'dinhKem' && html`<${DinhKemBang} ct=${ct} sua=${sua} dich=${dichDK} onNhac=${(s: string) => setNhac({ s })} onDong=${() => setTrang(null)}
+    ${trang === 'dinhKem' && html`<${DinhKemBang} ct=${ct} sua=${sua} dich=${dichDK} onXoaDich=${dichDK?.loai === 'ghim' ? () => { if (!confirm('Xoá ghim này cùng ảnh/ghi chú của nó?')) return; sua(c => { c.ghim = (c.ghim || []).filter(g => g.id !== dichDK!.id); for (const d of (c.dinhKem || []).filter(x => x.dich === dichDK!.id)) if (d.noiDung.startsWith('ref:')) localStorage.removeItem('dbg:dk:' + d.noiDung.slice(4)); c.dinhKem = (c.dinhKem || []).filter(x => x.dich !== dichDK!.id); }); setTrang(null); } : undefined} onNhac=${(s: string) => setNhac({ s })} onDong=${() => setTrang(null)}
       onChonDich=${(d: any) => { const ph = ct.phong.find(x => x.id === (d.phong || d.dich)); if (ph) { setIdP(ph.id); setTrang(null); if (d.loai === 'tuong' || d.loai === 'o' || d.loai === 'vat') setChon({ kieu: d.loai, id: d.dich } as any); setVua(v => v + 1); } }} />`}
     ${xem3d && html`<${Xem3D} p=${p} ten=${ct.ten} dong=${() => setXem3d(false)} />`}
   </div>`;

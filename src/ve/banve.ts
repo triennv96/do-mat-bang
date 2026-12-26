@@ -35,6 +35,10 @@ interface Props {
   onDoiO: (id: string, cach: number, xong: boolean) => void;
   onNhac: (s: string) => void;
   vuaKhung: number;
+  chamNen?: ((q: Diem) => void) | null;  // chế độ chạm nền (ghim, đo 2 điểm)
+  ghim?: { id: string; x: number; y: number; so: number }[];
+  onChamGhim?: (id: string) => void;
+  doDiem?: Diem[];
   gocSang?: number | null;             // góc đang hỏi cột góc                      // đổi số này để ép vừa khung
 }
 
@@ -377,6 +381,18 @@ export function BanVe(pr: Props) {
   H.goc.forEach((g, j) => { if (g) el.push(html`<polygon key=${'g' + j} points=${pts([g.v, g.p1, g.m, g.p2])} class="cot-goc" />`); });
   p.tuong.forEach((_, j) => { const c = hinhCotGoc(p, j); if (c) el.push(html`<polygon key=${'cg' + j} points=${pts(c)} class=${'cot-goc dua' + (pr.gocSang === j ? ' sang' : '')} />`); });
   if (pr.gocSang != null && H.d[pr.gocSang]) { const [x, y] = S(H.d[pr.gocSang]); el.push(html`<circle key="gsang" cx=${x} cy=${y} r="14" class="goc-sang" />`); }
+  const tren: any[] = [];
+  for (const g of pr.ghim || []) { const [x, y] = S([g.x, g.y]); tren.push(html`<g key=${'gh' + g.id} class="ghim" transform=${`translate(${x} ${y})`} onPointerDown=${(e: PointerEvent) => { e.stopPropagation(); pr.onChamGhim?.(g.id); }}><path d="M0 0 C-9 -12 -11 -16 -11 -21 A11 11 0 1 1 11 -21 C11 -16 9 -12 0 0Z" /><text y="-17" text-anchor="middle">${g.so}</text></g>`); }
+  if (pr.doDiem?.length) {
+    const [a, b] = pr.doDiem.map(S);
+    tren.push(html`<circle key="dd0" cx=${a[0]} cy=${a[1]} r="5" class="do-diem" />`);
+    if (b) {
+      const L = Math.hypot(pr.doDiem[1][0] - pr.doDiem[0][0], pr.doDiem[1][1] - pr.doDiem[0][1]);
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      tren.push(html`<line key="ddl" x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} class="do-duong" /><circle key="dd1" cx=${b[0]} cy=${b[1]} r="5" class="do-diem" />
+        <g key="ddt" transform=${`translate(${m[0]} ${m[1] - 14})`} class="do-nhan"><rect x="-34" y="-11" width="68" height="22" rx="11" /><text text-anchor="middle" y="4">${Math.round(L)}</text></g>`);
+    }
+  }
   // Mặt trong (nét đậm) và đường chọn
   for (const w of H.tuong) {
     const [a, b] = [S(w.a), S(w.b)];
@@ -692,7 +708,15 @@ export function BanVe(pr: Props) {
   for (let x = Math.floor(gx0 / buocLuoi) * buocLuoi; x <= gx1; x += buocLuoi) { const sx = x * v.s + v.tx; luoi.push(html`<line x1=${sx} y1="0" x2=${sx} y2=${h0} class=${x % (buocLuoi * 5) === 0 ? 'luoi dam' : 'luoi'} />`); }
   for (let y = Math.floor(gy0 / buocLuoi) * buocLuoi; y <= gy1; y += buocLuoi) { const sy = y * v.s + v.ty; luoi.push(html`<line x1="0" y1=${sy} x2=${w0} y2=${sy} class=${y % (buocLuoi * 5) === 0 ? 'luoi dam' : 'luoi'} />`); }
 
-  return html`<svg ref=${svg} class=${'ban-ve cc-' + congCu} onPointerDown=${xuong} onPointerMove=${di} onPointerUp=${len} onPointerCancel=${len}
+  return html`<svg ref=${svg} class=${'ban-ve cc-' + congCu} onPointerDownCapture=${(e: PointerEvent) => {
+        if (!pr.chamNen || e.button !== 0 || (e.target as Element).closest?.('.ghim')) return;
+        e.stopPropagation();
+        const [x, y] = toaDo(e);
+        let bat: Diem = W(x, y);
+        for (const g of H.d) { const [gx, gy] = S(g); if (Math.hypot(gx - x, gy - y) <= R_CHAM) bat = g; }
+        pr.chamNen(bat);
+      }}
+      onPointerDown=${xuong} onPointerMove=${di} onPointerUp=${len} onPointerCancel=${len}
       onContextMenu=${(e: Event) => e.preventDefault()}>
     <defs><pattern id="gach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="gach" /></pattern></defs>
     <g class="luoi-g">${luoi}</g>
@@ -703,6 +727,7 @@ export function BanVe(pr: Props) {
     ${nhanGoc}
     ${nhanBong}
     ${veDo}
+    ${tren}
     <g transform=${`translate(16 ${h0 - 18})`} class="thuoc"><line x1="0" y1="0" x2=${buoc * v.s} y2="0" /><line x1="0" y1="-4" x2="0" y2="4" /><line x1=${buoc * v.s} y1="-4" x2=${buoc * v.s} y2="4" /><text x="0" y="-7">${daySo(buoc)}</text></g>
   </svg>`;
 }

@@ -98,7 +98,7 @@ export interface CongTrinh {
 }
 
 /** Ghi chú / ảnh / ghi âm / bản vẽ tay gắn vào phòng, tường, cửa hay đồ vật. */
-export interface DinhKem { id: string; loai: 'phong' | 'tuong' | 'o' | 'vat' | 'ct'; dich: string; phong?: string; kieu: 'ghi' | 'anh' | 'am' | 've'; noiDung: string; luc: string }
+export interface DinhKem { id: string; loai: 'phong' | 'tuong' | 'o' | 'vat' | 'ct' | 'ghim'; dich: string; phong?: string; kieu: 'ghi' | 'anh' | 'am' | 've'; noiDung: string; luc: string }
 
 export const MAC_DINH_O: Record<LoaiO, { ten: string; rong: number; cao: number; cachSan: number }> = {
   cuaDi: { ten: 'Cửa đi', rong: 900, cao: 2100, cachSan: 0 },

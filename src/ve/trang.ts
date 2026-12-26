@@ -255,7 +255,7 @@ function VeTay({ onLuu, onHuy }: { onLuu: (d: string) => void; onHuy: () => void
   </div></div>`;
 }
 
-export function DinhKemBang({ ct, sua, dich, onNhac, onDong, onChonDich }: { ct: CongTrinh; sua: Sua; dich: DichDK | null; onNhac: (s: string) => void; onDong: () => void; onChonDich: (d: DinhKem) => void }) {
+export function DinhKemBang({ ct, sua, dich, onNhac, onDong, onChonDich, onXoaDich }: { ct: CongTrinh; sua: Sua; dich: DichDK | null; onNhac: (s: string) => void; onDong: () => void; onChonDich: (d: DinhKem) => void; onXoaDich?: () => void }) {
   const [ghi, setGhi] = useState('');
   const [veTay, setVeTay] = useState(false);
   const [thu, setThu] = useState<{ rec: MediaRecorder; bd: number } | null>(null);
@@ -291,6 +291,7 @@ export function DinhKemBang({ ct, sua, dich, onNhac, onDong, onChonDich }: { ct:
     if (d.loai === 'phong') return p?.ten || 'Phòng';
     if (d.loai === 'tuong' && p) { const i = p.tuong.findIndex(t => t.id === d.dich); return `${p.ten} · tường ${i >= 0 ? tenTuong(p, i) : '?'}`; }
     if (d.loai === 'ct') return 'Công trình';
+    if (d.loai === 'ghim') return (p ? p.ten + ' · ' : '') + 'ghim ' + ((ct.ghim || []).filter(g => g.phong === p?.id).findIndex(g => g.id === d.dich) + 1);
     return (p ? p.ten + ' · ' : '') + (d.loai === 'o' ? 'cửa' : 'đồ vật');
   };
   return html`<div class="trang-phu"><div class="trang-khung">
@@ -301,7 +302,8 @@ export function DinhKemBang({ ct, sua, dich, onNhac, onDong, onChonDich }: { ct:
       <button class="o-vuong" onClick=${() => chonAnh(false)}>🖼<small>Thư viện</small></button>
       <button class=${'o-vuong' + (thu ? ' dang-thu' : '')} onClick=${ghiAm}>${thu ? '■' : '🎙'}<small>${thu ? 'Dừng ghi' : 'Ghi âm'}</small></button></div>
       <textarea class="o-ghi" placeholder="Ghi chú (VD: tường bị nứt, khách muốn ốp lam sóng…)" value=${ghi} onInput=${(e: any) => setGhi(e.target.value)} />
-      <button class="hang-chinh" disabled=${!ghi.trim()} onClick=${() => { them('ghi', ghi.trim()); setGhi(''); }}>Lưu ghi chú</button>`}
+      <button class="hang-chinh" disabled=${!ghi.trim()} onClick=${() => { them('ghi', ghi.trim()); setGhi(''); }}>Lưu ghi chú</button>
+      ${onXoaDich && html`<button class="hang do-chu nho" onClick=${onXoaDich}>✕ Xoá ghim này</button>`}`}
     <div class="nhan">Đã có (${ds.length})</div>
     <div class="cuon">${ds.length ? [...ds].reverse().map(d => html`<div class="dk-muc">
       <div class="dk-noi">${d.kieu === 'ghi' ? html`<p>${d.noiDung}</p>` : d.kieu === 'am' ? html`<audio controls src=${noiDungDK(d)} />` : html`<img src=${noiDungDK(d)} onClick=${() => setXem(noiDungDK(d))} />`}</div>

@@ -145,3 +145,26 @@ test('rải đèn: 6 đèn trong phòng 4000×3000, hoàn thiện tính ốp tr�
   assert.equal(Math.round(h.op * 100) / 100, 4 * 2.7 - 0.9 * 2.1);
   assert.equal(h.len, 14 - 0.9);
 });
+
+test('còn thiếu: tường chưa đo và cửa chưa có số được liệt kê, đo xong thì hết', async () => {
+  const { conThieu, datSoO } = await import('../src/ve/mohinh.ts');
+  const p = phongChuNhat([0, 0], 4000, 3000, 'P');
+  p.tuong.forEach(t => { t.daDo = true; });
+  p.o.push({ id: 'c1', tuong: p.tuong[0].id, loai: 'cuaDi', rong: 900, cao: 2100, cachSan: 0, cach: 500 } as any);
+  let ds = conThieu(p);
+  assert.equal(ds.length, 1);
+  assert.deepEqual(ds[0].khoa, ['cachDau', 'rong', 'cachCuoi', 'cao']);
+  datSoO(p, p.o[0], 'cachDau', 600); datSoO(p, p.o[0], 'rong', 800); datSoO(p, p.o[0], 'cao', 2200);
+  ds = conThieu(p);
+  assert.equal(ds.length, 0);
+});
+
+test('đo chéo: chữ nhật 4000×3000, đường chéo 5000 thì góc B vuông', () => {
+  const p = phongChuNhat([0, 0], 4000, 3000, 'P');
+  p.tuong.forEach(t => { t.daDo = true; });
+  const a = 4000, b = 3000, d = 4800;
+  const g = Math.acos((a * a + b * b - d * d) / (2 * a * b)) * 180 / Math.PI;
+  datGoc(p, 1, g);
+  const q = dinh(p);
+  gan(Math.hypot(q[2][0] - q[0][0], q[2][1] - q[0][1]), 4800, 1);
+});
