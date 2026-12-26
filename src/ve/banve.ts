@@ -538,13 +538,14 @@ export function BanVe(pr: Props) {
     phan.push(html`<polygon points=${pts(khung)} class="o-vien" onPointerDown=${bam} />`);
     return html`<g key=${(id || 'bong') + la} class=${cls}>${phan}</g>`;
   };
-  for (const o of p.o) el.push(veO(o, 'that'));
-  if (pr.bong) el.push(veO(pr.bong, 'bong'));
 
   // Đồ vật: thảm dưới cùng, đồ treo trần trên cùng
   const thuTu = (x: Vat) => (MON[x.mon]?.hinh === 'tham' ? 0 : MON[x.mon]?.tran ? 2 : 1);
   for (const vt of [...vats].sort((a, b) => thuTu(a) - thuTu(b))) el.push(veVat(vt, false));
   if (pr.bongVat) el.push(veVat(pr.bongVat, true));
+  // Cửa vẽ sau đồ vật để cánh + cung mở không bị che
+  for (const o of p.o) el.push(veO(o, 'that'));
+  if (pr.bong) el.push(veO(pr.bong, 'bong'));
 
   // Số đo
   const so: any[] = [];
