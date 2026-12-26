@@ -22,9 +22,19 @@ export interface O {
   cao: number;
   cach: number;      // từ đỉnh đầu tường tới mép gần của ô
   cachSan: number;
-  lat?: boolean;     // cửa đi: bản lề ở đầu kia
-  vao?: boolean;     // cửa đi: mở ra ngoài thay vì vào trong
+  lat?: boolean;     // bản lề ở góc cuối (mặc định góc đầu)
+  vao?: boolean;     // mở ra ngoài (mặc định mở vào trong)
+  kieuMo?: KieuMo;   // mặc định: cửa đi mở quay, cửa sổ mở quay
+  soCanh?: number;   // 0 hoặc không có = tự theo bề rộng
+  ma?: string;       // mã tự đặt; trống thì tự đánh D1, S1…
+  chatLieu?: string;
+  ghiChu?: string;
+  do?: KhoaO[];      // các số đã đo, theo thứ tự nhập (cũ trước)
+  soDo?: Partial<Record<KhoaO, number>>;  // giá trị đã đo
 }
+
+export type KieuMo = 'quay' | 'truot' | 'coDinh';
+export type KhoaO = 'cachDau' | 'rong' | 'cachCuoi' | 'cao' | 'cachSan' | 'denTran';
 
 export interface Phong {
   id: string;
@@ -219,7 +229,7 @@ export function khoaGocChan(p: Phong) {
   });
 }
 
-const lamTron = (p: Phong) => { for (const t of p.tuong) if (!t.daDo) t.dai = Math.round(t.dai); };
+const lamTron = (p: Phong) => { for (const t of p.tuong) if (!t.daDo) t.dai = Math.round(t.dai); chuanO(p); };
 
 /** Khép phòng: thêm tường cuối về đỉnh đầu, nắn hướng (manh: vẽ kéo; yếu: vẽ đa giác), khoá góc chẵn, giải. */
 export function khepPhong(p: Phong, manh = true) {
@@ -336,6 +346,106 @@ export function phongMau(m: MauHinh, ten: string): Phong {
 export const chuVi = (p: Phong) => p.tuong.reduce((s, t) => s + t.dai, 0);
 
 /** Kiểm ô có nằm gọn trong tường không. */
+// ---------- Ô cửa: số đo, tự tính, ước ----------
+const BO_NGANG: KhoaO[] = ['cachDau', 'rong', 'cachCuoi'];
+const BO_DOC: KhoaO[] = ['cachSan', 'cao', 'denTran'];
+const boCua = (k: KhoaO) => (BO_NGANG.includes(k) ? BO_NGANG : BO_DOC);
+
+export const CHU_O: Record<KhoaO, string> = {
+  cachDau: 'Cách góc', rong: 'Rộng', cachCuoi: 'Cách góc', cao: 'Cao', cachSan: 'Cao bậu (đáy cách sàn)', denTran: 'Từ đỉnh tới trần',
+};
+
+/** Giá trị một số của ô (mm). */
+export function giaTriO(p: Phong, o: O, k: KhoaO): number {
+  const L = p.tuong.find(t => t.id === o.tuong)?.dai ?? 0;
+  switch (k) {
+    case 'cachDau': return o.cach;
+    case 'rong': return o.rong;
+    case 'cachCuoi': return L - o.cach - o.rong;
+    case 'cachSan': return o.cachSan;
+    case 'cao': return o.cao;
+    case 'denTran': return p.caoTran - o.cachSan - o.cao;
+  }
+}
+
+/** 'do' = đã đo, 'tinh' = tự tính từ hai số đo kia, 'uoc' = ước theo hình. */
+export function trangThaiO(o: O, k: KhoaO): 'do' | 'tinh' | 'uoc' {
+  const d = o.do || [];
+  if (d.includes(k)) return 'do';
+  return boCua(k).filter(x => x !== k && d.includes(x)).length === 2 ? 'tinh' : 'uoc';
+}
+
+/** Tính lại hai số lưu (cách đầu, rộng / bậu, cao) từ các số đã đo; số không đo thì giữ như hình. */
+function apDung(p: Phong, o: O, bo: KhoaO[], uuTienDoi: KhoaO) {
+  const d = o.do || [], sd = o.soDo || {};
+  const L = p.tuong.find(t => t.id === o.tuong)?.dai ?? 0;
+  const T = bo === BO_NGANG ? L : p.caoTran;
+  const v: Partial<Record<KhoaO, number>> = {};
+  for (const k of bo) v[k] = d.includes(k) ? sd[k]! : giaTriO(p, o, k);
+  const chuaDo = bo.filter(k => !d.includes(k));
+  const doi = chuaDo.length === 1 ? chuaDo[0] : chuaDo.includes(uuTienDoi) ? uuTienDoi : chuaDo[0];
+  if (doi) v[doi] = T - bo.filter(k => k !== doi).reduce((s, k) => s + v[k]!, 0);
+  if (bo === BO_NGANG) { o.cach = v.cachDau!; o.rong = Math.max(1, v.rong!); }
+  else { o.cachSan = v.cachSan!; o.cao = Math.max(1, v.cao!); }
+}
+
+/**
+ * Nhập một số đo của ô. Mỗi bộ ba (cách đầu + rộng + cách cuối = dài tường; bậu + cao + tới trần = trần)
+ * chỉ giữ tối đa hai số đo: nhập số thứ ba thì bỏ số nhập lâu nhất. Số còn lại tự tính.
+ * Khi chỉ có một số đo trong bộ thì giữ bề rộng/chiều cao, dời ô.
+ */
+export function datSoO(p: Phong, o: O, k: KhoaO, v: number) {
+  const bo = boCua(k);
+  let d = (o.do || []).filter(x => x !== k);
+  d.push(k);
+  const trong = d.filter(x => bo.includes(x));
+  if (trong.length === 3) d = d.filter(x => x !== trong[0]);
+  o.do = d;
+  o.soDo = { ...(o.soDo || {}), [k]: v };
+  for (const x of Object.keys(o.soDo) as KhoaO[]) if (!d.includes(x)) delete o.soDo[x];
+  apDung(p, o, bo, k === bo[2] ? bo[0] : bo[2]);
+}
+
+/** Bỏ các số đo vị trí ngang (khi kéo ô dọc tường). */
+export function boDoNgang(o: O) {
+  o.do = (o.do || []).filter(k => k === 'rong' || !BO_NGANG.includes(k));
+  if (o.soDo) { delete o.soDo.cachDau; delete o.soDo.cachCuoi; }
+}
+
+export function boSoO(o: O, k: KhoaO) {
+  o.do = (o.do || []).filter(x => x !== k);
+  if (o.soDo) delete o.soDo[k];
+}
+
+/** Sau khi tường hoặc trần đổi: giữ đúng các số đã đo, dời/giãn phần chưa đo. */
+export function chuanO(p: Phong) {
+  for (const o of p.o) {
+    if (!o.do?.length) continue;
+    apDung(p, o, BO_NGANG, 'cachCuoi');
+    apDung(p, o, BO_DOC, 'denTran');
+  }
+}
+
+/** Mã hiển thị: tự đặt, hoặc D/S/T/O + số thứ tự trong phòng. */
+export function maO(p: Phong, o: O): string {
+  return o.ma?.trim() || maTuDong(p, o);
+}
+export function maTuDong(p: Phong, o: O): string {
+  const tien = { cuaDi: 'D', cuaSo: 'S', oThoang: 'T', oTrong: 'O' }[o.loai];
+  const ds = p.o.filter(x => x.loai === o.loai);
+  return tien + ((ds.findIndex(x => x.id === o.id) + 1) || ds.length + 1);
+}
+
+/** Kiểu mở thực dùng: cửa sổ mặc định trượt, cửa đi mặc định mở quay. */
+export const kieuMoO = (o: O): KieuMo => o.kieuMo || (o.loai === 'cuaSo' ? 'truot' : 'quay');
+
+/** Số cánh thực dùng để vẽ. */
+export function soCanhO(o: O): number {
+  if (o.soCanh) return o.soCanh;
+  if (kieuMoO(o) === 'truot') return 2;
+  return o.loai === 'cuaSo' ? (o.rong > 900 ? 2 : 1) : (o.rong >= 1400 ? 2 : 1);
+}
+
 export function loiO(p: Phong, o: O): string | null {
   const t = p.tuong.find(t => t.id === o.tuong);
   if (!t) return 'Tường của ô đã bị xoá.';

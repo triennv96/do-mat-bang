@@ -7,6 +7,7 @@ Vẽ mặt bằng phòng ngay trên trình duyệt, cách dùng học theo màn 
 - **Nhập số đo:** chạm số trên tường → bàn phím số, "› Kế" sang tường sau. Số đã đo in đậm, cạnh chưa đo tự tính để phòng luôn khép.
 - **Đo lần lượt (N):** hỏi lần lượt từng tường chưa đo, gõ số rồi Enter.
 - **Đặt (1–4):** cửa đi, cửa sổ, ô thoáng, ô trống. Chạm tường ra bóng mờ, kéo dọc tường hoặc gõ khoảng cách, rồi ✓ Đặt.
+- **Sửa cửa:** chọn cửa ra bảng như isHUM: cách góc đầu, rộng, cách góc cuối, cao, cao bậu, tới trần. Màu đỏ = số đo, xanh = tự tính (đo 2 trong 3 số thì số còn lại tự ra), xám ≈ = ước theo hình; số đo được giữ khi tường đổi dài. Mở quay/trượt (cửa sổ thêm cố định), bản lề góc đầu/cuối, mở vào/ra, số cánh, mã cửa (D1, S1… tự đánh), chất liệu, ghi chú, nhân bản. Chạm số trên bản vẽ để sửa nhanh.
 - **DIM 0–3:** ẩn số / lòng trong / thêm chuỗi số quanh cửa / thêm kích thước phủ bì.
 - **Chọn (Space):** tường, cửa, cả phòng; xoay, lật, nhân bản, xoá. Hoàn tác Ctrl+Z.
 - **3D**, **Tổng kết (G)**, lưu ảnh PNG, xuất/mở file công trình .json.

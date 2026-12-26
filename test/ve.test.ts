@@ -83,3 +83,25 @@ test('chữ nhật: đổi một góc thành 100° thì phòng thành tứ giác
   gan(Math.hypot(...saiKhep(p)), 0, 0.5);
   assert.equal(p.tuong[0].dai, 4000); assert.equal(p.tuong[1].dai, 3000);
 });
+
+test('cửa: đo cách góc đầu và rộng thì cách góc cuối tự tính, đổi tường vẫn giữ số đo', async () => {
+  const { datSoO, giaTriO, trangThaiO } = await import('../src/ve/mohinh.ts');
+  const p = phongChuNhat([0, 0], 4600, 3000, 'P');
+  const o = { id: 'c', tuong: p.tuong[0].id, loai: 'cuaDi' as const, rong: 900, cao: 2100, cach: 1000, cachSan: 0 };
+  p.o.push(o);
+  datSoO(p, o, 'cachDau', 800);
+  assert.equal(o.cach, 800); assert.equal(giaTriO(p, o, 'cachCuoi'), 2900);
+  assert.equal(trangThaiO(o, 'cachCuoi'), 'uoc');
+  datSoO(p, o, 'rong', 900);
+  assert.equal(trangThaiO(o, 'cachCuoi'), 'tinh');
+  // Đo cách góc cuối: bỏ số cũ nhất (cách đầu), giữ rộng
+  datSoO(p, o, 'cachCuoi', 3000);
+  assert.equal(trangThaiO(o, 'cachDau'), 'tinh');
+  assert.equal(o.cach, 700); assert.equal(o.rong, 900);
+  // Tường đo lại dài hơn: cách cuối và rộng đã đo giữ, cửa dời
+  datDai(p, p.tuong[0].id, 5000);
+  assert.equal(giaTriO(p, o, 'cachCuoi'), 3000); assert.equal(o.cach, 1100);
+  // Chiều dọc: tới trần đo được, cao giữ
+  datSoO(p, o, 'denTran', 500);
+  assert.equal(o.cao, 2100); assert.equal(o.cachSan, 100);
+});

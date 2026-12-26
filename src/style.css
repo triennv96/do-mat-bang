@@ -234,3 +234,41 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .menu-mau button:hover { background: var(--nen2); }
 .khoa-nho { display: inline; font-size: 10px; color: var(--mo); margin-left: 4px; }
 .bp-hang span { display: block; }
+
+/* Cửa */
+.o .canh-truot { fill: #fff; stroke: #3a3f45; stroke-width: 1.2; pointer-events: none; }
+.o .mui-truot { stroke: #8f959c; stroke-width: 1; marker-end: none; pointer-events: none; stroke-dasharray: 3 2; }
+.o.chon .canh-cua, .o.chon .canh-truot { stroke: var(--cam); }
+.o.chon .cung-cua { stroke: var(--cam); }
+.ma-o rect { fill: #fff; stroke: #5d636a; stroke-width: .8; }
+.ma-o text { font: 600 9.5px sans-serif; fill: #3a3f45; }
+.o.chon .ma-o rect { stroke: var(--cam); }
+.so.chuoi.st-do text { fill: var(--do); font-weight: 700; }
+.so.chuoi.st-tinh text { fill: var(--xanh-duong); font-weight: 600; }
+.so.chuoi.st-uoc text { fill: #8f959c; }
+.so.chuoi.st-do line, .so.chuoi.st-tinh line, .so.chuoi.st-uoc line { stroke: #c3c7cc; }
+.bang-cua { gap: 8px; }
+.chu-giai { display: flex; gap: 10px; font-size: 11.5px; flex-wrap: wrap; }
+.st-do { color: var(--do); }
+.st-tinh { color: var(--xanh-duong); }
+.st-uoc { color: var(--mo); }
+.the-so { display: flex; justify-content: space-between; align-items: center; text-align: left; background: var(--nen2); border: 1px solid var(--vien); border-radius: 10px; padding: 9px 12px; }
+.the-so:hover { border-color: #f5c9a8; }
+.the-so .ten-so { font-size: 14px; }
+.the-so b { font-size: 17px; font-weight: 650; }
+.the-so b.st-uoc { font-weight: 500; }
+.the-so b.am { text-decoration: underline wavy var(--do); }
+.luoi-chon { display: grid; gap: 6px; }
+.luoi-chon.c2 { grid-template-columns: 1fr 1fr; }
+.luoi-chon.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.o-chon { padding: 10px 6px; border-radius: 10px; border: 1px solid var(--vien); background: #fff; font-weight: 500; line-height: 1.2; }
+.o-chon.chon { background: var(--cam); border-color: var(--cam); color: #fff; font-weight: 650; }
+.dong-nhap { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; font-size: 13px; color: #444; }
+.dong-nhap.doc { align-items: start; }
+.dong-nhap input, .dong-nhap textarea { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--vien); border-radius: 8px; width: 100%; resize: vertical; }
+.so-canh { justify-self: start; }
+.so-canh button { padding: 5px 9px; }
+.chip-nho { display: flex; flex-wrap: wrap; gap: 5px; padding-left: 84px; }
+.chip-nho button { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--vien); background: #fff; }
+.chip-nho button.chon { background: var(--cam-nhat); border-color: var(--cam); color: var(--cam); }
+@media (max-width: 760px) { .chip-nho { padding-left: 0; } }

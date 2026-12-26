@@ -5,7 +5,7 @@ import { BanVe, type Bong, type Chon, type CongCu } from './banve.ts';
 import { Xem3D } from './xem3d.ts';
 import {
   datDai, datGoc, gocTrong, khepPhong, MAC_DINH_O, maMoi, moGoc, phongChuL, phongChuNhat, phongMau, tenGoc, tenTuong, TEN_MAU, tongKet,
-  type MauHinh,
+  type MauHinh, type KhoaO, type KieuMo, CHU_O, kieuMoO, maTuDong, datSoO, giaTriO, trangThaiO, maO, soCanhO, boDoNgang, boSoO,
   type CongTrinh, type LoaiO, type O, type Phong,
 } from './mohinh.ts';
 
@@ -204,18 +204,52 @@ export function App() {
     const md = MAC_DINH_O[bong.loai];
     const t = p.tuong.find(t => t.id === bong.tuong);
     if (t && bong.cach + md.rong > t.dai) { setNhac({ s: `Tường ngắn hơn ${md.ten.toLowerCase()} (${md.rong} mm).` }); return; }
-    sua((_, ph) => { ph.o.push({ id, tuong: bong.tuong, loai: bong.loai, rong: md.rong, cao: md.cao, cachSan: md.cachSan, cach: bong.cach }); });
+    sua((_, ph) => {
+      const o: O = { id, tuong: bong.tuong, loai: bong.loai, rong: md.rong, cao: md.cao, cachSan: md.cachSan, cach: bong.cach };
+      ph.o.push(o);
+      if (bong.daGo) datSoO(ph, o, 'cachDau', bong.cach);
+    });
     setBong(null);
-    setNhac({ s: `Đã đặt ${md.ten.toLowerCase()}. Chạm tường khác để đặt tiếp, hoặc Space để chọn.` });
+    setChon({ kieu: 'o', id });
+    setNhac({ s: `Đã đặt ${md.ten.toLowerCase()}. Nhập số đo ở bảng bên phải, hoặc chạm tường khác để đặt tiếp.` });
   };
   const goCach = () => {
     if (!bong) return;
     const i = p.tuong.findIndex(t => t.id === bong.tuong);
-    setBan({ tieuDe: 'Cách ' + tenGoc(i), phu: MAC_DINH_O[bong.loai].ten + ' · tường ' + tenTuong(p, i), xong: v => { setBong(b => b && { ...b, cach: v }); setBan(null); } });
+    setBan({ tieuDe: 'Cách ' + tenGoc(i), phu: MAC_DINH_O[bong.loai].ten + ' · tường ' + tenTuong(p, i), xong: v => { setBong(b => b && { ...b, cach: v, daGo: true }); setBan(null); } });
   };
   const suaO = (o: O, f: (o: O) => void) => sua((_, ph) => { const x = ph.o.find(x => x.id === o.id); if (x) f(x); });
-  const soO = (o: O, k: 'rong' | 'cao' | 'cachSan' | 'cach', ten: string) =>
-    setBan({ tieuDe: ten, phu: MAC_DINH_O[o.loai].ten, xong: v => { suaO(o, x => { x[k] = v; }); setBan(null); } });
+  const THU_TU: KhoaO[] = ['cachDau', 'rong', 'cachCuoi', 'cao', 'cachSan', 'denTran'];
+  const chuO = (ph: Phong, o: O, k: KhoaO) => {
+    const i = ph.tuong.findIndex(t => t.id === o.tuong);
+    return k === 'cachDau' ? 'Cách góc ' + tenGoc(i) : k === 'cachCuoi' ? 'Cách góc ' + tenGoc((i + 1) % ph.tuong.length) : CHU_O[k];
+  };
+  /** Mở bàn phím cho một số của ô; › Kế sang số tiếp theo. */
+  const soO = (idO: string, k: KhoaO) => {
+    const ph = hien();
+    const o = ph.o.find(x => x.id === idO); if (!o) return;
+    const i = ph.tuong.findIndex(t => t.id === o.tuong);
+    const st = trangThaiO(o, k);
+    setBan({
+      tieuDe: chuO(ph, o, k), phu: `${MAC_DINH_O[o.loai].ten} ${maO(ph, o)} · tường ${tenTuong(ph, i)} · hiện ${st === 'uoc' ? '≈' : ''}${Math.round(giaTriO(ph, o, k))}`,
+      xong: v => {
+        sua((_, p2) => { const x = p2.o.find(x => x.id === idO); if (x) datSoO(p2, x, k, v); });
+        const j = THU_TU.indexOf(k);
+        if (j < THU_TU.length - 1) soO(idO, THU_TU[j + 1]); else setBan(null);
+      },
+      ke: () => { const j = THU_TU.indexOf(k); if (j < THU_TU.length - 1) soO(idO, THU_TU[j + 1]); else setBan(null); },
+      khac: st === 'do' ? { ten: 'Bỏ số đo', lam: () => { suaO(o, x => boSoO(x, k)); setBan(null); } } : undefined,
+    });
+  };
+  const keoR = useRef<string | null>(null);
+  const keoO = (id: string, cach: number, xong: boolean) => {
+    if (xong) { keoR.current = null; return; }
+    if (keoR.current !== id) { keoR.current = id; lich.current.lui.push(JSON.stringify(ctR.current)); lich.current.toi = []; }
+    const c2 = JSON.parse(JSON.stringify(ctR.current)) as CongTrinh;
+    const o = c2.phong.find(x => x.id === idR.current)!.o.find(o => o.id === id);
+    if (o) { o.cach = cach; boDoNgang(o); }
+    setCtRaw(c2);
+  };
 
   // ---------- Phòng ----------
   const themPhong = () => {
@@ -294,7 +328,12 @@ export function App() {
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && e.key.toLowerCase() === 'z') { e.preventDefault(); hoanTac(e.shiftKey); return; }
       if (ctrl && e.key.toLowerCase() === 'y') { e.preventDefault(); hoanTac(true); return; }
-      if (ctrl && e.key.toLowerCase() === 'd') { e.preventDefault(); nhanBan(); return; }
+      if (ctrl && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        if (s.chon?.kieu === 'o') { const o = s.p.o.find((x: O) => x.id === s.chon.id); const t = o && s.p.tuong.find((t: any) => t.id === o.tuong); if (o && t) { const id = maMoi(); sua((_, ph) => { ph.o.push({ ...JSON.parse(JSON.stringify(o)), id, ma: undefined, do: [], soDo: {}, cach: Math.max(0, Math.min(o.cach + o.rong + 300, t.dai - o.rong)) }); }); setChon({ kieu: 'o', id }); } }
+        else nhanBan();
+        return;
+      }
       if (s.ban) {
         if (/^[0-9]$/.test(e.key)) { datGt(gtR.current + e.key); e.preventDefault(); return; }
         if ((e.key === '.' || e.key === ',') && banR.current?.donVi === '°') { datGt(gtR.current + '.'); e.preventDefault(); return; }
@@ -410,19 +449,50 @@ export function App() {
   else if (oChon) {
     const t = p.tuong.find(t => t.id === oChon.tuong)!;
     const i = p.tuong.indexOf(t);
-    bang = html`<div class="bang-trong">
-      <div class="bp-dau"><div><b>${MAC_DINH_O[oChon.loai].ten}</b><small>tường ${tenTuong(p, i)}</small></div><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
-      <div class="nhan">Kích thước (chạm để sửa)</div>
-      ${([['rong', 'Rộng'], ['cao', 'Cao'], ['cachSan', 'Cách sàn'], ['cach', 'Cách ' + tenGoc(i)]] as const).map(([k, ten]) =>
-        html`<button class="dong-tuong" onClick=${() => soO(oChon, k, ten)}><span>${ten}</span><b>${Math.round(oChon[k])}</b></button>`)}
-      <div class="tk-dong"><span>Cách ${tenGoc((i + 1) % p.tuong.length)}</span><b>${Math.round(t.dai - oChon.cach - oChon.rong)}</b></div>
-      <div class="nhan">Thao tác</div>
-      ${oChon.loai === 'cuaDi' && html`<div class="luoi2"><button class="o-vuong" onClick=${() => suaO(oChon, x => { x.vao = !x.vao; })}>⟲ Đổi chiều mở <kbd>Q</kbd></button><button class="o-vuong" onClick=${() => suaO(oChon, x => { x.lat = !x.lat; })}>⇋ Lật bản lề <kbd>⇧Q</kbd></button></div>`}
-      <div class="luoi2">
-        <button class="o-vuong" onClick=${() => { const id = maMoi(); sua((_, ph) => { ph.o.push({ ...oChon, id, cach: Math.min(oChon.cach + oChon.rong + 300, t.dai - oChon.rong) }); }); setChon({ kieu: 'o', id }); }}>⧉ Nhân bản</button>
+    const md = MAC_DINH_O[oChon.loai];
+    const kieu: KieuMo = kieuMoO(oChon);
+    const coCanh = oChon.loai === 'cuaDi' || oChon.loai === 'cuaSo';
+    const CHAT_LIEU = oChon.loai === 'cuaSo'
+      ? ['Nhôm kính', 'Nhựa lõi thép', 'Gỗ tự nhiên', 'Sắt', 'Kính cường lực']
+      : ['Gỗ tự nhiên', 'Gỗ công nghiệp', 'Composite', 'Nhôm kính', 'Nhựa lõi thép', 'Thép vân gỗ', 'Sắt', 'Kính cường lực'];
+    const nut = (chon: boolean, ten: string, lam: () => void) => html`<button class=${'o-chon' + (chon ? ' chon' : '')} onClick=${lam}>${ten}</button>`;
+    bang = html`<div class="bang-trong bang-cua">
+      <div class="bp-dau"><div><b>${md.ten} · tường ${tenTuong(p, i)}</b></div><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
+      <div class="chu-giai"><span class="st-do">■ số đo</span><span class="st-tinh">■ tự tính</span><span class="st-uoc">■ ≈ ước theo hình</span></div>
+      ${THU_TU.map(k => { const st = trangThaiO(oChon, k); const v = Math.round(giaTriO(p, oChon, k)); return html`<button class="the-so" onClick=${() => soO(oChon.id, k)}>
+        <span><span class="ten-so">${chuO(p, oChon, k)}</span><small>${st === 'do' ? 'đã đo' : st === 'tinh' ? 'tự tính' : 'chưa đo'}</small></span>
+        <b class=${'st-' + st + (v < 0 ? ' am' : '')}>${st === 'uoc' ? '≈' : ''}${v}</b></button>`; })}
+      ${coCanh && html`<div class=${'luoi-chon c' + (oChon.loai === 'cuaSo' ? 3 : 2)}>
+        ${nut(kieu === 'quay', 'Mở quay', () => suaO(oChon, x => { x.kieuMo = 'quay'; }))}
+        ${nut(kieu === 'truot', 'Trượt', () => suaO(oChon, x => { x.kieuMo = 'truot'; }))}
+        ${oChon.loai === 'cuaSo' && nut(kieu === 'coDinh', 'Cố định', () => suaO(oChon, x => { x.kieuMo = 'coDinh'; }))}
+      </div>`}
+      ${coCanh && kieu === 'quay' && html`<div class="luoi-chon c2">
+        ${nut(!oChon.lat, 'Bản lề góc đầu', () => suaO(oChon, x => { x.lat = false; }))}
+        ${nut(!!oChon.lat, 'Bản lề góc cuối', () => suaO(oChon, x => { x.lat = true; }))}
+      </div>
+      <div class="luoi-chon c2">
+        ${nut(!oChon.vao, '↥ Mở vào trong', () => suaO(oChon, x => { x.vao = false; }))}
+        ${nut(!!oChon.vao, '↧ Mở ra ngoài', () => suaO(oChon, x => { x.vao = true; }))}
+      </div>`}
+      ${coCanh && kieu === 'truot' && html`<div class="luoi-chon c2">
+        ${nut(!oChon.lat, 'Đẩy về góc đầu', () => suaO(oChon, x => { x.lat = false; }))}
+        ${nut(!!oChon.lat, 'Đẩy về góc cuối', () => suaO(oChon, x => { x.lat = true; }))}
+      </div>`}
+      <div class="nhan">▤ Thông tin ${md.ten.toLowerCase()}</div>
+      <label class="dong-nhap"><span>Mã</span><input value=${oChon.ma || ''} placeholder=${maTuDong(p, oChon) + ' (tự đánh)'} onChange=${(e: any) => suaO(oChon, x => { x.ma = e.target.value.trim() || undefined; })} /></label>
+      ${coCanh && html`<div class="dong-nhap"><span>Số cánh</span><div class="phan-doan so-canh">
+        <button class=${!oChon.soCanh ? 'chon' : ''} onClick=${() => suaO(oChon, x => { delete x.soCanh; })}>Tự (${soCanhO({ ...oChon, soCanh: 0 })})</button>
+        ${[1, 2, 3, 4].map(n => html`<button class=${oChon.soCanh === n ? 'chon' : ''} onClick=${() => suaO(oChon, x => { x.soCanh = n; })}>${n}</button>`)}
+      </div></div>`}
+      ${coCanh && html`<label class="dong-nhap"><span>Chất liệu</span><input value=${oChon.chatLieu || ''} placeholder="chọn bên dưới hoặc gõ" onChange=${(e: any) => suaO(oChon, x => { x.chatLieu = e.target.value.trim() || undefined; })} /></label>
+      <div class="chip-nho">${CHAT_LIEU.map(c => html`<button class=${oChon.chatLieu === c ? 'chon' : ''} onClick=${() => suaO(oChon, x => { x.chatLieu = x.chatLieu === c ? undefined : c; })}>${c}</button>`)}</div>`}
+      <label class="dong-nhap doc"><span>Ghi chú</span><textarea rows="2" value=${oChon.ghiChu || ''} placeholder="Màu, phụ kiện, khoá…" onChange=${(e: any) => suaO(oChon, x => { x.ghiChu = e.target.value.trim() || undefined; })} /></label>
+      <div class="luoi2 nho-tren">
+        <button class="o-vuong" onClick=${() => { const id = maMoi(); sua((_, ph) => { ph.o.push({ ...JSON.parse(JSON.stringify(oChon)), id, ma: undefined, do: [], soDo: {}, cach: Math.max(0, Math.min(oChon.cach + oChon.rong + 300, t.dai - oChon.rong)) }); }); setChon({ kieu: 'o', id }); }}>⧉ Nhân bản <kbd>Ctrl+D</kbd></button>
         <button class="o-vuong do-chu" onClick=${() => { sua((_, ph) => { ph.o = ph.o.filter(o => o.id !== oChon.id); }); setChon(null); }}>${IC.xoa} Xoá <kbd>E</kbd></button>
       </div>
-      <p class="mo nho">Kéo cửa trên bản vẽ để dời dọc tường.</p>
+      <p class="mo nho">Kéo cửa trên bản vẽ để dời dọc tường · chạm số trên bản vẽ để sửa nhanh · <b>Q</b> đổi chiều mở · <b>⇧Q</b> lật bản lề</p>
     </div>`;
   } else if (tuongChon) {
     const i = p.tuong.indexOf(tuongChon);
@@ -514,9 +584,9 @@ export function App() {
       </aside>
       <main class="vung-ve">
         <div class="goi-y">${goiY}</div>
-        <${BanVe} p=${p} congCu=${cc} veKieu=${veKieu} hienGoc=${hienGoc} onChamGoc=${moGocBan} dim=${dim} chon=${chon} sangSo=${sangSo} datLoai=${loaiDat} bong=${bong} vuaKhung=${vua}
+        <${BanVe} p=${p} congCu=${cc} veKieu=${veKieu} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} datLoai=${loaiDat} bong=${bong} vuaKhung=${vua}
           onBong=${setBong} onChon=${(c: Chon) => { setChon(c); setMenu(null); if (ban && !sangSo) setBan(null); }} onChamSo=${(id: string) => moSo(id)} onVe=${onVe}
-          onDoiO=${(id: string, cach: number, xong: boolean) => { if (xong) return; const c2 = JSON.parse(JSON.stringify(ctR.current)) as CongTrinh; const o = c2.phong.find(x => x.id === idR.current)!.o.find(o => o.id === id); if (o) o.cach = cach; setCtRaw(c2); }}
+          onDoiO=${keoO}
           onNhac=${(s: string) => setNhac({ s })} />
         ${hopBong}
         ${nhac && html`<div class="nhac">${nhac.s}${nhac.nut && html`<button onClick=${() => { nhac.nut!.lam(); setNhac(null); }}>${nhac.nut.ten}</button>`}</div>`}
