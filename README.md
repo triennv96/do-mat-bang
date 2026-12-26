@@ -1,9 +1,18 @@
-# Đo & Báo giá
+# Vẽ mặt bằng
 
-Đo phòng → tính vật tư (sàn, phào, tấm ốp) → cộng giá thi công theo vùng → in báo giá.
-Bản đầu, chạy trên trình duyệt, lưu công trình ngay trên máy.
+Vẽ mặt bằng phòng ngay trên trình duyệt, cách dùng học theo màn "Đo" của isHUM (chỉ học cách dùng, mã tự viết):
 
-**Dùng ngay:** https://triennv96.github.io/do-bao-gia/ (trên điện thoại: Chia sẻ → Thêm vào màn hình chính). Mỗi lần đẩy lên nhánh `main`, GitHub Actions tự chạy kiểm thử, đóng gói và cập nhật trang.
+- **Vẽ (W):** kéo một nét là một bức tường, tự nắn vuông góc, hiện số ước "≈". Vẽ tiếp từ chấm cam, kéo về vòng xanh để khép phòng. Có mẫu Chữ nhật, Chữ L.
+- **Nhập số đo:** chạm số trên tường → bàn phím số, "› Kế" sang tường sau. Số đã đo in đậm, cạnh chưa đo tự tính để phòng luôn khép.
+- **Đo lần lượt (N):** hỏi lần lượt từng tường chưa đo, gõ số rồi Enter.
+- **Đặt (1–4):** cửa đi, cửa sổ, ô thoáng, ô trống. Chạm tường ra bóng mờ, kéo dọc tường hoặc gõ khoảng cách, rồi ✓ Đặt.
+- **DIM 0–3:** ẩn số / lòng trong / thêm chuỗi số quanh cửa / thêm kích thước phủ bì.
+- **Chọn (Space):** tường, cửa, cả phòng; xoay, lật, nhân bản, xoá. Hoàn tác Ctrl+Z.
+- **3D**, **Tổng kết (G)**, lưu ảnh PNG, xuất/mở file công trình .json.
+
+Dữ liệu chỉ lưu trên máy (localStorage).
+
+**Dùng ngay:** https://triennv96.github.io/do-bao-gia/ — mỗi lần đẩy lên `main`, GitHub Actions tự kiểm thử, đóng gói và cập nhật trang.
 
 ```bash
 npm install
@@ -13,38 +22,10 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:5190. Kiểm thử lõi tính:
+Mở http://localhost:5190. Kiểm thử lõi hình học:
 
 ```bash
 npm test
 ```
 
-## Lấy dữ liệu từ đâu
-
-| Dữ liệu | Nguồn | Cập nhật |
-|---|---|---|
-| Mã hàng, ảnh, quy cách, tồn kho | API Find Tiles (Apps Script), tải mỗi lần mở app, mất mạng dùng bản lưu | Tự động |
-| Bảng giá thi công, ngưỡng vùng, tọa độ nhà máy | `src/core/gia-thi-cong.json`, chép từ Sheet Báo giá thi công ngày 26/12/2026 | **Bằng tay**: sửa Sheet xong phải chép lại file này |
-| Tỉnh/xã và tọa độ | `public/xa.json`, từ sheet DonViHanhChinh (1.806/3.321 xã có tọa độ) | Bằng tay |
-| Đơn giá bán vật tư | Nhập ở tab Vật tư, nhớ theo mã trên từng máy | Người dùng |
-
-## Cách tính (đã có kiểm thử trong `test/`)
-
-- Sàn: m² phòng × (1 + hao hụt) → làm tròn lên theo hộp. Hao hụt mặc định 5%, xương cá 10% (như Find Tiles). Cùng mã ở nhiều phòng thì cộng trước rồi mới làm tròn.
-- Phào: chu vi trừ cửa đi và ô trống sát sàn (không trừ cửa sổ), cộng hao hụt, chia chiều dài thanh.
-- Ốp tường: xếp tấm dựng đứng theo **từng tường** (dài tường / khổ tấm, làm tròn lên), chưa tính tận dụng đầu thừa; m² ốp hiển thị đã trừ cửa.
-- Ốp trần: m² sàn + hao hụt 10%, chưa xếp tấm.
-- Vùng: km chim bay từ nhà máy, < 50 vùng 1, 50–200 vùng 2, > 200 vùng 3 (giống Báo giá thi công).
-- Mức 1/2: xét riêng từng hạng mục theo tổng khối lượng cả công trình.
-- Thi công tấm tường tính trên **m² vật tư cấp** (số tấm × m²/tấm) theo ghi chú bảng giá; sàn theo m² hoàn thiện; phào theo m dài không hao hụt.
-- Tiền vật tư: sàn theo m² của số hộp xuất, tấm theo m² của số tấm, phào theo thanh. Thiếu đơn giá thì không cộng và chặn in.
-
-## Tính năng thêm
-
-- **Xem 3D** (tab Phòng, nút Xem 3D): dựng phòng từ mặt bằng với sàn, tường, lỗ cửa, kính cửa sổ, tấm ốp và phào; vân lấy từ ảnh mẫu Find Tiles (tấm ốp cắt bỏ góc nhãn hãng). Tường phía trước tự mờ theo hướng nhìn. Lưu được ảnh PNG. Thư viện three.js chỉ tải khi mở 3D.
-- **Sửa số lượng xuất** ở tab Vật tư: ghi đè theo mã (`vtSua`), tấm, m² cấp, tiền và công ốp tấm tính lại; có nút về số tính.
-- **Thêm vật tư**: từ danh mục Find Tiles (sàn, tấm ốp, phụ kiện) hoặc dòng tự nhập có đơn giá riêng (`vtThem`).
-
-## Chưa làm
-
-Đồng bộ giữa các máy, phòng đa giác tự do, xếp tấm trần, cầu thang, giá vật tư lấy từ Sheet, km đường bộ.
+Mã chính: `src/ve/mohinh.ts` (hình học, giải khép phòng), `src/ve/banve.ts` (vùng vẽ SVG), `src/ve/app.ts` (giao diện), `src/ve/ba-chieu.ts` (3D).

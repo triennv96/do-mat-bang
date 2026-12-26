@@ -1,12 +1,12 @@
 {
-  "name": "Đo & Báo giá",
-  "short_name": "Báo giá",
-  "description": "Đo phòng, tính vật tư sàn và tấm ốp, báo giá thi công",
+  "name": "Vẽ mặt bằng",
+  "short_name": "Vẽ mặt bằng",
+  "description": "Vẽ mặt bằng phòng bằng tay, nhập số đo, đặt cửa, xem 3D",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f5f6f8",
-  "theme_color": "#0b6e4f",
+  "theme_color": "#ffffff",
   "lang": "vi",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
