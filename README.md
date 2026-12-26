@@ -39,6 +39,12 @@ npm test
 - Thi công tấm tường tính trên **m² vật tư cấp** (số tấm × m²/tấm) theo ghi chú bảng giá; sàn theo m² hoàn thiện; phào theo m dài không hao hụt.
 - Tiền vật tư: sàn theo m² của số hộp xuất, tấm theo m² của số tấm, phào theo thanh. Thiếu đơn giá thì không cộng và chặn in.
 
+## Tính năng thêm
+
+- **Xem 3D** (tab Phòng, nút Xem 3D): dựng phòng từ mặt bằng với sàn, tường, lỗ cửa, kính cửa sổ, tấm ốp và phào; vân lấy từ ảnh mẫu Find Tiles (tấm ốp cắt bỏ góc nhãn hãng). Tường phía trước tự mờ theo hướng nhìn. Lưu được ảnh PNG. Thư viện three.js chỉ tải khi mở 3D.
+- **Sửa số lượng xuất** ở tab Vật tư: ghi đè theo mã (`vtSua`), tấm, m² cấp, tiền và công ốp tấm tính lại; có nút về số tính.
+- **Thêm vật tư**: từ danh mục Find Tiles (sàn, tấm ốp, phụ kiện) hoặc dòng tự nhập có đơn giá riêng (`vtThem`).
+
 ## Chưa làm
 
 Đồng bộ giữa các máy, phòng đa giác tự do, xếp tấm trần, cầu thang, giá vật tư lấy từ Sheet, km đường bộ.

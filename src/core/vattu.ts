@@ -70,7 +70,7 @@ export function khoiLuong(p: Phong, tamOp?: QuyCach): KhoiLuongPhong {
 
 // ---------- Gộp vật tư theo mã ----------
 
-export type LoaiVT = 'san' | 'phao' | 'opTuong' | 'opTran';
+export type LoaiVT = 'san' | 'phao' | 'opTuong' | 'opTran' | 'them';
 export interface DongVatTu {
   ma: string;
   loai: LoaiVT;
@@ -86,6 +86,42 @@ export interface DongVatTu {
   thieu?: number;
   phong: string[];
   loi?: string;
+  soLuongTinh?: number;     // số app tính ra, khi người dùng đã sửa soLuong
+  idThem?: string;          // dòng vật tư thêm tay
+  ten?: string;
+}
+
+export const khoaVT = (d: { loai: LoaiVT; ma: string }) => d.loai + '|' + d.ma;
+
+/** Áp số lượng xuất sửa tay (hộp/thanh), tính lại số tấm, m² cấp và phần thiếu. */
+export function suaSoLuong(d: DongVatTu, sl: number): DongVatTu {
+  if (d.loi || !d.hang || !(sl >= 0) || sl === d.soLuong) return d;
+  const q = quyCach(d.hang);
+  const n: DongVatTu = { ...d, soLuongTinh: d.soLuong, soLuong: sl };
+  if (d.loai === 'san') {
+    n.m2Cap = sl * q.m2MoiHop;
+    if (q.tamMoiHop > 0) n.soTam = sl * q.tamMoiHop;
+  } else if (d.loai === 'opTuong' || d.loai === 'opTran') {
+    n.soTam = sl * q.tamMoiHop;
+    n.m2Cap = n.soTam * q.tamRong * q.tamCao / 1e6;
+    n.canGomHH = n.m2Cap;
+  }
+  n.thieu = n.ton != null && n.ton < sl ? sl - n.ton : undefined;
+  return n;
+}
+
+/** Dòng vật tư thêm tay. Hàng sàn/tấm từ danh mục tính tiền theo m² như phần tự tính, phụ kiện và dòng tự nhập theo đơn vị. */
+export function dongThem(t: { id: string; ma?: string; ten: string; dvt: string; soLuong: number }, hang?: MatHang): DongVatTu {
+  const d: DongVatTu = { ma: t.ma || t.ten, loai: 'them', hang, idThem: t.id, ten: t.ten, canThuc: NaN, canGomHH: NaN, dvtCan: 'm2',
+    soLuong: t.soLuong, dvt: t.dvt, phong: [] };
+  if (t.ma && !hang) { d.loi = 'Mã không còn trong danh mục Find Tiles.'; return d; }
+  if (hang && hang.muc !== 'pk') {
+    const q = quyCach(hang);
+    d.m2Cap = t.soLuong * q.m2MoiHop;
+    if (q.tamMoiHop > 0) d.soTam = t.soLuong * q.tamMoiHop;
+  }
+  if (typeof hang?.stockBox === 'number') { d.ton = hang.stockBox; if (d.ton < t.soLuong) d.thieu = t.soLuong - d.ton; }
+  return d;
 }
 
 export function gopVatTu(ds: Phong[], tim: (ma: string) => MatHang | undefined): DongVatTu[] {

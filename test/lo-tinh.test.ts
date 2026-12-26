@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { MatHang, Phong, O } from '../src/core/kieu.ts';
 import { chuVi, dienTich, dinh, dsTuong, loiO } from '../src/core/hinh.ts';
 import { docSo, docSoTien, haversineKm } from '../src/core/so.ts';
-import { gopVatTu, khoiLuong, quyCach } from '../src/core/vattu.ts';
+import { dongThem, gopVatTu, khoiLuong, quyCach, suaSoLuong } from '../src/core/vattu.ts';
 import { khoiLuongThiCong, kmTuNhaMay, tinhBaoGia, xacDinhVung } from '../src/core/thicong.ts';
 
 const G = JSON.parse(readFileSync(new URL('../src/core/gia-thi-cong.json', import.meta.url), 'utf8'));
@@ -108,4 +108,29 @@ test('đọc số tiền thành chữ', () => {
   assert.equal(docSoTien(5565000), 'Năm triệu năm trăm sáu mươi lăm nghìn đồng');
   assert.equal(docSoTien(1005000), 'Một triệu không trăm lẻ năm nghìn đồng');
   assert.ok(Math.abs(haversineKm(21, 105, 21, 105)) < 1e-9);
+});
+
+test('sửa số hộp xuất tay: tính lại tấm, m² cấp và phần thiếu', () => {
+  const [san] = gopVatTu([{ ...phong(), san: { ma: SPC, haoHut: 5 } }], tim);
+  const s = suaSoLuong(san, 8);
+  assert.equal(s.soLuongTinh, 6);
+  assert.equal(s.soLuong, 8);
+  assert.equal(s.soTam, 88);
+  assert.ok(Math.abs(s.m2Cap! - 8 * 2.44244) < 1e-9);
+  const [op] = gopVatTu([{ ...phong(), opTuong: { ma: OP, cao: 2700, tuong: [0, 1, 2, 3] } }], tim);
+  const o = suaSoLuong(op, 6);
+  assert.equal(o.soTam, 18);
+  assert.ok(Math.abs(o.m2Cap! - 18 * 1.22 * 2.8) < 1e-9);
+  assert.equal(suaSoLuong(san, 6), san);      // trùng số tính ra thì giữ nguyên
+});
+
+test('vật tư thêm: sàn từ danh mục tính theo m², phụ kiện và dòng tự nhập theo đơn vị', () => {
+  const s = dongThem({ id: 'a', ma: SPC, ten: SPC, dvt: 'hộp', soLuong: 2 }, tim(SPC));
+  assert.ok(Math.abs(s.m2Cap! - 2 * 2.44244) < 1e-9);
+  const p = dongThem({ id: 'b', ma: PHAO, ten: PHAO, dvt: 'thanh', soLuong: 3 }, tim(PHAO));
+  assert.equal(p.m2Cap, undefined);
+  const t = dongThem({ id: 'c', ten: 'Keo dán', dvt: 'tuýp', soLuong: 4 });
+  assert.equal(t.ma, 'Keo dán');
+  assert.equal(t.loi, undefined);
+  assert.ok(dongThem({ id: 'd', ma: 'KHONG-CO', ten: 'x', dvt: 'hộp', soLuong: 1 }).loi);
 });

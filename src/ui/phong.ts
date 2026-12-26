@@ -7,6 +7,7 @@ import { spThiCongSan } from '../core/thicong.ts';
 import { maMoi } from '../data.ts';
 import { fmt } from '../tinh.ts';
 import { ChonHang, The, type LocHang } from './chon.ts';
+import { Xem3D } from './xem3d.ts';
 
 const TEN_O: Record<LoaiO, string> = { cuaDi: 'Cửa đi', cuaSo: 'Cửa sổ', oTrong: 'Ô trống' };
 const MAC_DINH_O: Record<LoaiO, Omit<O, 'id' | 'tuong' | 'loai'>> = {
@@ -51,6 +52,7 @@ function MatBang({ p, chon, onChon }: { p: Phong; chon: number | null; onChon: (
 
 export function SuaPhong({ p, ds, sua, xoa }: { p: Phong; ds: MatHang[]; sua: (f: (p: Phong) => void) => void; xoa: () => void }) {
   const [chon, setChon] = useState<number | null>(null);
+  const [xem3d, setXem3d] = useState(false);
   const [chonHang, setChonHang] = useState<null | { loc: LocHang; gan: (h: MatHang) => void }>(null);
   const tim = (ma?: string) => ma ? ds.find(h => h.code === ma) : undefined;
   const ts = dsTuong(p.hinh);
@@ -100,7 +102,9 @@ export function SuaPhong({ p, ds, sua, xoa }: { p: Phong; ds: MatHang[]; sua: (f
       </div>
       ${loiHinh ? html`<div class="ghi loi">${loiHinh}</div>` : html`
         <div style="margin-top:12px"><${MatBang} p=${p} chon=${chon} onChon=${setChon} /></div>
-        <div class="mo nho">Chạm vào một tường để chọn, rồi thêm cửa. Nét nâu là tường có ốp.</div>`}
+        <div class="muc-hd" style="align-items:center"><div class="mo nho">Chạm vào một tường để chọn, rồi thêm cửa. Nét nâu là tường có ốp.</div>
+          <button class="phu" style="flex:none" onClick=${() => setXem3d(true)}>Xem 3D</button></div>`}
+      ${xem3d && !loiHinh && html`<${Xem3D} p=${p} tim=${tim} onDong=${() => setXem3d(false)} />`}
 
       <h3>Cửa và ô trống ${chon != null && ts[chon] && html`<span class="mo">· đang chọn tường ${ts[chon].ten}</span>`}</h3>
       <div class="chip-hang">${(Object.keys(TEN_O) as LoaiO[]).map(l => html`<button class="phu" onClick=${() => themO(l)} disabled=${!!loiHinh}>+ ${TEN_O[l]}</button>`)}</div>

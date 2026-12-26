@@ -18,22 +18,30 @@ export function The({ h, ghiChu }: { h: MatHang; ghiChu?: string }) {
 
 export interface LocHang { muc: Muc; dong?: RegExp; tieuDe: string }
 
-export function ChonHang({ ds, loc, onChon, onDong }: { ds: MatHang[]; loc: LocHang; onChon: (h: MatHang) => void; onDong: () => void }) {
+const TEN_MUC: Record<Muc, string> = { san: 'Sàn', tuong: 'Tấm ốp', pk: 'Phụ kiện' };
+
+export function ChonHang({ ds, loc, onChon, onDong, doiMuc }: { ds: MatHang[]; loc: LocHang; onChon: (h: MatHang) => void; onDong: () => void; doiMuc?: boolean }) {
   const [q, setQ] = useState('');
+  const [muc, setMuc] = useState<Muc>(loc.muc);
   const [conHang, setConHang] = useState(true);
   const o = useRef<HTMLInputElement>(null);
-  useEffect(() => { o.current?.focus(); }, []);
+  useEffect(() => {
+    o.current?.focus();
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onDong();
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
+  }, []);
   const ket = useMemo(() => {
     const t = boDau(q.trim());
-    return ds.filter(h => h.muc === loc.muc && (!loc.dong || loc.dong.test(h.line || ''))
+    return ds.filter(h => h.muc === muc && (!loc.dong || loc.dong.test(h.line || ''))
       && (!conHang || (h.stockBox ?? 0) > 0)
       && (!t || boDau([h.code, h.line, h.color, h.design, h.colorGroup, h.pattern, h.brand, h.size].join(' ')).includes(t)))
       .sort((a, b) => (b.stockBox ?? 0) - (a.stockBox ?? 0));
-  }, [q, conHang, ds, loc]);
+  }, [q, conHang, ds, loc, muc]);
   return html`<div class="phu-man" onClick=${(e: Event) => e.target === e.currentTarget && onDong()}>
     <div role="dialog" aria-label=${loc.tieuDe}>
       <header><b>${loc.tieuDe}</b><button class="nhe" onClick=${onDong}>Đóng</button></header>
       <div class="cuon">
+        ${doiMuc && html`<div class="chip-hang" style="margin-bottom:8px">${(Object.keys(TEN_MUC) as Muc[]).map(m => html`<button class=${'chip' + (m === muc ? ' on' : '')} onClick=${() => setMuc(m)}>${TEN_MUC[m]}</button>`)}</div>`}
         <input placeholder="Tìm mã, màu, dòng…" value=${q} onInput=${(e: any) => setQ(e.target.value)} ref=${o} />
         <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto" checked=${conHang} onChange=${(e: any) => setConHang(e.target.checked)} /> Chỉ mã còn hàng</label>
         <div class="mo nho" style="margin-bottom:6px">${ket.length} mã</div>

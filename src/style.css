@@ -94,3 +94,11 @@ td input.gia { width:110px; text-align:right; padding:6px 8px; }
 .bi-ky { display:grid; grid-template-columns:1fr 1fr; text-align:center; margin-top:20px; break-inside:avoid; }
 .bi-ky b { display:block; } .bi-ky i { font-size:11px; } .bi-ky .cho { height:70px; }
 .bi tr { break-inside:avoid; }
+.man3d { position:fixed; inset:0; z-index:30; background:#fff; display:flex; flex-direction:column; }
+.man3d header { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); }
+.man3d header b { flex:1; }
+.khung3d { flex:1; position:relative; min-height:0; overflow:hidden; touch-action:none; }
+.khung3d canvas { display:block; }
+.khung3d .noi { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:1; white-space:nowrap; }
+.man3d .chan { padding:8px 14px calc(8px + env(safe-area-inset-bottom)); }
+.sl-o { white-space:nowrap; }

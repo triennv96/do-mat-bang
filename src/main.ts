@@ -9,6 +9,7 @@ import { fmt, tenLoai, tinhCongTrinh, type KetQua } from './tinh.ts';
 import { SuaPhong } from './ui/phong.ts';
 import { ChonViTri } from './ui/vitri.ts';
 import { ManBaoGia } from './ui/baogia.ts';
+import { ManVatTu } from './ui/vattu.ts';
 
 const phongMoi = (n: number): Phong => ({ id: maMoi(), ten: 'Phòng ' + n, hinh: { kieu: 'chuNhat', dai: 4000, rong: 3000 }, caoTran: 2700, o: [] });
 const congTrinhMoi = (): CongTrinh => {
@@ -40,27 +41,6 @@ function ManCongTrinh({ ct, ds, xa, kq, sua, mo, moi, xoa }: { ct: CongTrinh; ds
       </div>
       <div class="mo nho" style="margin-top:8px">Công trình chỉ lưu trong trình duyệt này, chưa đồng bộ sang máy khác.</div>
     </div>
-  </div>`;
-}
-
-function ManVatTu({ kq, gia, datGia, dm, taiLai, dangTai }: { kq: KetQua; gia: Record<string, number>; datGia: (ma: string, g: number) => void; dm: DanhMuc | null; taiLai: () => void; dangTai: boolean }) {
-  return html`<div class="the">
-    <div class="muc-hd"><h2>Vật tư cả công trình</h2>
-      <button class="nhe" onClick=${taiLai} disabled=${dangTai}>${dangTai ? 'Đang tải…' : 'Tải lại tồn kho'}</button></div>
-    ${dm && html`<div class="mo nho">Tồn kho Find Tiles cập nhật ${dm.capNhat.san || '?'} · tải lúc ${new Date(dm.layLuc).toLocaleString('vi-VN')}</div>`}
-    ${!kq.vatTu.length ? html`<div class="mo" style="margin-top:10px">Chưa chọn vật tư. Vào tab Phòng để chọn sàn, phào, tấm ốp.</div>` : html`
-    <table class="bang" style="margin-top:8px"><thead><tr><th>Mã</th><th class="s">Cần</th><th class="s">Xuất</th><th class="s">Tồn</th><th class="s">Đơn giá bán</th><th class="s">Thành tiền</th></tr></thead><tbody>
-      ${kq.vatTu.map(d => html`<tr key=${d.loai + d.ma}>
-        <td><b>${d.ma}</b><div class="mo nho">${tenLoai[d.loai]} · ${d.phong.join(', ')}</div>${d.loi && html`<div class="ghi loi">${d.loi}</div>`}</td>
-        <td class="s" data-n="Cần (thực tế)">${fmt(d.canThuc, 2)} ${d.dvtCan === 'm' ? 'm' : 'm²'}${d.loai !== 'opTuong' && html`<div class="mo nho">gồm hao hụt ${fmt(d.canGomHH, 2)}</div>`}</td>
-        <td class="s" data-n="Xuất"><b>${fmt(d.soLuong)} ${d.dvt}</b>${d.soTam != null && html`<div class="mo nho">${fmt(d.soTam)} tấm${d.m2Cap ? ' · ' + fmt(d.m2Cap, 2) + ' m²' : ''}</div>`}</td>
-        <td class="s" data-n="Tồn kho">${d.ton == null ? '–' : html`<span class=${'ton ' + (d.thieu ? 'het' : '')}>${fmt(d.ton)}${d.thieu ? ` · thiếu ${fmt(d.thieu)}` : ''}</span>`}</td>
-        <td class="s" data-n=${'Đơn giá / ' + d.dvtGia}><input class="gia" inputmode="numeric" placeholder="chưa có" value=${gia[d.ma] ? fmt(gia[d.ma]) : ''}
-          onChange=${(e: any) => datGia(d.ma, docTien(e.target.value))} /><div class="mo nho">đ / ${d.dvtGia}</div></td>
-        <td class="s" data-n="Thành tiền">${d.thanhTien != null ? fmt(d.thanhTien) : html`<span class="ton it">chưa có giá</span>`}</td>
-      </tr>`)}
-    </tbody></table>
-    <div class="mo nho" style="margin-top:6px">Sàn tính tiền trên m² của số hộp xuất, tấm ốp trên m² của số tấm, phào theo thanh. Đơn giá nhớ theo mã trên máy này. Dòng chưa có giá không cộng vào tổng.</div>`}
   </div>`;
 }
 
@@ -123,7 +103,7 @@ function App() {
           sua=${(f: (p: Phong) => void) => sua(c => f(c.phong.find(x => x.id === phong.id)!))}
           xoa=${() => { if (confirm(`Xoá ${phong.ten}?`)) { sua(c => { c.phong = c.phong.filter(x => x.id !== phong.id); }); setIdPhong(null); } }} />`
         : html`<div class="the mo">Chưa có phòng. Bấm + Phòng.</div>`}`}
-      ${tab === 'vt' && html`<${ManVatTu} kq=${kq} gia=${gia} datGia=${datGia} dm=${dm} taiLai=${taiLai} dangTai=${dangTai} />`}
+      ${tab === 'vt' && html`<${ManVatTu} ct=${ct} sua=${sua} kq=${kq} gia=${gia} datGia=${datGia} dm=${dm} taiLai=${taiLai} dangTai=${dangTai} />`}
       ${tab === 'bg' && html`<${ManBaoGia} ct=${ct} kq=${kq} sua=${sua} />`}
     </main>`;
 }

@@ -12,10 +12,12 @@
   "dependencies": {
     "htm": "^3.1.1",
     "html2pdf.js": "^0.14.0",
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }

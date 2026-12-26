@@ -2,7 +2,7 @@
 import G from './core/gia-thi-cong.json';
 import type { CauHinhGia, CongTrinh, DongGiaTC, MatHang } from './core/kieu.ts';
 import { hinhHopLe, loiO } from './core/hinh.ts';
-import { gopVatTu, khoiLuong, type DongVatTu } from './core/vattu.ts';
+import { dongThem, gopVatTu, khoaVT, khoiLuong, suaSoLuong, type DongVatTu } from './core/vattu.ts';
 import { khoiLuongThiCong, kmTuNhaMay, tinhBaoGia, xacDinhVung, type DongTC } from './core/thicong.ts';
 import type { GiaVatTu } from './data.ts';
 
@@ -34,13 +34,20 @@ export function tinhCongTrinh(ct: CongTrinh, tim: (ma: string) => MatHang | unde
   } else canhBao.push('Chưa có vị trí công trình nên chưa áp được giá thi công theo vùng.');
 
   const thieuGia: string[] = [];
-  const vatTu: DongBanVT[] = gopVatTu(ct.phong, tim).map(d => {
-    const theoThanh = d.loai === 'phao';
-    const klGia = theoThanh ? d.soLuong : (d.m2Cap ?? NaN);
-    const donGia = gia[d.ma];
-    const r: DongBanVT = { ...d, dvtGia: theoThanh ? d.dvt : 'm²', klGia, donGia };
+  const tinhRa = gopVatTu(ct.phong, tim).map(d => {
+    const s = ct.vtSua?.[khoaVT(d)];
+    return s != null ? suaSoLuong(d, s) : d;
+  });
+  const them = (ct.vtThem || []).map(t => dongThem(t, t.ma ? tim(t.ma) : undefined));
+  const vatTu: DongBanVT[] = [...tinhRa, ...them].map(d => {
+    // Sàn, tấm tính tiền theo m² vật tư cấp; phào, phụ kiện, dòng tự nhập theo đơn vị xuất
+    const theoM2 = d.m2Cap != null;
+    const klGia = theoM2 ? d.m2Cap! : d.soLuong;
+    const tuNhap = d.idThem && !d.hang ? ct.vtThem!.find(t => t.id === d.idThem) : undefined;
+    const donGia = tuNhap ? tuNhap.donGia : gia[d.ma];
+    const r: DongBanVT = { ...d, dvtGia: theoM2 ? 'm²' : d.dvt, klGia, donGia };
     if (d.loi) canhBao.push(`${d.ma}: ${d.loi}`);
-    else if (donGia > 0) r.thanhTien = Math.round(donGia * klGia);
+    else if (donGia! > 0) r.thanhTien = Math.round(donGia! * klGia);
     else thieuGia.push(d.ma);
     if (d.thieu) canhBao.push(`${d.ma}: cần ${d.soLuong} ${d.dvt}, tồn kho ${d.ton}, thiếu ${d.thieu}.`);
     return r;
@@ -65,4 +72,4 @@ export function tinhCongTrinh(ct: CongTrinh, tim: (ma: string) => MatHang | unde
 }
 
 export const fmt = (n: number, d = 0) => Number.isFinite(n) ? n.toLocaleString('vi-VN', { maximumFractionDigits: d }) : '–';
-export const tenLoai = { san: 'Sàn', phao: 'Phào chân tường', opTuong: 'Ốp tường', opTran: 'Ốp trần' } as const;
+export const tenLoai = { san: 'Sàn', phao: 'Phào chân tường', opTuong: 'Ốp tường', opTran: 'Ốp trần', them: 'Vật tư thêm' } as const;

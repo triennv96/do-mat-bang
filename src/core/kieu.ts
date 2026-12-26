@@ -46,9 +46,14 @@ export interface CongTrinh {
   ghiChu: string;
   viTri?: ViTri;
   phong: Phong[];
+  vtSua?: Record<string, number>;   // "loai|ma" → số lượng xuất sửa tay (hộp / thanh)
+  vtThem?: VatTuThem[];             // vật tư thêm ngoài phần tính từ phòng
   ngayTao: string;
   suaLuc: string;
 }
+
+/** Vật tư thêm tay: lấy từ danh mục (có ma) hoặc tự nhập (không có ma, tự ghi đơn giá). */
+export interface VatTuThem { id: string; ma?: string; ten: string; dvt: string; soLuong: number; donGia?: number }
 
 // ---- Danh mục từ Find Tiles ----
 export type Muc = 'san' | 'tuong' | 'pk';
