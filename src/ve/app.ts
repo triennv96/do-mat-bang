@@ -1008,7 +1008,7 @@ export function App() {
       </div>`;
     }
     return html`<div class="hop-bong">
-      <div><b>${m.ten}</b> · ${bongVat.rong}×${bongVat.sau} · kéo để dời (gần tường tự áp sát) · ${bongVat.goc || 0}°</div>
+      <div><b>${m.ten}</b> · ${m.hinh === 'cauThang' ? 'kéo để dời (gần tường tự sát) · chi tiết sửa sau khi đặt' : `${bongVat.rong}×${bongVat.sau} · kéo để dời (gần tường tự áp sát) · ${bongVat.goc || 0}°`}</div>
       ${m.co && html`<div class="chip-nho trai nho-tren">${m.co.map(([nh, r, d]) => html`<button class=${bongVat.rong === r && bongVat.sau === d ? 'chon' : ''} onClick=${() => doiBong(b => ({ ...b, rong: r, sau: d }))}>${nh}</button>`)}</div>`}
       <div class="hang-nut"><button onClick=${() => setBongVat(null)}>✕ Huỷ</button><button onClick=${() => doiBong(b => ({ ...b, goc: ((b.goc || 0) + 90) % 360 }))}>⟳ 90°</button><button class="chinh" onClick=${datVat}>✓ Đặt</button></div>
     </div>`;

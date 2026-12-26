@@ -434,9 +434,9 @@ export function BanVe(pr: Props) {
       ${m.hinh === 'cauThang' ? (() => { const n = hinhThang(layThang(vt), k.hr, k.hs, p.caoTran).bac; return html`<g class="nhan-thang" transform=${`translate(${ex} ${ey})`}><rect x="-30" y="-8" width="60" height="16" rx="3" /><text text-anchor="middle" y="4">LÊN ${n} bậc</text></g>`; })()
         : nhanTen && html`<text x=${ex} y=${ey + 3.5} text-anchor="middle" class="vat-ten">${m.ten.split(' (')[0]}</text>`}
       ${dangChon && !vt.tuong && m.kieu === 'tuDo' && (() => {
-        const g0 = k.goc[0], d = nhan(cong(nhan(k.u, -1), nhan(k.v, -1)), 260 / Math.SQRT2);
-        const [hx, hy] = S(cong(g0, d));
+        const g0 = k.goc[0], d = nhan(cong(nhan(k.u, -1), nhan(k.v, -1)), 1 / Math.SQRT2);
         const [cx, cy] = S(g0);
+        const hx = cx + d[0] * 40, hy = cy + d[1] * 40;   // cách góc 40 px bất kể thu phóng
         const xoay = (e: PointerEvent) => {
           e.stopPropagation();
           const [x, y] = toaDo(e), q = W(x, y);
