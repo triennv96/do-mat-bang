@@ -2,6 +2,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MON, mauOp, mauSan, type Hinh } from './danhmuc.ts';
+import { hinhThang, khungVe, layThang, vachBac } from './thang.ts';
 import { apSat, khoangCach, khungVat, quayTheoTuong, taoVat, trongKhung, type Khung } from './vat.ts';
 import { giaTriVat, trangThaiVat, type KhoaVat, type Vat, chieu, dinh, giaTriO, gocTrong, kieuMoO, maO, soCanhO, trangThaiO, type KhoaO, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
 
@@ -76,7 +77,7 @@ export function BanVe(pr: Props) {
   const [v, setV] = useState<View>({ s: 0.12, tx: 100, ty: 100 });
   const [ve, setVe] = useState<{ tu: Diem; den: Diem; khep: boolean; moi: boolean } | null>(null);
   const keoO = useRef<{ id: string; lech: number } | null>(null);
-  const keoV = useRef<{ id: string; lech: Diem; dau: Vat } | null>(null);
+  const keoV = useRef<{ id: string; lech: Diem; dau: Vat; xoay?: { tam: Diem; g0: number; a0: number } } | null>(null);
   const tro = useRef(new Map<number, { x: number; y: number }>());
   const pan = useRef<{ x: number; y: number; v: View; kc?: number; tam?: Diem } | null>(null);
   const daKeo = useRef(false);
@@ -170,7 +171,10 @@ export function BanVe(pr: Props) {
     const goc = k.id === '__bong' ? pr.bongVat : vats.find(x => x.id === k.id);
     if (!goc) return;
     let moi: Vat;
-    if (goc.tuong) {
+    if (k.xoay) {
+      const a = Math.atan2(q[1] - k.xoay.tam[1], q[0] - k.xoay.tam[0]) * 180 / Math.PI;
+      moi = { ...goc, goc: ((Math.round((k.xoay.g0 + a - k.xoay.a0) / 5) * 5) % 360 + 360) % 360 };
+    } else if (goc.tuong) {
       const w = H.tuong.find(w => w.t.id === goc.tuong);
       if (!w || MON[goc.mon]?.hetTuong) return;
       const doc = dot([q[0] - w.a[0], q[1] - w.a[1]], w.u);
@@ -405,9 +409,23 @@ export function BanVe(pr: Props) {
     const tf = `matrix(${k.u[0] * v.s} ${k.u[1] * v.s} ${k.v[0] * v.s} ${k.v[1] * v.s} ${ex} ${ey})`;
     const nhanTen = (dangChon || laBong || ['hop', 'tu', 'tuBep', 'ke', 'ban', 'tuLanh', 'dieuHoa'].includes(m.hinh)) && k.hr * 2 * v.s > 46 && k.hs * 2 * v.s > 14;
     return html`<g key=${'v' + vt.id + (laBong ? 'b' : '')} class=${cls}>
-      <g transform=${tf}>${hinhVat(m.hinh, k.hr, k.hs)}</g>
+      <g transform=${tf}>${m.hinh === 'cauThang' ? hinhCauThang(vt, k.hr, k.hs, p.caoTran) : hinhVat(m.hinh, k.hr, k.hs)}</g>
       <polygon points=${pts(k.goc)} class="vat-vien" onPointerDown=${bam} />
-      ${nhanTen && html`<text x=${ex} y=${ey + 3.5} text-anchor="middle" class="vat-ten">${m.ten.split(' (')[0]}</text>`}
+      ${m.hinh === 'cauThang' ? (() => { const n = hinhThang(layThang(vt), k.hr, k.hs, p.caoTran).bac; return html`<g class="nhan-thang" transform=${`translate(${ex} ${ey})`}><rect x="-30" y="-8" width="60" height="16" rx="3" /><text text-anchor="middle" y="4">LÊN ${n} bậc</text></g>`; })()
+        : nhanTen && html`<text x=${ex} y=${ey + 3.5} text-anchor="middle" class="vat-ten">${m.ten.split(' (')[0]}</text>`}
+      ${dangChon && !vt.tuong && m.kieu === 'tuDo' && (() => {
+        const g0 = k.goc[0], d = nhan(cong(nhan(k.u, -1), nhan(k.v, -1)), 260 / Math.SQRT2);
+        const [hx, hy] = S(cong(g0, d));
+        const [cx, cy] = S(g0);
+        const xoay = (e: PointerEvent) => {
+          e.stopPropagation();
+          const [x, y] = toaDo(e), q = W(x, y);
+          keoV.current = { id: vt.id, lech: [0, 0], dau: vt, xoay: { tam: k.tam, g0: vt.goc || 0, a0: Math.atan2(q[1] - k.tam[1], q[0] - k.tam[0]) * 180 / Math.PI } };
+          (e.target as Element).setPointerCapture?.(e.pointerId);
+          tro.current.set(e.pointerId, { x, y });
+        };
+        return html`<g class="tay-xoay"><line x1=${cx} y1=${cy} x2=${hx} y2=${hy} /><circle cx=${hx} cy=${hy} r="11" onPointerDown=${xoay} /><text x=${hx} y=${hy + 4} text-anchor="middle">↻</text></g>`;
+      })()}
     </g>`;
   };
 
@@ -686,6 +704,26 @@ export function BanVe(pr: Props) {
 }
 
 /** Ký hiệu từng loại đồ, toạ độ mm của khung vật: x ∈ [−hr, hr], y ∈ [−hs, hs], mặt sau ở y = −hs. */
+/** Cầu thang trên mặt bằng: các vế có vạch bậc, chiếu nghỉ, mũi tên "LÊN n bậc". */
+function hinhCauThang(vt: Vat, hr: number, hs: number, caoTran: number): any {
+  const t = layThang(vt);
+  const h = hinhThang(t, hr, hs, caoTran);
+  const P = (d: [number, number][]) => d.map(q => q.join(',')).join(' ');
+  const out: any[] = [];
+  for (const ve of h.ve) {
+    out.push(html`<polygon points=${P(khungVe(ve))} class="nen" vector-effect="non-scaling-stroke" />`);
+    for (const [a, b] of vachBac(ve)) out.push(html`<line x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} class="mo" vector-effect="non-scaling-stroke" />`);
+  }
+  for (const n of h.nghi) out.push(html`<polygon points=${P(n)} class="nen nghi" vector-effect="non-scaling-stroke" />`);
+  out.push(html`<polyline points=${P(h.muiTen)} class="mui-thang" vector-effect="non-scaling-stroke" />`);
+  const [ex, ey] = h.muiTen[h.muiTen.length - 1], [fx, fy] = h.muiTen[h.muiTen.length - 2];
+  const L = Math.hypot(ex - fx, ey - fy) || 1, ux = (ex - fx) / L, uy = (ey - fy) / L, k = Math.min(140, hr * 0.4);
+  out.push(html`<polygon points=${P([[ex, ey], [ex - ux * k - uy * k * 0.5, ey - uy * k + ux * k * 0.5], [ex - ux * k + uy * k * 0.5, ey - uy * k - ux * k * 0.5]])} class="dac" />`);
+  const [sx, sy] = h.muiTen[0];
+  out.push(html`<circle cx=${sx} cy=${sy} r=${Math.min(60, hr * 0.15)} class="dac" />`);
+  return out;
+}
+
 function hinhVat(h: Hinh, hr: number, hs: number): any {
   const W = hr * 2, D = hs * 2;
   const R = (x: number, y: number, w: number, d: number, c = 'n', rx = 0) => html`<rect x=${x} y=${y} width=${Math.max(w, 1)} height=${Math.max(d, 1)} rx=${rx} class=${c} vector-effect="non-scaling-stroke" />`;

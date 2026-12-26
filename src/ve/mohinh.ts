@@ -35,6 +35,7 @@ export interface Vat {
   ghiChu?: string;
   do?: KhoaVat;      // số vị trí đã đo (chỉ một, số kia tự tính)
   soDo?: number;
+  thang?: import('./thang.ts').Thang;  // riêng cầu thang
 }
 
 export interface O {

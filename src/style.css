@@ -334,3 +334,35 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .chip-nho.trai { padding-left: 0; }
 .ht-nut .o-vuong { font-weight: 600; }
 .the-so b.st-thuong { color: var(--chu); }
+.vat .nghi { fill: #f4efe6; }
+.vat .mui-thang { fill: none; stroke: var(--cam); stroke-width: 1.4; }
+.vat.h-cauThang .nen { fill: #f1ebe2; }
+.vat.h-cauThang.chon .nen { stroke: var(--cam); }
+.vat.h-cauThang .dac { fill: var(--cam); }
+.nhan-thang rect { fill: var(--cam); }
+.nhan-thang text { font: 700 9.5px sans-serif; fill: #fff; pointer-events: none; }
+.tay-xoay line { stroke: var(--cam); stroke-dasharray: 3 3; }
+.tay-xoay circle { fill: #fff; stroke: var(--cam); stroke-width: 1.5; cursor: grab; }
+.tay-xoay text { font: 700 12px sans-serif; fill: var(--cam); pointer-events: none; }
+
+/* Cầu thang, mặt cắt */
+.luoi2 .dong-nhap.doc { grid-template-columns: 1fr; gap: 3px; }
+.the-uoc { font-size: 11px; color: var(--mo); border: 1px solid var(--vien); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+.hang-huong { display: flex; gap: 5px; flex-wrap: wrap; }
+.hang-huong button { flex: 1; min-width: 40px; padding: 8px 4px; border: 1px solid var(--vien); border-radius: 9px; background: #fff; font-weight: 600; }
+.hang-huong button.chon { background: var(--cam); border-color: var(--cam); color: #fff; }
+.than.rong { grid-template-columns: 150px 1fr 470px; }
+.hinh-mc { width: 100%; background: #fff; border: 1px solid var(--vien); border-radius: 10px; }
+.mc-tran { stroke: #9aa0a7; stroke-dasharray: 5 4; }
+.mc-san { stroke: #3a3f45; stroke-width: 3; }
+.mc-bac { fill: #efe3d0; stroke: #8a7a64; stroke-width: 1; }
+.mc-gam { fill: #d9ebfa; stroke: #2f80c9; stroke-width: 1.6; }
+.mc-chu { font: 500 10px sans-serif; fill: #6b7178; }
+.mc-so { cursor: pointer; }
+.mc-so rect { fill: #fff; stroke: #c3c7cc; }
+.mc-so text { font: 600 10.5px sans-serif; fill: #8a9099; pointer-events: none; }
+.mc-so.da text { fill: #1f2328; }
+.mc-so:hover rect { stroke: var(--cam); }
+.o-vuong.chinh-cam { background: var(--cam); color: #fff; border-color: var(--cam); }
+.tk-dong.nho { font-size: 12px; color: var(--mo); }
+@media (max-width: 760px) { .than.rong { grid-template-columns: 1fr; } }

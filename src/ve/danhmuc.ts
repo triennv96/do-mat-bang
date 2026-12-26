@@ -61,7 +61,7 @@ export const DS_MON: Mon[] = [
   m('cot', 'Cột', 'ketCau', 'tuongRong', 'cot', 220, 220, 0, 0, { hetTran: true, co: [['220', 220, 220], ['300', 300, 300], ['220×400', 400, 220]] }),
   m('cotGoc', 'Cột góc', 'ketCau', 'tuongRong', 'cot', 220, 220, 0, 0, { hetTran: true, gocTuong: true, co: [['220', 220, 220], ['300', 300, 300]] }),
   m('dam', 'Dầm', 'ketCau', 'tuongRong', 'dam', 3000, 220, 300, 0, { hetTuong: true, tran: true }),
-  m('cauThang', 'Cầu thang', 'ketCau', 'tuDo', 'cauThang', 900, 3000, 0, 0, { hetTran: true, co: [['rộng 800', 800, 3000], ['rộng 900', 900, 3000], ['rộng 1000', 1000, 3300]] }),
+  m('cauThang', 'Cầu thang', 'ketCau', 'tuDo', 'cauThang', 900, 4200, 0, 0, { hetTran: true }),
   // Nội thất
   m('giuong', 'Giường', 'noiThat', 'tuDo', 'giuong', 1600, 2000, 450, 0, { co: [['1m2×2m', 1200, 2000], ['1m6×2m', 1600, 2000], ['1m8×2m', 1800, 2000], ['2m×2m2', 2000, 2200]] }),
   m('tap', 'Táp đầu giường', 'noiThat', 'tuDo', 'tap', 450, 400, 500, 0),

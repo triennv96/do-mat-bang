@@ -1,6 +1,7 @@
 // Hình học đồ vật trong phòng: khung chiếm chỗ, áp sát tường, khoảng cách tới tường, rải đèn.
 import { MON, type Mon } from './danhmuc.ts';
 import { dinh, maMoi, type Diem, type Phong, type Vat } from './mohinh.ts';
+import { apThang, thangMacDinh } from './thang.ts';
 
 /** Hình tường dùng chung với bản vẽ (a, b: hai đầu mặt trong; u: hướng dọc; no: pháp tuyến ra ngoài). */
 export interface TuongHinh { t: { id: string; dai: number }; a: Diem; b: Diem; u: Diem; no: Diem }
@@ -43,8 +44,11 @@ export function trongKhung(k: Khung, q: Diem, them = 0) {
 }
 
 /** Tia từ p theo hướng d: khoảng cách tới mặt trong tường gần nhất. */
-export function tia(ws: TuongHinh[], p: Diem, d: Diem): number | null {
-  let tot: number | null = null;
+export function tia(ws: TuongHinh[], p: Diem, d: Diem): number | null { return tiaTuong(ws, p, d)?.t ?? null; }
+
+/** Như tia nhưng trả cả id tường bị chạm. */
+export function tiaTuong(ws: TuongHinh[], p: Diem, d: Diem): { t: number; id: string } | null {
+  let tot: number | null = null, id = '';
   for (const w of ws) {
     const e: Diem = [w.b[0] - w.a[0], w.b[1] - w.a[1]];
     const den = d[0] * e[1] - d[1] * e[0];
@@ -52,9 +56,9 @@ export function tia(ws: TuongHinh[], p: Diem, d: Diem): number | null {
     const ap: Diem = [w.a[0] - p[0], w.a[1] - p[1]];
     const t = (ap[0] * e[1] - ap[1] * e[0]) / den;
     const s = (ap[0] * d[1] - ap[1] * d[0]) / den;
-    if (t > 1e-6 && s >= -1e-6 && s <= 1 + 1e-6 && (tot === null || t < tot)) tot = t;
+    if (t > 1e-6 && s >= -1e-6 && s <= 1 + 1e-6 && (tot === null || t < tot)) { tot = t; id = w.t.id; }
   }
-  return tot;
+  return tot === null ? null : { t: tot, id };
 }
 
 /** Bốn khoảng cách từ mép vật tới tường theo trục của vật: trước, sau, phải, trái. */
@@ -63,10 +67,11 @@ export function khoangCach(ws: TuongHinh[], v: Vat) {
   if (!k || v.tuong) return [];
   const huong: [Diem, number][] = [[k.v, k.hs], [nhan(k.v, -1), k.hs], [k.u, k.hr], [nhan(k.u, -1), k.hr]];
   return huong.map(([d, h], i) => {
-    const t = tia(ws, k.tam, d);
-    if (t === null || t < h) return null;
-    return { i, d, tu: cong(k.tam, nhan(d, h)), den: cong(k.tam, nhan(d, t)), kc: t - h };
-  }).filter(Boolean) as { i: number; d: Diem; tu: Diem; den: Diem; kc: number }[];
+    const r = tiaTuong(ws, k.tam, d);
+    if (r === null || r.t < h) return null;
+    const t = r.t;
+    return { i, d, tu: cong(k.tam, nhan(d, h)), den: cong(k.tam, nhan(d, t)), kc: t - h, tuong: r.id };
+  }).filter(Boolean) as { i: number; d: Diem; tu: Diem; den: Diem; kc: number; tuong: string }[];
 }
 
 /** Dời vật tự do để mép gần tường nhất áp sát nếu chỉ còn cách dưới `nguong` mm. */
@@ -109,7 +114,9 @@ export function taoVat(mon: Mon, p: Phong, them: Partial<Vat>): Vat {
   let cao = mon.cao, cachSan = mon.cachSan;
   if (mon.hetTran) { cachSan = 0; cao = p.caoTran; }
   else if (mon.tran) cachSan = p.caoTran - cao;
-  return { id: maMoi(), mon: mon.k, rong: mon.rong, sau: mon.sau, cao, cachSan, ...them };
+  const v: Vat = { id: maMoi(), mon: mon.k, rong: mon.rong, sau: mon.sau, cao, cachSan, ...them };
+  if (mon.hinh === 'cauThang' && !v.thang) apThang(v, thangMacDinh(mon.rong, mon.sau));
+  return v;
 }
 
 const trongDaGiac = (d: Diem[], q: Diem) => {

@@ -5,6 +5,7 @@ import { hinhPhong } from './banve.ts';
 import type { Phong, Vat } from './mohinh.ts';
 import { MON, mauOp, mauSan, type Mon } from './danhmuc.ts';
 import { khungVat } from './vat.ts';
+import { hinhThang, layThang } from './thang.ts';
 
 const M = (mm: number) => mm / 1000;
 
@@ -134,16 +135,20 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
       me.rotation.x = -Math.PI / 2; me.position.y = y0; scene.add(me);
     };
     if (m.hinh === 'cauThang') {
-      // Bậc thang: chia theo bề sâu, mỗi bậc cao dần tới trần
-      const n = Math.max(2, Math.round(vt.sau / 250));
-      for (let i = 0; i < n; i++) {
-        const t0 = i / n, t1 = (i + 1) / n;
-        const q = (a: number, b: number) => { const x = k.tam[0] + k.u[0] * a * k.hr + k.v[0] * b * k.hs, y = k.tam[1] + k.u[1] * a * k.hr + k.v[1] * b * k.hs; return new THREE.Vector2(M(x), -M(y)); };
-        const b0 = 1 - 2 * t1, b1 = 1 - 2 * t0;
-        const ps = [q(-1, b0), q(1, b0), q(1, b1), q(-1, b1)];
-        if (THREE.ShapeUtils.isClockWise(ps)) ps.reverse();
-        add(0, C * (i + 1) / n, new THREE.Shape(ps));
-      }
+      // Bậc thang theo từng vế; chiếu nghỉ ở cao độ cuối vế trước
+      const h = hinhThang(layThang(vt), k.hr, k.hs, p.caoTran);
+      const q = ([a, b]: [number, number]) => new THREE.Vector2(M(k.tam[0] + k.u[0] * a + k.v[0] * b), -M(k.tam[1] + k.u[1] * a + k.v[1] * b));
+      const mieng = (d: [number, number][], cao: number) => { const ps = d.map(q); if (THREE.ShapeUtils.isClockWise(ps)) ps.reverse(); add(0, cao, new THREE.Shape(ps)); };
+      let truoc = 0;
+      h.ve.forEach((ve, iv) => {
+        for (let b = 0; b < ve.bac; b++) {
+          const d0 = ve.dai * b / ve.bac, d1 = ve.dai * (b + 1) / ve.bac;
+          const P = (d: number, w: number): [number, number] => [ve.goc[0] + ve.huong[0] * d + ve.ngang[0] * w, ve.goc[1] + ve.huong[1] * d + ve.ngang[1] * w];
+          mieng([P(d0, 0), P(d1, 0), P(d1, ve.rong), P(d0, ve.rong)], M((truoc + b + 1) * h.caoBac));
+        }
+        truoc += ve.bac;
+        if (h.nghi[iv]) mieng(h.nghi[iv], M(truoc * h.caoBac));
+      });
       return;
     }
     if (m.hinh === 'sen' || m.hinh === 'thoat') { add(0.002, 0.004); return; }
