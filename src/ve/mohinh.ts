@@ -15,6 +15,8 @@ export interface Tuong {
   gocDo?: boolean;   // góc do người dùng nhập (không tự nhả)
   opTrong?: Op;      // ốp mặt trong
   opNgoai?: Op;      // ốp mặt ngoài
+  mau?: string;      // màu sơn mặt trong
+  ghiMau?: string;   // ghi chú màu
 }
 
 export interface Op { cao: number; vl: string }
@@ -73,6 +75,7 @@ export interface Phong {
   tran?: 'khong' | 'phang' | 'giat';
   san?: string;      // mẫu sàn
   len?: boolean;     // có len chân tường
+  cotGoc?: ([number, number] | null)[];  // cột góc đưa ra theo từng góc: [ngang, dọc]
 }
 
 export interface CongTrinh {

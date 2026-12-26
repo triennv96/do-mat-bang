@@ -366,3 +366,40 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .o-vuong.chinh-cam { background: var(--cam); color: #fff; border-color: var(--cam); }
 .tk-dong.nho { font-size: 12px; color: var(--mo); }
 @media (max-width: 760px) { .than.rong { grid-template-columns: 1fr; } }
+
+/* Mặt đứng tường */
+.hang-chip.boc { flex-wrap: wrap; overflow: visible; }
+.hang-chip.boc .chip-nut { padding: 5px 9px; font-size: 12.5px; }
+.chip-nho1 { padding: 3px 9px; border: 1px solid var(--vien); border-radius: 999px; background: #fff; font-size: 12px; margin-left: 4px; }
+.chip-nho1.chon { background: var(--cam); border-color: var(--cam); color: #fff; font-weight: 600; }
+.hinh-md { width: 100%; background: #fff; border: 1px solid var(--vien); border-radius: 10px; }
+.md-tuong { fill: #efe9df; stroke: #3a3f45; stroke-width: 1.2; }
+.md-tuong.dat { cursor: crosshair; }
+.md-tuong.dat:hover { stroke: var(--xanh-duong); }
+.md-cot { fill: #3a3f45; pointer-events: none; }
+.md-o rect { fill: #fff; stroke: #8a5a2b; stroke-width: 1.2; cursor: pointer; }
+.md-o text, .md-vat text { font: 600 9px sans-serif; fill: #555; pointer-events: none; }
+.md-o.chon rect, .md-vat.chon rect { stroke: var(--cam); stroke-width: 2.2; }
+.md-vat rect { fill: #fff; stroke: #5d636a; stroke-width: 1; cursor: pointer; }
+.md-vat.n-dien rect { fill: #fff6d0; }
+.md-vat.n-nuoc rect { fill: #dceefa; }
+.md-dim { stroke: #9aa0a7; stroke-width: 0.8; }
+.md-chu { font: 500 10px sans-serif; fill: #6b7178; }
+.md-chu.dam { font-weight: 700; fill: #1f2328; }
+.md-goc { font: 700 11px sans-serif; fill: #1f2328; }
+.md-so { cursor: pointer; }
+.md-so rect { fill: #fff; stroke: #d0d3d7; }
+.md-so text { font: 600 9.5px sans-serif; fill: #8a9099; pointer-events: none; }
+.md-so.st-do text { fill: #c0392b; }
+.md-so.st-tinh text { fill: #2f80c9; }
+.md-so.st-thuong text { fill: #1f2328; }
+.md-so:hover rect { stroke: var(--cam); }
+.dong-mau { display: flex; gap: 6px; align-items: center; font-size: 12.5px; }
+.dong-mau input[type=color] { width: 34px; height: 30px; border: 1px solid var(--vien); border-radius: 6px; padding: 1px; flex: none; }
+.dong-mau input[type=text] { flex: 1; min-width: 0; border: 1px solid var(--vien); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 12.5px; }
+.dong-mau span { flex: none; width: 54px; color: #555; }
+.cot-goc.dua { fill: #3a3f45; }
+.cot-goc.dua.sang, .cot-goc.sang { fill: var(--cam); }
+.hang-chinh.rong { flex: 1; }
+.goc-sang { fill: #e8742a33; stroke: var(--cam); stroke-width: 2; pointer-events: none; }
+.dieu-huong .hang-chinh { width: auto; height: auto; background: var(--cam); color: #fff; font-size: 14px; padding: 9px; }

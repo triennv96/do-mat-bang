@@ -2,6 +2,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MON, mauOp, mauSan, type Hinh } from './danhmuc.ts';
+import { hinhCotGoc } from './cotgoc.ts';
 import { hinhThang, khungVe, layThang, vachBac } from './thang.ts';
 import { apSat, khoangCach, khungVat, quayTheoTuong, taoVat, trongKhung, type Khung } from './vat.ts';
 import { giaTriVat, trangThaiVat, type KhoaVat, type Vat, chieu, dinh, giaTriO, gocTrong, kieuMoO, maO, soCanhO, trangThaiO, type KhoaO, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
@@ -33,7 +34,8 @@ interface Props {
   onVe: (seg: { tu: Diem | null; huong: number; dai: number; khep: boolean }) => void;
   onDoiO: (id: string, cach: number, xong: boolean) => void;
   onNhac: (s: string) => void;
-  vuaKhung: number;                      // đổi số này để ép vừa khung
+  vuaKhung: number;
+  gocSang?: number | null;             // góc đang hỏi cột góc                      // đổi số này để ép vừa khung
 }
 
 type View = { s: number; tx: number; ty: number };
@@ -373,6 +375,8 @@ export function BanVe(pr: Props) {
   }
   // Cột góc
   H.goc.forEach((g, j) => { if (g) el.push(html`<polygon key=${'g' + j} points=${pts([g.v, g.p1, g.m, g.p2])} class="cot-goc" />`); });
+  p.tuong.forEach((_, j) => { const c = hinhCotGoc(p, j); if (c) el.push(html`<polygon key=${'cg' + j} points=${pts(c)} class=${'cot-goc dua' + (pr.gocSang === j ? ' sang' : '')} />`); });
+  if (pr.gocSang != null && H.d[pr.gocSang]) { const [x, y] = S(H.d[pr.gocSang]); el.push(html`<circle key="gsang" cx=${x} cy=${y} r="14" class="goc-sang" />`); }
   // Mặt trong (nét đậm) và đường chọn
   for (const w of H.tuong) {
     const [a, b] = [S(w.a), S(w.b)];
