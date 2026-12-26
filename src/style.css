@@ -514,3 +514,4 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .the6 button:disabled { opacity: .35; }
 .the6 button.xoa small { color: var(--do); }
 .the6 button:not(:disabled):hover { border-color: var(--cam); }
+.vien-giat { fill: none; stroke: #8a6fb8; stroke-width: 1.4; stroke-dasharray: 8 5; pointer-events: none; }

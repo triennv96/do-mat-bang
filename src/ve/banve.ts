@@ -35,6 +35,7 @@ interface Props {
   onDoiO: (id: string, cach: number, xong: boolean) => void;
   onNhac: (s: string) => void;
   vuaKhung: number;
+  vienGiat?: number;                     // rộng viền trần giật cấp
   chamNen?: ((q: Diem) => void) | null;  // chế độ chạm nền (ghim, đo 2 điểm)
   ghim?: { id: string; x: number; y: number; so: number }[];
   onChamGhim?: (id: string) => void;
@@ -382,6 +383,20 @@ export function BanVe(pr: Props) {
   p.tuong.forEach((_, j) => { const c = hinhCotGoc(p, j); if (c) el.push(html`<polygon key=${'cg' + j} points=${pts(c)} class=${'cot-goc dua' + (pr.gocSang === j ? ' sang' : '')} />`); });
   if (pr.gocSang != null && H.d[pr.gocSang]) { const [x, y] = S(H.d[pr.gocSang]); el.push(html`<circle key="gsang" cx=${x} cy=${y} r="14" class="goc-sang" />`); }
   const tren: any[] = [];
+  if (p.khep && p.tran === 'giat' && H.tuong.length >= 3) {
+    // Viền trần giật cấp: dời mỗi tường vào trong rồi cắt các đường liền kề
+    const dv = pr.vienGiat || 600, n = H.tuong.length;
+    const dd: Diem[] = [];
+    for (let k = 0; k < n; k++) {
+      const a = H.tuong[(k - 1 + n) % n], b = H.tuong[k];
+      const pa = cong(a.a, nhan(a.no, -dv)), pb = cong(b.a, nhan(b.no, -dv));
+      const cr = a.u[0] * b.u[1] - a.u[1] * b.u[0];
+      if (Math.abs(cr) < 1e-6) { dd.push(pb); continue; }
+      const t = ((pb[0] - pa[0]) * b.u[1] - (pb[1] - pa[1]) * b.u[0]) / cr;
+      dd.push(cong(pa, nhan(a.u, t)));
+    }
+    el.push(html`<polygon key="giat" points=${pts(dd)} class="vien-giat" />`);
+  }
   for (const g of pr.ghim || []) { const [x, y] = S([g.x, g.y]); tren.push(html`<g key=${'gh' + g.id} class="ghim" transform=${`translate(${x} ${y})`} onPointerDown=${(e: PointerEvent) => { e.stopPropagation(); pr.onChamGhim?.(g.id); }}><path d="M0 0 C-9 -12 -11 -16 -11 -21 A11 11 0 1 1 11 -21 C11 -16 9 -12 0 0Z" /><text y="-17" text-anchor="middle">${g.so}</text></g>`); }
   if (pr.doDiem?.length) {
     const [a, b] = pr.doDiem.map(S);
