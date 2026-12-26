@@ -504,3 +504,7 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .khao-sat > button { height: 40px; border-radius: 20px; background: #fff; border: 1px solid var(--vien); box-shadow: 0 2px 6px #0001; padding: 0 12px; font-size: 13px; font-weight: 600; }
 .khao-sat > button.chinh { background: #1f2328; color: #fff; border-color: #1f2328; }
 .khao-sat > button.bat { background: var(--cam); color: #fff; border-color: var(--cam); }
+.nut-ic.bat { background: #e6f2fb; color: var(--xanh-duong); }
+.hang-mau { display: flex; gap: 6px; }
+.o-mau-p { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--vien); font-size: 12px; color: #999; }
+.o-mau-p.chon { outline: 2px solid var(--cam); outline-offset: 2px; }

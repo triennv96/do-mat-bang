@@ -77,6 +77,7 @@ export interface Phong {
   len?: boolean;     // có len chân tường
   cotGoc?: ([number, number] | null)[];  // cột góc đưa ra theo từng góc: [ngang, dọc]
   tang?: number;     // tầng (0 = tầng 1)
+  mau?: string;      // màu nền phòng
 }
 
 export interface CongTrinh {

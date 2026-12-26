@@ -8,6 +8,7 @@ import { BangMatCat, BangThang } from './bang-thang.ts';
 import { MatDung } from './matdung.ts';
 import { cotGoc } from './cotgoc.ts';
 import { SapXep } from './sapxep.ts';
+import { coBluetooth, ketNoiLaser } from './laser.ts';
 import { BangGia, CaiDat, DinhKemBang, DuToan, HoanThienCT, apMacDinh, apVatLieuThem, inPhieuCua, docKho, duToan, ghiKho, type DichDK } from './trang.ts';
 import { hinhThang, layThang } from './thang.ts';
 import { Xem3D } from './xem3d.ts';
@@ -88,6 +89,7 @@ export function App() {
   const setThangBan = (k: 'sua' | 'mc' | null, id?: string) => setThangBanS(k ? { id: id || (chon?.kieu === 'vat' ? chon.id : ''), k } : null);
   const [mcVe, setMcVe] = useState<number | null>(null);
   const [sapXep, setSapXep] = useState(false);
+  const [laser, setLaser] = useState<{ ten: string; ngat: () => void } | null>(null);
   const [khaoSat, setKhaoSat] = useState<'ghim' | 'do2' | null>(null);
   const [moKS, setMoKS] = useState(false);
   const [doDiem, setDoDiem] = useState<[number, number][]>([]);
@@ -234,6 +236,18 @@ export function App() {
         setNhac({ s: `Đã nắn góc ${tenGoc(j)} = ${(Math.round(g * 10) / 10).toLocaleString('vi-VN')}°${lech > 5 ? ` · còn hở ${Math.round(lech)} mm` : ''}` });
       },
     });
+  };
+  const bamLaser = async () => {
+    if (laser) { if (confirm(`Ngắt ${laser.ten}?`)) { laser.ngat(); setLaser(null); } return; }
+    if (!coBluetooth()) { setNhac({ s: 'Trình duyệt này không có Bluetooth — dùng Chrome trên Android/máy tính' }); return; }
+    try {
+      const k = await ketNoiLaser(mm => {
+        const b = banR.current;
+        if (b) { b.xong(mm); setNhac({ s: `📏 ${mm} mm từ thước` }); }
+        else setNhac({ s: `📏 Thước đo ${mm} mm — mở ô số (chạm số trên tường) để nhận` });
+      }, () => { setLaser(null); setNhac({ s: 'Thước laser đã ngắt' }); });
+      setLaser(k); setNhac({ s: `✓ Đã nối ${k.ten} — bấm đo trên thước, số tự vào ô đang nhập` });
+    } catch (e: any) { if (e?.name !== 'NotFoundError') setNhac({ s: 'Không nối được thước: ' + (e?.message || e) }); }
   };
   const batDauDo = () => {
     const ph = hien();
@@ -711,6 +725,8 @@ export function App() {
   else if (menu === 'phong') bang = html`<div class="bang-trong">
     <div class="bp-dau"><b>${p.ten}</b><button class="nut-x" onClick=${() => setMenu(null)}>✕</button></div>
     <label class="o-nhap">Tên phòng<input value=${p.ten} onChange=${(e: any) => sua((_, ph) => { ph.ten = e.target.value.trim() || ph.ten; })} /></label>
+    <div class="nhan">Màu phòng</div>
+    <div class="hang-mau">${['', '#f6e7d4', '#e3efe0', '#dfeaf5', '#f3e0e6', '#efe8f6', '#f5f0d6'].map(m => html`<button class=${'o-mau-p' + ((p.mau || '') === m ? ' chon' : '')} style=${{ background: m || '#fff' }} onClick=${() => sua((_, ph) => { ph.mau = m || undefined; })}>${m ? '' : '∅'}</button>`)}</div>
     <div class="luoi2">
       <label class="o-nhap">Trần (mm)<input type="number" value=${p.caoTran} onChange=${(e: any) => sua((_, ph) => { ph.caoTran = Math.max(1800, +e.target.value || 2700); })} /></label>
       <label class="o-nhap">Dày tường (mm)<input type="number" value=${p.day} onChange=${(e: any) => sua((_, ph) => { ph.day = Math.min(400, Math.max(50, +e.target.value || 100)); })} /></label>
@@ -1021,7 +1037,9 @@ export function App() {
       <div class="nhom-tren">
         <div class="phan-doan"><button class=${sapXep ? '' : 'chon'} onClick=${() => setSapXep(false)}>2D</button><button onClick=${() => setXem3d(true)}>3D</button><button class=${sapXep ? 'chon' : ''} onClick=${() => { setSapXep(!sapXep); setTangXem(p.tang || 0); setChon(null); setBan(null); setMdT(null); }}>Sắp xếp</button><button onClick=${moMatCat}>Mặt cắt</button></div>
         <div class="phan-doan dim">${[0, 1, 2, 3].map(d => html`<button class=${dim === d ? 'chon' : ''} onClick=${() => { setDim(d as 0); setNhac({ s: ['DIM 0 · ẩn kích thước', 'DIM 1 · kích thước lòng trong từng cạnh', 'DIM 2 · thêm chuỗi số quanh cửa', 'DIM 3 · thêm kích thước bên ngoài (phủ bì)'][d] }); }}>${html`<span class="an-dt">DIM </span>`}${d}</button>`)}</div>
+        <button class=${'nut-ic' + (laser ? ' bat' : '')} title=${laser ? 'Đang nối ' + laser.ten : 'Thước laser Bluetooth'} onClick=${bamLaser}><svg viewBox="0 0 24 24" class="ic"><path d="M7 7l10 10-5 5V2l5 5L7 17" /></svg></button>
         <button class="nut-ic" title="Hoàn tác (Ctrl+Z)" onClick=${() => hoanTac()} disabled=${!lich.current.lui.length}>${IC.hoan}</button>
+        <button class="nut-ic" title="Cài đặt" onClick=${() => setTrang('caiDat')}><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg></button>
         <button class="nut-ic an-dt" title="Làm lại (Ctrl+Shift+Z)" onClick=${() => hoanTac(true)} disabled=${!lich.current.toi.length}>${IC.lam}</button>
       </div>
       ${menu === 'ct' && html`<div class="menu-ct" onClick=${(e: Event) => e.stopPropagation()}>

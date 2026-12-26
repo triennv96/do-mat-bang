@@ -361,7 +361,7 @@ export function BanVe(pr: Props) {
   const buoc = [100, 200, 500, 1000, 2000, 5000, 10000].find(m => m * v.s >= 80) || 10000;
 
   const el: any[] = [];
-  const nen = H.d.length >= 3 && p.khep ? html`<polygon points=${pts(H.d)} class="nen-phong" style=${p.san ? { fill: mauSan(p.san), fillOpacity: 0.35 } : undefined} onPointerDown=${(e: PointerEvent) => { if (congCu === 'chon' || congCu === 'do' || congCu === 'tong') { e.stopPropagation(); pr.onChon({ kieu: 'phong' }); } }} />` : null;
+  const nen = H.d.length >= 3 && p.khep ? html`<polygon points=${pts(H.d)} class="nen-phong" style=${p.san ? { fill: mauSan(p.san), fillOpacity: 0.35 } : p.mau ? { fill: p.mau } : undefined} onPointerDown=${(e: PointerEvent) => { if (congCu === 'chon' || congCu === 'do' || congCu === 'tong') { e.stopPropagation(); pr.onChon({ kieu: 'phong' }); } }} />` : null;
 
   // Thân tường
   for (const w of H.tuong) {

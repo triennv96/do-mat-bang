@@ -141,7 +141,7 @@ export function SapXep(pr: Props) {
       setKeo({ id: p.id, tu: Wd(x, y), d: [0, 0] });
     };
     const g: any[] = [];
-    if (p.khep) g.push(html`<polygon points=${P(H.d.map(dd))} class=${'sx-nen' + (chon ? ' chon' : '')} onPointerDown=${bam} onDblClick=${() => pr.onMo(p.id)} />`);
+    if (p.khep) g.push(html`<polygon points=${P(H.d.map(dd))} class=${'sx-nen' + (chon ? ' chon' : '')} style=${p.mau && !chon ? { fill: p.mau } : undefined} onPointerDown=${bam} onDblClick=${() => pr.onMo(p.id)} />`);
     for (const w of H.tuong) {
       const a = dd(w.a), b = dd(w.b);
       const oa: Diem = [a[0] + w.no[0] * p.day, a[1] + w.no[1] * p.day], ob: Diem = [b[0] + w.no[0] * p.day, b[1] + w.no[1] * p.day];
