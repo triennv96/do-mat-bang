@@ -1,12 +1,14 @@
 // Màn vẽ chính: thanh trên, chip phòng, cột công cụ, vùng vẽ, bảng phải, thanh phím tắt.
 import { html } from 'htm/preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BanVe, type Bong, type Chon, type CongCu } from './banve.ts';
+import { BanVe, hinhPhong, type Bong, type Chon, type CongCu } from './banve.ts';
+import { BIEU_NHOM, DS_MON, MAU_SAN, MON, NHOM, TEN_NHOM, timMon, VL_OP, type NhomMon } from './danhmuc.ts';
+import { apSat, diemRai, taoVat } from './vat.ts';
 import { Xem3D } from './xem3d.ts';
 import {
   datDai, datGoc, gocTrong, khepPhong, MAC_DINH_O, maMoi, moGoc, phongChuL, phongChuNhat, phongMau, tenGoc, tenTuong, TEN_MAU, tongKet,
   type MauHinh, type KhoaO, type KieuMo, CHU_O, kieuMoO, maTuDong, datSoO, giaTriO, trangThaiO, maO, soCanhO, boDoNgang, boSoO,
-  type CongTrinh, type LoaiO, type O, type Phong,
+  type CongTrinh, type LoaiO, type O, type Phong, type Vat, type KhoaVat, datSoVat, giaTriVat, trangThaiVat, tinhHoanThien,
 } from './mohinh.ts';
 
 const KHOA = 'dbg:ve';
@@ -18,7 +20,8 @@ function docLuu(): CongTrinh {
   return ctMoi();
 }
 const m2 = (v: number) => v.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const LOAI_DAT: LoaiO[] = ['cuaDi', 'cuaSo', 'oThoang', 'oTrong'];
+const MON_SO = ['cuaDi', 'cuaSo', 'oThoang', 'oTrong'];
+type KhoaSoVat = KhoaVat | 'rong' | 'sau' | 'cao' | 'cachSan' | 'goc';
 
 interface BanPhim { tieuDe: string; phu: string; xong: (v: number) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
 
@@ -35,6 +38,7 @@ const IC = {
   menu: I('M4 6h16M4 12h16M4 18h16'),
   khung: I('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'),
   xoa: I('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'),
+  cot: I('M8 3h8v18H8zM8 8h8M8 16h8'),
 };
 
 export function App() {
@@ -59,13 +63,19 @@ export function App() {
   };
   const banR = useRef<BanPhim | null>(null);
   const setBan = (b: BanPhim | null) => { banR.current = b; datGt(''); setBanS(b); };
-  const xongSo = () => { const b = banR.current, v = +gtR.current; if (!b) return; if (v > 0) b.xong(v); else if (b.ke) b.ke(); };
+  const xongSo = () => { const b = banR.current, v = +gtR.current; if (!b) return; if (gtR.current !== '' && v >= 0) b.xong(v); else if (b.ke) b.ke(); };
   const [sangSo, setSangSo] = useState<string | null>(null);
-  const [loaiDat, setLoaiDat] = useState<LoaiO>('cuaDi');
+  const [datMon, setDatMon] = useState('cuaDi');
+  const [nhomDat, setNhomDat] = useState<NhomMon>('ketCau');
+  const [timDat, setTimDat] = useState('');
+  const [bongVat, setBongVat] = useState<Vat | null>(null);
+  const [htTab, setHtTab] = useState<'tran' | 'tuong' | 'san'>('tran');
+  const [htT, setHtT] = useState(0);
+  const [rai, setRai] = useState<{ mon: string; theo: 'soLuong' | 'khoangCach'; so: number }>({ mon: 'denRoi', theo: 'soLuong', so: 6 });
   const [bong, setBong] = useState<Bong | null>(null);
   const [nhac, setNhac] = useState<{ s: string; nut?: { ten: string; lam: () => void } } | null>(null);
   const [xem3d, setXem3d] = useState(false);
-  const [menu, setMenu] = useState<'ct' | 'phong' | null>(null);
+  const [menu, setMenu] = useState<'ct' | 'phong' | 'ht' | null>(null);
   const [vua, setVua] = useState(0);
   const [veKieu, setVeKieu] = useState<'tuong' | 'daGiac'>('tuong');
   const [hienGoc, setHienGoc] = useState(false);
@@ -94,11 +104,11 @@ export function App() {
     const c = JSON.parse(s) as CongTrinh;
     setCtRaw(c);
     if (!c.phong.some(x => x.id === idR.current)) setIdP(c.phong[0].id);
-    setChon(null); setBan(null); setSangSo(null); setBong(null);
+    setChon(null); setBan(null); setSangSo(null); setBong(null); setBongVat(null);
   };
 
   const doiCc = (k: CongCu) => {
-    setCc(k); setBong(null); setBan(null); setSangSo(null); setMenu(null);
+    setCc(k); setBong(null); setBongVat(null); setBan(null); setSangSo(null); setMenu(null);
     if (k === 've' || k === 'dat') setChon(null);
     if (k === 'do') batDauDo();
   };
@@ -114,6 +124,7 @@ export function App() {
       tieuDe: 'Tường ' + tenTuong(ph, i), phu: ph.ten + ' · đo mặt trong',
       buoc: tuDo ? `Còn ${chuaDo} tường chưa đo` : undefined,
       xong: v => {
+        if (v < 10) { setNhac({ s: 'Số đo tường phải lớn hơn 0.' }); return; }
         let lech = 0;
         sua((_, p2) => { lech = datDai(p2, idT, v); });
         if (lech > 5) setNhac({ s: `Các số đo chưa khép: lệch ${Math.round(lech)} mm. Kiểm lại một cạnh.` });
@@ -164,7 +175,7 @@ export function App() {
     if (p.tuong.length && !confirm(`Thay ${p.ten} bằng phòng ${ten} mới?`)) return;
     sua((_, ph) => {
       const m = loai === 'cn' ? phongChuNhat([0, 0], 4000, 3000, ph.ten) : loai === 'l' ? phongChuL([0, 0], 5000, 4000, 2000, 1500, ph.ten) : phongMau(loai, ph.ten);
-      ph.goc = m.goc; ph.tuong = m.tuong; ph.khep = true; ph.o = [];
+      ph.goc = m.goc; ph.tuong = m.tuong; ph.khep = true; ph.o = []; ph.vat = [];
     });
     setVua(v => v + 1); setCc('chon');
     setNhac({ s: 'Chạm số trên từng tường để nhập kích thước thật', nut: { ten: 'Đo lần lượt', lam: batDauDo } });
@@ -192,10 +203,10 @@ export function App() {
 
   const xoaTrang = () => {
     if (p.tuong.length && !confirm(`Xoá trắng ${p.ten} để vẽ lại?`)) return;
-    sua((_, ph) => { ph.tuong = []; ph.khep = false; ph.o = []; ph.goc = [0, 0]; });
+    sua((_, ph) => { ph.tuong = []; ph.khep = false; ph.o = []; ph.vat = []; ph.goc = [0, 0]; });
     setChon(null); setCc('ve'); setVua(v => v + 1);
   };
-  const xoaTuongCuoi = () => sua((_, ph) => { const t = ph.tuong.pop(); ph.o = ph.o.filter(o => o.tuong !== t?.id); ph.khep = false; });
+  const xoaTuongCuoi = () => sua((_, ph) => { const t = ph.tuong.pop(); ph.o = ph.o.filter(o => o.tuong !== t?.id); ph.vat = (ph.vat || []).filter(v => v.tuong !== t?.id); ph.khep = false; });
 
   // ---------- Đặt ----------
   const datBong = () => {
@@ -251,6 +262,103 @@ export function App() {
     setCtRaw(c2);
   };
 
+  // ---------- Đồ vật ----------
+  const monDat = MON[datMon] || MON.cuaDi;
+  const chonMon = (k: string) => {
+    setDatMon(k);
+    const m = MON[k];
+    setBongVat(null);
+    setBong(b => (b && m.loaiO ? { ...b, loai: m.loaiO } : null));
+  };
+  const datVat = () => {
+    const b = bongVat; if (!b) return;
+    const id = maMoi();
+    sua((_, ph) => { (ph.vat ||= []).push({ ...b, id }); });
+    setBongVat(null); setChon({ kieu: 'vat', id });
+    setNhac({ s: `Đã đặt ${MON[b.mon].ten.toLowerCase()} — chạm tiếp để đặt thêm, hoặc chọn món khác` });
+  };
+  const H = hinhPhong(p);
+  const doiBong = (f: (v: Vat) => Vat) => setBongVat(b => (b ? (b.tuong ? f(b) : apSat(H.tuong, f(b))) : b));
+  const goCachVat = () => {
+    if (!bongVat?.tuong) return;
+    const i = p.tuong.findIndex(t => t.id === bongVat.tuong);
+    const diem = MON[bongVat.mon].kieu === 'tuongDiem';
+    setBan({ tieuDe: 'Cách ' + tenGoc(i) + (diem ? ' (tới tâm)' : ''), phu: MON[bongVat.mon].ten + ' · tường ' + tenTuong(p, i), xong: v => { setBongVat(b => b && { ...b, cach: v, do: 'cachDau', soDo: v }); setBan(null); } });
+  };
+  const suaV = (id: string, f: (v: Vat, ph: Phong) => void) => sua((_, ph) => { const x = (ph.vat || []).find(x => x.id === id); if (x) f(x, ph); });
+  const keoVR = useRef<string | null>(null);
+  const doiVat = (id: string, vt: Vat, xong: boolean) => {
+    if (xong) { keoVR.current = null; return; }
+    if (keoVR.current !== id) { keoVR.current = id; lich.current.lui.push(JSON.stringify(ctR.current)); lich.current.toi = []; }
+    const c2 = JSON.parse(JSON.stringify(ctR.current)) as CongTrinh;
+    const ph = c2.phong.find(x => x.id === idR.current)!;
+    const k = (ph.vat || []).findIndex(x => x.id === id);
+    if (k >= 0) ph.vat![k] = { ...vt, id };
+    setCtRaw(c2);
+  };
+  const dsKhoaVat = (vt: Vat): KhoaSoVat[] => {
+    const m = MON[vt.mon];
+    if (m.kieu === 'tuongDiem') return ['cachDau', 'cachCuoi', 'cachSan'];
+    if (m.kieu === 'tuongRong') return m.hetTuong ? ['sau', 'cao', 'cachSan'] : ['cachDau', 'rong', 'cachCuoi', 'sau', 'cao', 'cachSan'];
+    return ['rong', 'sau', 'cao', 'cachSan', 'goc'];
+  };
+  const chuVat = (ph: Phong, vt: Vat, k: KhoaSoVat) => {
+    const m = MON[vt.mon], diem = m.kieu === 'tuongDiem';
+    const i = ph.tuong.findIndex(t => t.id === vt.tuong);
+    if (k === 'cachDau') return 'Cách góc ' + tenGoc(i) + (diem ? ' (tới tâm)' : '');
+    if (k === 'cachCuoi') return 'Cách góc ' + tenGoc((i + 1) % ph.tuong.length) + (diem ? ' (tới tâm)' : '');
+    return { rong: m.hetTuong ? 'Dài' : 'Rộng', sau: m.kieu === 'tuongRong' ? 'Sâu (đua ra khỏi tường)' : 'Sâu', cao: 'Cao', cachSan: m.tran ? 'Cách sàn (đáy, treo trần)' : diem ? 'Cao bậu (đáy cách sàn)' : 'Cách sàn (đáy)', goc: 'Góc xoay (độ)' }[k];
+  };
+  const giaVat = (ph: Phong, vt: Vat, k: KhoaSoVat) => k === 'cachDau' || k === 'cachCuoi' ? giaTriVat(ph, vt, k, MON[vt.mon].kieu !== 'tuongDiem') : k === 'goc' ? (vt.goc || 0) : vt[k];
+  const soVat = (id: string, k: KhoaSoVat) => {
+    const ph = hien();
+    const vt = (ph.vat || []).find(x => x.id === id); if (!vt) return;
+    const m = MON[vt.mon];
+    const ds = dsKhoaVat(vt), j = ds.indexOf(k);
+    const ke = () => { if (j < ds.length - 1) soVat(id, ds[j + 1]); else setBan(null); };
+    setBan({
+      tieuDe: chuVat(ph, vt, k), phu: `${m.ten} · hiện ${Math.round(giaVat(ph, vt, k))}`, donVi: k === 'goc' ? '°' : undefined,
+      xong: v => {
+        suaV(id, (x, p2) => {
+          const diem = m.kieu === 'tuongDiem';
+          if (k === 'cachDau' || k === 'cachCuoi') datSoVat(p2, x, k, v, diem);
+          else if (k === 'goc') x.goc = ((v % 360) + 360) % 360;
+          else { x[k] = Math.max(k === 'cachSan' ? 0 : 1, v); if (k === 'rong' && x.do === 'cachCuoi' && x.soDo !== undefined) datSoVat(p2, x, 'cachCuoi', x.soDo, diem); }
+        });
+        ke();
+      },
+      ke,
+      khac: k === 'goc' ? { ten: 'Về 0°', lam: () => { suaV(id, x => { x.goc = 0; }); setBan(null); } } : undefined,
+    });
+  };
+  const chamKc = (id: string, huong: [number, number], kc: number) => {
+    const vt = (hien().vat || []).find(x => x.id === id); if (!vt) return;
+    setBan({
+      tieuDe: MON[vt.mon].ten + ' · cách tường', phu: `dời theo hướng này · hiện ${Math.round(kc)}`,
+      xong: v => { suaV(id, x => { x.x = Math.round(x.x! + huong[0] * (kc - v)); x.y = Math.round(x.y! + huong[1] * (kc - v)); }); setBan(null); },
+    });
+  };
+  const nhanBanVat = (vt: Vat) => {
+    const id = maMoi();
+    sua((_, ph) => {
+      const t = vt.tuong && ph.tuong.find(t => t.id === vt.tuong);
+      const moi: Vat = { ...JSON.parse(JSON.stringify(vt)), id, do: undefined, soDo: undefined };
+      if (t) moi.cach = Math.min((vt.cach || 0) + Math.max(vt.rong, 100) + 200, Math.max(0, t.dai - (MON[vt.mon].kieu === 'tuongDiem' ? 0 : vt.rong)));
+      else { moi.x = (vt.x || 0) + 300; moi.y = (vt.y || 0) + 300; }
+      (ph.vat ||= []).push(moi);
+    });
+    setChon({ kieu: 'vat', id });
+  };
+  const xoaVat = (id: string) => { sua((_, ph) => { ph.vat = (ph.vat || []).filter(x => x.id !== id); }); setChon(null); };
+  const xoayVat = (id: string, deg: number) => suaV(id, x => { x.goc = (((x.goc || 0) + deg) % 360 + 360) % 360; });
+  const raiDen = () => {
+    const ds = diemRai(p, rai.theo, rai.so);
+    if (!ds.length) { setNhac({ s: 'Khép phòng trước rồi mới rải đèn.' }); return; }
+    const pts = rai.theo === 'soLuong' ? ds.slice(0, Math.max(rai.so, 1)) : ds;
+    sua((_, ph) => { for (const [x, y] of pts) (ph.vat ||= []).push(taoVat(MON[rai.mon], ph, { x, y, goc: 0 })); });
+    setNhac({ s: `Đã rải ${pts.length} ${MON[rai.mon].ten.toLowerCase()} · Ctrl+Z để bỏ` });
+  };
+
   // ---------- Phòng ----------
   const themPhong = () => {
     const ph = phongTrong('Phòng ' + (ct.phong.length + 1));
@@ -267,13 +375,27 @@ export function App() {
     const ph: Phong = { ...JSON.parse(JSON.stringify(p)), id: maMoi(), ten: p.ten + ' (bản sao)' };
     const doi = new Map(ph.tuong.map(t => { const m = maMoi(); const cu = t.id; t.id = m; return [cu, m]; }));
     ph.o.forEach(o => { o.id = maMoi(); o.tuong = doi.get(o.tuong) || o.tuong; });
+    (ph.vat || []).forEach(v => { v.id = maMoi(); if (v.tuong) v.tuong = doi.get(v.tuong) || v.tuong; });
     sua(c => c.phong.push(ph)); setIdP(ph.id); setMenu(null);
   };
-  const xoayPhong = (deg: number) => sua((_, ph) => { ph.tuong.forEach(t => { t.huong = Math.atan2(Math.sin(t.huong + deg * Math.PI / 180), Math.cos(t.huong + deg * Math.PI / 180)); }); });
+  const xoayPhong = (deg: number) => sua((_, ph) => {
+    const r = deg * Math.PI / 180, [gx, gy] = ph.goc;
+    ph.tuong.forEach(t => { t.huong = Math.atan2(Math.sin(t.huong + r), Math.cos(t.huong + r)); });
+    (ph.vat || []).forEach(v => {
+      if (v.tuong || v.x === undefined) return;
+      const dx = v.x - gx, dy = v.y! - gy;
+      v.x = Math.round(gx + dx * Math.cos(r) - dy * Math.sin(r)); v.y = Math.round(gy + dx * Math.sin(r) + dy * Math.cos(r));
+      v.goc = ((v.goc || 0) + deg + 360) % 360;
+    });
+  });
   const latPhong = () => sua((_, ph) => {
     // Lật trái ↔ phải: đảo hướng ngang, rồi đảo thứ tự để giữ chiều đi
     ph.tuong.forEach(t => { t.huong = Math.atan2(Math.sin(t.huong), -Math.cos(t.huong)); });
-    ph.o.forEach(o => { const t = ph.tuong.find(t => t.id === o.tuong)!; o.cach = t.dai - o.cach - o.rong; if (o.loai === 'cuaDi') o.lat = !o.lat; });
+    // Lật gương quanh đỉnh A: cửa và đồ gắn tường giữ khoảng cách tới góc đầu; đồ tự do lật toạ độ và hướng
+    (ph.vat || []).forEach(v => {
+      if (v.tuong || v.x === undefined) return;
+      v.x = 2 * ph.goc[0] - v.x; v.goc = (180 - (v.goc || 0) + 360) % 360; v.lat = !v.lat;
+    });
   });
 
   const suaTenCT = () => {
@@ -319,7 +441,7 @@ export function App() {
 
   // ---------- Phím tắt ----------
   const ref = useRef<any>({});
-  ref.current = { ban: banR.current, cc, chon, bong, p, dim, xem3d };
+  ref.current = { ban: banR.current, cc, chon, bong, bongVat, p, dim, xem3d };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const s = ref.current;
@@ -330,7 +452,8 @@ export function App() {
       if (ctrl && e.key.toLowerCase() === 'y') { e.preventDefault(); hoanTac(true); return; }
       if (ctrl && e.key.toLowerCase() === 'd') {
         e.preventDefault();
-        if (s.chon?.kieu === 'o') { const o = s.p.o.find((x: O) => x.id === s.chon.id); const t = o && s.p.tuong.find((t: any) => t.id === o.tuong); if (o && t) { const id = maMoi(); sua((_, ph) => { ph.o.push({ ...JSON.parse(JSON.stringify(o)), id, ma: undefined, do: [], soDo: {}, cach: Math.max(0, Math.min(o.cach + o.rong + 300, t.dai - o.rong)) }); }); setChon({ kieu: 'o', id }); } }
+        if (s.chon?.kieu === 'vat') { const vt = (s.p.vat || []).find((x: Vat) => x.id === s.chon.id); if (vt) nhanBanVat(vt); }
+        else if (s.chon?.kieu === 'o') { const o = s.p.o.find((x: O) => x.id === s.chon.id); const t = o && s.p.tuong.find((t: any) => t.id === o.tuong); if (o && t) { const id = maMoi(); sua((_, ph) => { ph.o.push({ ...JSON.parse(JSON.stringify(o)), id, ma: undefined, do: [], soDo: {}, cach: Math.max(0, Math.min(o.cach + o.rong + 300, t.dai - o.rong)) }); }); setChon({ kieu: 'o', id }); } }
         else nhanBan();
         return;
       }
@@ -343,9 +466,11 @@ export function App() {
         if (e.key === 'Escape') { setBan(null); setSangSo(null); if (s.cc === 'do') setCc('chon'); return; }
         return;
       }
-      if (e.key === 'Escape') { setBong(null); setChon(null); setMenu(null); return; }
+      if (e.key === 'Escape') { setBong(null); setBongVat(null); setChon(null); setMenu(null); return; }
       if (e.key === 'Enter') {
         if (s.cc === 'dat' && s.bong) { datBong(); return; }
+        if (s.cc === 'dat' && s.bongVat) { datVat(); return; }
+        if (s.chon?.kieu === 'vat') { const vt = (s.p.vat || []).find((x: Vat) => x.id === s.chon.id); if (vt) soVat(vt.id, dsKhoaVat(vt)[0]); return; }
         if (s.chon?.kieu === 'tuong') { moSo(s.chon.id); return; }
       }
       if (e.key === 'Tab' && s.chon?.kieu === 'tuong') {
@@ -361,7 +486,11 @@ export function App() {
       else if (c === 'n') doiCc('do');
       else if (c === 'g') doiCc('tong');
       else if (c === 'd') setDim((d: number) => ((d + 1) % 4) as 0 | 1 | 2 | 3);
-      else if (/^[1-4]$/.test(c)) { setLoaiDat(LOAI_DAT[+c - 1]); if (s.cc !== 'dat') doiCc('dat'); setBong((b: Bong | null) => b && { ...b, loai: LOAI_DAT[+c - 1] }); }
+      else if (/^[1-4]$/.test(c)) { if (s.cc !== 'dat') doiCc('dat'); setNhomDat('ketCau'); setTimDat(''); chonMon(MON_SO[+c - 1]); }
+      else if (c === 'c') { if (s.cc !== 'dat') doiCc('dat'); setNhomDat('ketCau'); setTimDat(''); chonMon('cot'); }
+      else if ((c === 'e' || e.key === 'Delete' || e.key === 'Backspace') && s.chon?.kieu === 'vat') xoaVat(s.chon.id);
+      else if (c === 'q' && s.chon?.kieu === 'vat') { const vt = (s.p.vat || []).find((x: Vat) => x.id === s.chon.id); if (vt && !vt.tuong) { if (e.shiftKey) suaV(vt.id, x => { x.lat = !x.lat; }); else xoayVat(vt.id, 90); } }
+      else if (c === 'q' && s.cc === 'dat' && s.bongVat && !s.bongVat.tuong) doiBong(b => ({ ...b, goc: ((b.goc || 0) + 90) % 360 }));
       else if ((c === 'e' || e.key === 'Delete' || e.key === 'Backspace') && s.chon?.kieu === 'o') { sua((_, ph) => { ph.o = ph.o.filter(o => o.id !== s.chon.id); }); setChon(null); }
       else if (c === 'q' && s.chon?.kieu === 'o') { const o = s.p.o.find((o: O) => o.id === s.chon.id); if (o) suaO(o, x => { if (e.shiftKey) x.lat = !x.lat; else x.vao = !x.vao; }); }
       else if (c === 'q' && s.chon?.kieu === 'phong') { if (e.shiftKey) latPhong(); else xoayPhong(90); }
@@ -373,11 +502,11 @@ export function App() {
   // ---------- Các phần giao diện ----------
   const tk = tongKet(p);
   const goiY = {
-    chon: 'Chạm để CHỌN (tường, phòng, cửa) · chạm SỐ để sửa nhanh · kéo nền = dời · lăn = phóng',
+    chon: 'Chạm để CHỌN (tường, phòng, cửa, đồ) · chạm SỐ để sửa nhanh · kéo nền = dời · lăn = phóng',
     ve: veKieu === 'daGiac' ? (p.khep ? 'Phòng đã khép · + Phòng để vẽ phòng khác' : 'Đa giác: chạm từng đỉnh · chạm lại đỉnh đầu để khép · kéo nền = dời')
       : !p.tuong.length ? 'Kéo để vẽ tường (tự vuông góc) · kéo về vòng xanh để khép phòng · 2 ngón = kéo/thu phóng'
       : p.khep ? 'Phòng đã khép · + Phòng để vẽ phòng khác' : 'Vẽ tiếp từ chấm cam · kéo về vòng xanh để khép',
-    dat: 'Chạm lên tường → kéo dọc tường hoặc gõ khoảng cách → ✓ Đặt',
+    dat: monDat.kieu === 'tuDo' ? 'Chạm CHỖ BẤT KỲ trong phòng ⇒ kéo / xoay / chọn cỡ ⇒ ✓ Đặt' : 'Chạm lên tường ⇒ kéo dọc tường hoặc gõ khoảng cách ⇒ ✓ Đặt',
     do: 'Đo lần lượt: gõ số đo từng tường, Enter để sang tường kế',
     tong: 'Tổng kết: diện tích, chu vi, số đo còn thiếu',
   }[cc];
@@ -406,6 +535,8 @@ export function App() {
 
   const tuongChon = chon?.kieu === 'tuong' ? p.tuong.find(t => t.id === chon.id) : null;
   const oChon = chon?.kieu === 'o' ? p.o.find(o => o.id === chon.id) : null;
+  const vatChon = chon?.kieu === 'vat' ? (p.vat || []).find(x => x.id === chon.id) : null;
+  const ht = tinhHoanThien(p);
 
   const dsTuong = html`<div class="nhom"><div class="nhan">Tường (chạm để chọn)</div>
     ${p.tuong.map((t, i) => html`<button class=${'dong-tuong' + (tuongChon?.id === t.id ? ' chon' : '')} onClick=${() => setChon({ kieu: 'tuong', id: t.id })} onDblClick=${() => moSo(t.id)}>
@@ -439,6 +570,11 @@ export function App() {
       <div class="tk-dong"><span>Chu vi</span><b>${m2(t.chuVi)} m</b></div>
       <div class="tk-dong"><span>Tường (trừ cửa chưa tính)</span><b>${m2(t.tuongM2)} m²</b></div>
       <div class="tk-dong"><span>Đã đo</span><b>${t.daDo}/${t.soTuong} tường</b></div>
+      ${(() => { const h = tinhHoanThien(ph); return html`
+        ${h.san > 0 && html`<div class="tk-dong"><span>Sàn ${MAU_SAN.find(x => x[0] === ph.san)?.[1] || ''}</span><b>${m2(h.san)} m²</b></div>`}
+        ${h.op > 0 && html`<div class="tk-dong"><span>Ốp tường (đã trừ cửa)</span><b>${m2(h.op)} m²</b></div>`}
+        ${h.len > 0 && html`<div class="tk-dong"><span>Len chân tường</span><b>${m2(h.len)} m</b></div>`}
+        ${Object.keys(h.dem).length > 0 && html`<div class="tk-dong"><span>Đồ đã đặt</span><b>${NHOM.filter(n => h.dem[n]).map(n => `${TEN_NHOM[n]} ${h.dem[n]}`).join(' · ')}</b></div>`}`; })()}
       <div class="thanh"><i style=${{ width: t.phanTram + '%' }} /></div>
       ${!ph.khep && ph.tuong.length > 0 && html`<p class="canh-bao">Phòng chưa khép</p>`}
       ${t.lech > 5 && html`<p class="canh-bao">Số đo lệch ${Math.round(t.lech)} mm</p>`}
@@ -446,6 +582,74 @@ export function App() {
     </button>`; })}
     <div class="tk-dong tong"><span>Tổng diện tích</span><b>${m2(ct.phong.reduce((s, ph) => s + tongKet(ph).dienTich, 0))} m²</b></div>
   </div>`;
+  else if (menu === 'ht') {
+    const t = p.tuong[Math.min(htT, Math.max(0, p.tuong.length - 1))];
+    const nutC = (chon: boolean, ten: any, lam: () => void) => html`<button class=${'o-chon' + (chon ? ' chon' : '')} onClick=${lam}>${ten}</button>`;
+    const theOp = (mat: 'opTrong' | 'opNgoai', ten: string) => {
+      const op = t?.[mat];
+      return html`<div class="the-op">
+        <div class="hang-op"><b>${ten}</b><div class="phan-doan">
+          <button class=${!op ? 'chon' : ''} onClick=${() => sua((_, ph) => { delete ph.tuong.find(x => x.id === t.id)![mat]; })}>Không ốp</button>
+          <button class=${op ? 'chon' : ''} onClick=${() => sua((_, ph) => { const x = ph.tuong.find(x => x.id === t.id)!; x[mat] = x[mat] || { cao: ph.caoTran, vl: 'Nano' }; })}>Có ốp</button></div></div>
+        ${op && html`<label class="dong-nhap"><span>Cao ốp</span><input type="number" value=${op.cao} onChange=${(e: any) => sua((_, ph) => { ph.tuong.find(x => x.id === t.id)![mat]!.cao = Math.max(100, +e.target.value || ph.caoTran); })} /></label>
+          <div class="chip-nho trai">${VL_OP.map(([vl, mau]) => html`<button class=${op.vl === vl ? 'chon' : ''} onClick=${() => sua((_, ph) => { ph.tuong.find(x => x.id === t.id)![mat]!.vl = vl; })}><i class="o-mau" style=${{ background: mau }} />${vl}</button>`)}</div>`}
+      </div>`;
+    };
+    bang = html`<div class="bang-trong bang-cua">
+      <div class="bp-dau"><b>${{ tran: 'Trần', tuong: 'Tường', san: 'Sàn' }[htTab]} · ${p.ten}${htTab === 'tran' ? ' · cao ' + p.caoTran : ''}</b><button class="nut-x" onClick=${() => setMenu(null)}>✕</button></div>
+      <div class="phan-doan rong3">${(['tran', 'tuong', 'san'] as const).map(k => html`<button class=${htTab === k ? 'chon' : ''} onClick=${() => setHtTab(k)}>${{ tran: 'Trần', tuong: 'Tường', san: 'Sàn' }[k]}</button>`)}</div>
+      ${htTab === 'tran' && html`
+        <label class="dong-nhap rong"><span>Cao trần phòng (mm)</span><input type="number" value=${p.caoTran} onChange=${(e: any) => sua((_, ph) => { ph.caoTran = Math.max(1800, +e.target.value || 2700); })} /></label>
+        <div class="nhan">Loại trần</div>
+        <div class="luoi-chon c3">${nutC(!p.tran || p.tran === 'khong', 'Không tính', () => sua((_, ph) => { ph.tran = 'khong'; }))}${nutC(p.tran === 'phang', 'Phẳng', () => sua((_, ph) => { ph.tran = 'phang'; }))}${nutC(p.tran === 'giat', 'Giật cấp', () => sua((_, ph) => { ph.tran = 'giat'; }))}</div>
+        <div class="nhan">Đặt đèn nhanh</div>
+        <div class="luoi-chon c3">${nutC(rai.mon === 'denRoi', 'Âm trần / rọi', () => setRai({ ...rai, mon: 'denRoi' }))}${nutC(rai.mon === 'denTran', 'Ốp trần', () => setRai({ ...rai, mon: 'denTran' }))}${nutC(rai.mon === 'denChum', 'Đèn chùm', () => setRai({ ...rai, mon: 'denChum', so: 1 }))}</div>
+        <div class="luoi-chon c2">${nutC(rai.theo === 'soLuong', 'Theo số lượng', () => setRai({ ...rai, theo: 'soLuong', so: 6 }))}${nutC(rai.theo === 'khoangCach', 'Theo khoảng cách', () => setRai({ ...rai, theo: 'khoangCach', so: 1200 }))}</div>
+        <label class="dong-nhap rong"><span>${rai.theo === 'soLuong' ? 'Số đèn' : 'Khoảng cách (mm)'}</span><input type="number" value=${rai.so} onChange=${(e: any) => setRai({ ...rai, so: Math.max(1, +e.target.value || 1) })} /></label>
+        <button class="hang-chinh" onClick=${raiDen}>💡 Rải đèn</button>`}
+      ${htTab === 'tuong' && (t ? html`
+        <div class="dieu-huong"><button onClick=${() => setHtT((htT - 1 + p.tuong.length) % p.tuong.length)}>‹</button><b>Tường ${tenTuong(p, p.tuong.indexOf(t))} · ${Math.round(t.dai)} mm (${p.tuong.indexOf(t) + 1}/${p.tuong.length})</b><button onClick=${() => setHtT((htT + 1) % p.tuong.length)}>›</button></div>
+        ${theOp('opTrong', 'Mặt TRONG')}
+        ${theOp('opNgoai', 'Mặt NGOÀI')}
+        <button class="hang" onClick=${() => sua((_, ph) => { const x = ph.tuong.find(x => x.id === t.id)!; ph.tuong.forEach(y => { y.opTrong = x.opTrong && { ...x.opTrong }; y.opNgoai = x.opNgoai && { ...x.opNgoai }; }); })}>⇉ Áp cách ốp này cho mọi tường</button>
+        ${ht.op > 0 && html`<div class="tk-dong"><span>Tổng ốp của phòng</span><b>${m2(ht.op)} m²</b></div>`}` : html`<p class="mo nho">Chưa có tường.</p>`)}
+      ${htTab === 'san' && html`
+        <div class="nhan">Len chân tường</div>
+        <div class="luoi-chon c2">${nutC(!p.len, 'Không', () => sua((_, ph) => { ph.len = false; }))}${nutC(!!p.len, 'Có len chân', () => sua((_, ph) => { ph.len = true; }))}</div>
+        <div class="nhan">Mẫu sàn</div>
+        <div class="luoi-san">${MAU_SAN.map(([k, ten, mau]) => html`<button class=${'o-san' + ((p.san || '') === k ? ' chon' : '')} onClick=${() => sua((_, ph) => { ph.san = k || undefined; })}><i class="o-mau" style=${{ background: mau }} />${ten}</button>`)}</div>
+        ${(ht.san > 0 || ht.len > 0) && html`<div class="tk-dong"><span>${ht.san > 0 ? `Sàn ${m2(ht.san)} m²` : ''}</span><b>${ht.len > 0 ? `Len ${m2(ht.len)} m` : ''}</b></div>`}`}
+      <div class="chan-bang"><span /><button class="chinh rong" onClick=${() => setMenu(null)}>Xong</button></div>
+    </div>`;
+  }
+  else if (vatChon) {
+    const m = MON[vatChon.mon];
+    const diem = m.kieu === 'tuongDiem';
+    const i = vatChon.tuong ? p.tuong.findIndex(t => t.id === vatChon.tuong) : -1;
+    bang = html`<div class="bang-trong bang-cua">
+      <div class="bp-dau"><div><b>${m.ten}${i >= 0 ? ' · tường ' + tenTuong(p, i) : ''}</b></div><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
+      ${!diem && html`<div class="so-to">${Math.round(vatChon.rong)}×${Math.round(vatChon.sau)}<small> mm</small></div>`}
+      ${vatChon.tuong && html`<div class="chu-giai"><span class="st-do">■ số đo</span><span class="st-tinh">■ tự tính</span><span class="st-uoc">■ ≈ ước theo hình</span></div>`}
+      ${dsKhoaVat(vatChon).map(k => {
+        const coSt = k === 'cachDau' || k === 'cachCuoi';
+        const st = coSt ? trangThaiVat(vatChon, k) : 'thuong';
+        const v = Math.round(giaVat(p, vatChon, k));
+        return html`<button class="the-so" onClick=${() => soVat(vatChon.id, k)}>
+          <span><span class="ten-so">${chuVat(p, vatChon, k)}</span>${coSt && html`<small>${st === 'do' ? 'đã đo' : st === 'tinh' ? 'tự tính' : 'chưa đo'}</small>`}</span>
+          <b class=${'st-' + st + (v < 0 ? ' am' : '')}>${st === 'uoc' ? '≈' : ''}${v}${k === 'goc' ? '°' : ''}</b></button>`;
+      })}
+      ${m.co && html`<div class="nhan">Cỡ nhanh</div><div class="chip-nho trai">${m.co.map(([nh, r, d]) => html`<button class=${vatChon.rong === r && vatChon.sau === d ? 'chon' : ''} onClick=${() => suaV(vatChon.id, (x, p2) => { x.rong = r; x.sau = d; if (x.do === 'cachCuoi' && x.soDo !== undefined) datSoVat(p2, x, 'cachCuoi', x.soDo, diem); })}>${nh}</button>`)}</div>`}
+      ${!vatChon.tuong && html`<div class="luoi-chon c2">
+        <button class="o-chon" onClick=${() => xoayVat(vatChon.id, 90)}>⟳ Xoay 90° <kbd>Q</kbd></button>
+        <button class="o-chon" onClick=${() => suaV(vatChon.id, x => { x.lat = !x.lat; })}>⇋ Lật <kbd>⇧Q</kbd></button></div>`}
+      <label class="dong-nhap doc"><span>Ghi chú</span><textarea rows="2" value=${vatChon.ghiChu || ''} placeholder="Mã hàng, màu, vị trí…" onChange=${(e: any) => suaV(vatChon.id, x => { x.ghiChu = e.target.value.trim() || undefined; })} /></label>
+      <div class="luoi2 nho-tren">
+        <button class="o-vuong" onClick=${() => nhanBanVat(vatChon)}>⧉ Nhân bản <kbd>Ctrl+D</kbd></button>
+        <button class="o-vuong do-chu" onClick=${() => xoaVat(vatChon.id)}>${IC.xoa} Xoá <kbd>E</kbd></button>
+      </div>
+      <p class="mo nho">${vatChon.tuong ? 'Kéo trên bản vẽ để dời dọc tường · chạm số trên bản vẽ để sửa nhanh' : 'Kéo để dời, gần tường tự áp sát · chạm số khoảng cách trên bản vẽ để dời đúng số'}</p>
+    </div>`;
+  }
   else if (oChon) {
     const t = p.tuong.find(t => t.id === oChon.tuong)!;
     const i = p.tuong.indexOf(t);
@@ -518,6 +722,7 @@ export function App() {
       <div class="nhom"><div class="nhan">Phòng</div>
         ${p.tuong.length >= 3 && !coXien && html`<button class="hang" onClick=${() => setHienGoc(!hienGoc)}>∠ ${hienGoc ? 'Ẩn góc' : 'Chỉnh góc / tường xiên (phòng không vuông)'}</button>`}
         <button class="hang" onClick=${() => { setChon({ kieu: 'phong' }); setMenu('phong'); }}>▢ Chọn phòng (xoay, lật, nhân bản…)</button>
+        <div class="luoi3 ht-nut">${(['tran', 'tuong', 'san'] as const).map(k => html`<button class="o-vuong" onClick=${() => { setHtTab(k); setMenu('ht'); }}>${{ tran: '▭ Trần', tuong: '▥ Tường', san: '▦ Sàn' }[k]}</button>`)}</div>
         <button class="hang" onClick=${() => doiCc('do')}>📏 Đo lần lượt <kbd>N</kbd></button>
         <button class="hang" onClick=${() => doiCc('tong')}>✓ Tổng kết <kbd>G</kbd></button>
         <div class="luoi2 nho-tren"><div class="o-thong"><small>Trần</small><b>${p.caoTran}</b></div><div class="o-thong"><small>Dày tường</small><b>${p.day}</b></div></div>
@@ -529,6 +734,7 @@ export function App() {
     <div class="so-to">${m2(tk.dienTich)}<small> m²</small></div>
     <div class="luoi3"><button class="o-vuong chinh" onClick=${nhanBan}>Nhân bản</button><button class="o-vuong" onClick=${() => xoayPhong(90)}>↻ Xoay <kbd>Q</kbd></button><button class="o-vuong" onClick=${latPhong}>⇋ Lật <kbd>⇧Q</kbd></button></div>
     <button class="hang" onClick=${() => setMenu('phong')}>⋯ Bảng phòng (tên, trần, dày tường)</button>
+    <button class="hang" onClick=${() => { setHtTab('san'); setMenu('ht'); }}>▦ Hoàn thiện (sàn · trần · ốp)</button>
     <button class="hang do-chu" onClick=${xoaPhong}>${IC.xoa} Xoá phòng</button>
   </div>`;
 
@@ -543,15 +749,40 @@ export function App() {
       ${!p.khep && p.tuong.length > 0 && html`<button class="chip-nut" onClick=${xoaTuongCuoi}>↶ Bỏ tường cuối</button>`}
       ${p.tuong.length > 0 && html`<button class="chip-nut" onClick=${xoaTrang}>🧹 Xoá trắng</button>`}
     </div>`
-    : cc === 'dat' ? html`<div class="thanh-duoi">
-      ${LOAI_DAT.map((l, k) => html`<button class=${'chip-nut' + (loaiDat === l ? ' chon' : '')} onClick=${() => { setLoaiDat(l); setBong(b => b && { ...b, loai: l }); }}><kbd>${k + 1}</kbd> ${MAC_DINH_O[l].ten}</button>`)}
-    </div>` : null;
+    : null;
+  const dsMonHien = timDat.trim() ? timMon(timDat) : DS_MON.filter(x => x.nhom === nhomDat);
+  const thanhDat = cc === 'dat' && html`<div class="thanh-dat">
+    <div class="hang-chip">
+      <input class="tim-mon" placeholder="🔍 Tìm món..." value=${timDat} onInput=${(e: any) => setTimDat(e.target.value)} />
+      ${NHOM.map(n => html`<button class=${'chip-nut' + (!timDat.trim() && nhomDat === n ? ' chon-dac' : '')} onClick=${() => { setNhomDat(n); setTimDat(''); if (MON[datMon].nhom !== n) chonMon(DS_MON.find(x => x.nhom === n)!.k); }}>${BIEU_NHOM[n]} ${TEN_NHOM[n]}</button>`)}
+    </div>
+    <div class="hang-chip">
+      ${dsMonHien.map(mo => html`<button class=${'chip-nut' + (datMon === mo.k ? ' chon' : '')} onClick=${() => chonMon(mo.k)}>${MON_SO.includes(mo.k) ? html`<kbd>${MON_SO.indexOf(mo.k) + 1}</kbd>` : mo.k === 'cot' ? html`<kbd>C</kbd>` : null}${mo.ten}</button>`)}
+      ${!dsMonHien.length && html`<span class="mo nho">Không có món nào khớp.</span>`}
+    </div>
+  </div>`;
 
   const hopBong = bong && (() => {
     const i = p.tuong.findIndex(t => t.id === bong.tuong);
     return html`<div class="hop-bong">
       <div><b>${MAC_DINH_O[bong.loai].ten}</b> · tường ${tenTuong(p, i)} · cách ${tenGoc(i)} <b class="cam">${bong.cach}</b></div>
       <div class="hang-nut"><button onClick=${() => setBong(null)}>✕ Huỷ</button><button onClick=${goCach}>Gõ khoảng cách…</button><button class="chinh" onClick=${datBong}>✓ Đặt</button></div>
+    </div>`;
+  })();
+
+  const hopBongVat = bongVat && (() => {
+    const m = MON[bongVat.mon];
+    if (bongVat.tuong) {
+      const i = p.tuong.findIndex(t => t.id === bongVat.tuong);
+      return html`<div class="hop-bong">
+        <div><b>${m.ten}</b> · tường ${tenTuong(p, i)} · cách ${tenGoc(i)} <b class="cam">${bongVat.do ? '' : '≈'}${bongVat.cach}</b>${m.kieu === 'tuongDiem' ? ' (tới tâm)' : ''}</div>
+        <div class="hang-nut"><button onClick=${() => setBongVat(null)}>✕ Huỷ</button>${!m.hetTuong && html`<button onClick=${goCachVat}>Gõ khoảng cách…</button>`}<button class="chinh" onClick=${datVat}>✓ Đặt</button></div>
+      </div>`;
+    }
+    return html`<div class="hop-bong">
+      <div><b>${m.ten}</b> · ${bongVat.rong}×${bongVat.sau} · kéo để dời (gần tường tự áp sát) · ${bongVat.goc || 0}°</div>
+      ${m.co && html`<div class="chip-nho trai nho-tren">${m.co.map(([nh, r, d]) => html`<button class=${bongVat.rong === r && bongVat.sau === d ? 'chon' : ''} onClick=${() => doiBong(b => ({ ...b, rong: r, sau: d }))}>${nh}</button>`)}</div>`}
+      <div class="hang-nut"><button onClick=${() => setBongVat(null)}>✕ Huỷ</button><button onClick=${() => doiBong(b => ({ ...b, goc: ((b.goc || 0) + 90) % 360 }))}>⟳ 90°</button><button class="chinh" onClick=${datVat}>✓ Đặt</button></div>
     </div>`;
   })();
 
@@ -580,23 +811,25 @@ export function App() {
     </nav>
     <div class="than">
       <aside class="cot-cc">
-        ${congCu.map(([k, ten, ic, phim]) => html`<button class=${'cc' + (cc === k ? ' chon' : '')} onClick=${() => doiCc(k)}>${ic}<span>${ten}</span><kbd>${phim}</kbd></button>`)}
+        ${congCu.map(([k, ten, ic, phim]) => html`<button class=${'cc' + (cc === k && !(k === 'dat' && datMon === 'cot') ? ' chon' : '')} onClick=${() => doiCc(k)}>${ic}<span>${ten}</span><kbd>${phim}</kbd></button>`).flatMap((b, j) => j === 2 ? [b, html`<button class=${'cc' + (cc === 'dat' && datMon === 'cot' ? ' chon' : '')} onClick=${() => { doiCc('dat'); setNhomDat('ketCau'); setTimDat(''); chonMon('cot'); }}>${IC.cot}<span>Cột</span><kbd>C</kbd></button>`] : [b])}
       </aside>
-      <main class="vung-ve">
+      <main class=${'vung-ve' + (cc === 'dat' ? ' dang-dat' : '')}>
+        ${thanhDat}
         <div class="goi-y">${goiY}</div>
-        <${BanVe} p=${p} congCu=${cc} veKieu=${veKieu} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} datLoai=${loaiDat} bong=${bong} vuaKhung=${vua}
+        <${BanVe} p=${p} congCu=${cc} veKieu=${veKieu} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} datMon=${datMon} bongVat=${bongVat} onBongVat=${setBongVat} onDoiVat=${doiVat} onChamKc=${chamKc} onChamSoVat=${soVat} bong=${bong} vuaKhung=${vua}
           onBong=${setBong} onChon=${(c: Chon) => { setChon(c); setMenu(null); if (ban && !sangSo) setBan(null); }} onChamSo=${(id: string) => moSo(id)} onVe=${onVe}
           onDoiO=${keoO}
           onNhac=${(s: string) => setNhac({ s })} />
         ${hopBong}
+        ${hopBongVat}
         ${nhac && html`<div class="nhac">${nhac.s}${nhac.nut && html`<button onClick=${() => { nhac.nut!.lam(); setNhac(null); }}>${nhac.nut.ten}</button>`}</div>`}
         <div class="nut-noi"><button title="Vừa khung" onClick=${() => setVua(v => v + 1)}>${IC.khung}</button></div>
         ${thanhDuoi}
       </main>
-      <aside class=${'bang-phai' + (ban || chon || menu === 'phong' || cc === 'tong' ? ' mo-dt' : '')}>${bang}</aside>
+      <aside class=${'bang-phai' + (ban || chon || menu === 'phong' || menu === 'ht' || cc === 'tong' ? ' mo-dt' : '')}>${bang}</aside>
     </div>
     <footer class="chan">
-      <span class="phim-tat"><b>Space</b> chọn · <b>W</b> vẽ · <b>1–4</b> đặt · <b>N</b> đo lần lượt · <b>D</b> DIM · <b>Q</b> xoay · <b>⇧Q</b> lật · <b>Ctrl+D</b> nhân bản · <b>E</b> xoá · <b>Enter</b> sửa số · <b>Tab</b> tường kế · <b>Ctrl+Z</b> hoàn tác</span>
+      <span class="phim-tat"><b>Space</b> chọn · <b>W</b> vẽ · <b>1–4</b> cửa · <b>C</b> cột · <b>N</b> đo lần lượt · <b>D</b> DIM · <b>Q</b> xoay · <b>⇧Q</b> lật · <b>Ctrl+D</b> nhân bản · <b>E</b> xoá · <b>Enter</b> sửa số · <b>Tab</b> tường kế · <b>Ctrl+Z</b> hoàn tác</span>
       <span>${p.ten}${p.khep ? ` · ${m2(tk.dienTich)} m²` : ''}</span>
     </footer>
     ${xem3d && html`<${Xem3D} p=${p} ten=${ct.ten} dong=${() => setXem3d(false)} />`}

@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { hinhPhong } from './banve.ts';
-import type { Phong } from './mohinh.ts';
+import type { Phong, Vat } from './mohinh.ts';
+import { MON, mauOp, mauSan, type Mon } from './danhmuc.ts';
+import { khungVat } from './vat.ts';
 
 const M = (mm: number) => mm / 1000;
 
@@ -53,7 +55,7 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
 
   if (p.khep && H.d.length >= 3) {
     const shape = new THREE.Shape(H.d.map(([x, y]) => new THREE.Vector2(M(x), -M(y))));
-    const san = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: '#d9bf98', roughness: 0.8 }));
+    const san = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: p.san ? mauSan(p.san) : '#d9bf98', roughness: 0.8 }));
     san.rotation.x = -Math.PI / 2;
     scene.add(san);
   }
@@ -90,6 +92,16 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
         c.position.set((l.a + l.b) / 2, (l.d + l.t) / 2, ra * D * 0.25); g.add(c);
       }
     }
+    // Mảng ốp: tấm mỏng sát mặt trong / mặt ngoài, chừa lỗ cửa
+    for (const [op, z] of [[w.t.opTrong, -0.004], [w.t.opNgoai, D + 0.004]] as const) {
+      if (!op) continue;
+      const vl = new THREE.MeshStandardMaterial({ color: mauOp(op.vl), roughness: 0.7, transparent: true });
+      vat.push(vl);
+      for (const [x0, x1, y0, y1] of catO(L, Math.min(M(op.cao), C), lo)) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.006), vl);
+        m.position.set((x0 + x1) / 2, (y0 + y1) / 2, ra * z); g.add(m);
+      }
+    }
     g.updateMatrixWorld(true);
     scene.add(g);
     nhom.push({ g, no: uz, vat });
@@ -105,6 +117,39 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
     m.rotation.x = -Math.PI / 2;
     scene.add(m);
   });
+
+  // Đồ vật: khối đùn từ khung trên mặt bằng, đặt theo cao độ
+  const mauVat = (m: Mon) => ({
+    cot: '#d5d0c8', dam: '#d8d3cb', tham: '#c9a7a0', cay: '#6aa56a', tivi: '#26292d', tranh: '#7f98a8', rem: '#eadfca',
+    giuong: '#c8b49a', sofa: '#8d97a3', ghe: '#a77b52', tuLanh: '#e4e6e8', mayGiat: '#eef0f2', bonCau: '#fafafa', lavabo: '#fafafa', bonTam: '#fafafa', chau: '#cfd3d6', bep: '#2e3135',
+  } as Record<string, string>)[m.hinh] || ({ dien: '#fff3c4', nuoc: '#a9d2ee', ketCau: '#d5d0c8', noiThat: '#b48a63', thietBi: '#e9ebee', trangTri: '#cbb8a0' } as Record<string, string>)[m.nhom];
+  const khoi = (vt: Vat, m: Mon) => {
+    const k = khungVat(H.tuong, vt);
+    if (!k) return;
+    const pts = k.goc.map(([x, y]) => new THREE.Vector2(M(x), -M(y)));
+    if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();
+    const vl = new THREE.MeshStandardMaterial({ color: mauVat(m), roughness: 0.75 });
+    const add = (y0: number, cao: number, sh = new THREE.Shape(pts)) => {
+      const me = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: Math.max(cao, 0.008), bevelEnabled: false }), vl);
+      me.rotation.x = -Math.PI / 2; me.position.y = y0; scene.add(me);
+    };
+    if (m.hinh === 'cauThang') {
+      // Bậc thang: chia theo bề sâu, mỗi bậc cao dần tới trần
+      const n = Math.max(2, Math.round(vt.sau / 250));
+      for (let i = 0; i < n; i++) {
+        const t0 = i / n, t1 = (i + 1) / n;
+        const q = (a: number, b: number) => { const x = k.tam[0] + k.u[0] * a * k.hr + k.v[0] * b * k.hs, y = k.tam[1] + k.u[1] * a * k.hr + k.v[1] * b * k.hs; return new THREE.Vector2(M(x), -M(y)); };
+        const b0 = 1 - 2 * t1, b1 = 1 - 2 * t0;
+        const ps = [q(-1, b0), q(1, b0), q(1, b1), q(-1, b1)];
+        if (THREE.ShapeUtils.isClockWise(ps)) ps.reverse();
+        add(0, C * (i + 1) / n, new THREE.Shape(ps));
+      }
+      return;
+    }
+    if (m.hinh === 'sen' || m.hinh === 'thoat') { add(0.002, 0.004); return; }
+    add(M(vt.cachSan), M(vt.cao) || 0.01);
+  };
+  for (const vt of p.vat || []) { const m = MON[vt.mon]; if (m) khoi(vt, m); }
 
   const ctr = new OrbitControls(cam, renderer.domElement);
   ctr.enableDamping = true;

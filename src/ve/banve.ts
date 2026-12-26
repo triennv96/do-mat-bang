@@ -1,10 +1,12 @@
 // Vùng vẽ SVG: vẽ tường bằng cách kéo, chọn, đặt cửa, số đo theo mức DIM. Toạ độ thế giới mm → màn hình px.
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { chieu, dinh, giaTriO, gocTrong, kieuMoO, maO, soCanhO, trangThaiO, type KhoaO, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
+import { MON, mauOp, mauSan, type Hinh } from './danhmuc.ts';
+import { apSat, khoangCach, khungVat, quayTheoTuong, taoVat, trongKhung, type Khung } from './vat.ts';
+import { giaTriVat, trangThaiVat, type KhoaVat, type Vat, chieu, dinh, giaTriO, gocTrong, kieuMoO, maO, soCanhO, trangThaiO, type KhoaO, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
 
 export type CongCu = 'chon' | 've' | 'dat' | 'do' | 'tong';
-export type Chon = { kieu: 'tuong'; id: string } | { kieu: 'o'; id: string } | { kieu: 'phong' } | null;
+export type Chon = { kieu: 'tuong'; id: string } | { kieu: 'o'; id: string } | { kieu: 'vat'; id: string } | { kieu: 'phong' } | null;
 export interface Bong { tuong: string; cach: number; loai: LoaiO; daGo?: boolean }
 
 interface Props {
@@ -17,7 +19,12 @@ interface Props {
   dim: 0 | 1 | 2 | 3;
   chon: Chon;
   sangSo: string | null;                 // tường đang nhập số
-  datLoai: LoaiO;
+  datMon: string;
+  bongVat: Vat | null;
+  onBongVat: (v: Vat | null) => void;
+  onDoiVat: (id: string, v: Vat, xong: boolean) => void;
+  onChamKc: (id: string, huong: Diem, kc: number) => void;
+  onChamSoVat: (id: string, k: KhoaVat) => void;
   bong: Bong | null;
   onBong: (b: Bong | null) => void;
   onChon: (c: Chon) => void;
@@ -69,6 +76,7 @@ export function BanVe(pr: Props) {
   const [v, setV] = useState<View>({ s: 0.12, tx: 100, ty: 100 });
   const [ve, setVe] = useState<{ tu: Diem; den: Diem; khep: boolean; moi: boolean } | null>(null);
   const keoO = useRef<{ id: string; lech: number } | null>(null);
+  const keoV = useRef<{ id: string; lech: Diem; dau: Vat } | null>(null);
   const tro = useRef(new Map<number, { x: number; y: number }>());
   const pan = useRef<{ x: number; y: number; v: View; kc?: number; tam?: Diem } | null>(null);
   const daKeo = useRef(false);
@@ -105,6 +113,9 @@ export function BanVe(pr: Props) {
   useEffect(vuaKhung, [p.id, kt[0] > 0 && kt[1] > 0, pr.vuaKhung]);
 
   const H = hinhPhong(p);
+  const monDat = MON[pr.datMon] || MON.cuaDi;
+  const loaiDat: LoaiO = monDat.loaiO || 'cuaDi';
+  const vats = p.vat || [];
   const dCuoi = H.d[H.d.length - 1];
   const dau = p.goc;
 
@@ -120,6 +131,54 @@ export function BanVe(pr: Props) {
       if (kc * v.s < 18 && (!tot || kc < tot.kc)) tot = { i: w.i, cach: doc, kc };
     }
     return tot;
+  };
+
+  /** Đặt vật: chạm tạo bóng (hoặc nắm bóng đang có), kéo để dời. */
+  const batDauDatVat = (q: Diem, x: number, y: number) => {
+    const b = pr.bongVat;
+    const kb = b && khungVat(H.tuong, b);
+    if (b && kb && trongKhung(kb, q, 8 / v.s)) {
+      keoV.current = { id: '__bong', lech: b.tuong ? [0, 0] : [q[0] - kb.tam[0], q[1] - kb.tam[1]], dau: b };
+      return;
+    }
+    if (monDat.kieu === 'tuDo') {
+      if (!p.khep) { pr.onNhac('Khép phòng trước rồi mới đặt đồ.'); return; }
+      const goc = quayTheoTuong(H.tuong, q) ?? 0;
+      const moi = apSat(H.tuong, taoVat(monDat, p, { id: '__bong', x: Math.round(q[0]), y: Math.round(q[1]), goc }));
+      pr.onBongVat(moi);
+      keoV.current = { id: '__bong', lech: [q[0] - moi.x!, q[1] - moi.y!], dau: moi };
+      return;
+    }
+    const g = tuongGan(q);
+    if (!g) { pr.onNhac('Chạm sát lên một bức tường'); pan.current = { x, y, v }; return; }
+    const w = H.tuong[g.i];
+    const moi = taoVat(monDat, p, { id: '__bong', tuong: w.t.id });
+    if (monDat.hetTuong) { moi.rong = Math.round(w.t.dai); moi.cach = 0; }
+    else moi.cach = viTriTuong(moi, w.t.dai, g.cach);
+    pr.onBongVat(moi);
+    keoV.current = { id: '__bong', lech: [0, 0], dau: moi };
+  };
+  /** Vị trí dọc tường (tâm với món điểm, mép gần với món có bề rộng), làm tròn 10 mm, cột góc hút về góc. */
+  const viTriTuong = (vt: Vat, L: number, doc: number) => {
+    const m = MON[vt.mon];
+    if (m?.kieu === 'tuongDiem') return Math.round(Math.min(Math.max(0, doc), L) / 10) * 10;
+    if (m?.gocTuong) return doc < L / 2 ? 0 : Math.max(0, Math.round(L - vt.rong));
+    return Math.round(Math.min(Math.max(0, doc - vt.rong / 2), Math.max(0, L - vt.rong)) / 10) * 10;
+  };
+  const keoVatDen = (q: Diem) => {
+    const k = keoV.current!;
+    const goc = k.id === '__bong' ? pr.bongVat : vats.find(x => x.id === k.id);
+    if (!goc) return;
+    let moi: Vat;
+    if (goc.tuong) {
+      const w = H.tuong.find(w => w.t.id === goc.tuong);
+      if (!w || MON[goc.mon]?.hetTuong) return;
+      const doc = dot([q[0] - w.a[0], q[1] - w.a[1]], w.u);
+      moi = { ...goc, cach: viTriTuong(goc, w.t.dai, doc), do: undefined, soDo: undefined };
+    } else {
+      moi = apSat(H.tuong, { ...goc, x: Math.round((q[0] - k.lech[0]) / 10) * 10, y: Math.round((q[1] - k.lech[1]) / 10) * 10 });
+    }
+    if (k.id === '__bong') pr.onBongVat(moi); else pr.onDoiVat(k.id, moi, false);
   };
 
   const xuong = (e: PointerEvent) => {
@@ -149,12 +208,13 @@ export function BanVe(pr: Props) {
       pan.current = { x, y, v };
       return;
     }
+    if (congCu === 'dat' && monDat.kieu !== 'o') { batDauDatVat(q, x, y); return; }
     if (congCu === 'dat') {
       const g = tuongGan(q);
       if (g) {
         const w = H.tuong[g.i];
-        const r = MAC_DINH_O[pr.datLoai].rong;
-        pr.onBong({ tuong: w.t.id, loai: pr.datLoai, cach: Math.round(Math.min(Math.max(0, g.cach - r / 2), Math.max(0, w.t.dai - r)) / 10) * 10 });
+        const r = MAC_DINH_O[loaiDat].rong;
+        pr.onBong({ tuong: w.t.id, loai: loaiDat, cach: Math.round(Math.min(Math.max(0, g.cach - r / 2), Math.max(0, w.t.dai - r)) / 10) * 10 });
         keoO.current = { id: '__bong', lech: r / 2 };
         return;
       }
@@ -194,11 +254,12 @@ export function BanVe(pr: Props) {
       setVe({ ...ve, den, khep });
       return;
     }
+    if (keoV.current) { keoVatDen(q); return; }
     if (keoO.current) {
       const id = keoO.current.id;
       const tid = id === '__bong' ? pr.bong?.tuong : p.o.find(o => o.id === id)?.tuong;
       const w = H.tuong.find(w => w.t.id === tid);
-      const rong = id === '__bong' ? MAC_DINH_O[pr.datLoai].rong : p.o.find(o => o.id === id)?.rong || 0;
+      const rong = id === '__bong' ? MAC_DINH_O[loaiDat].rong : p.o.find(o => o.id === id)?.rong || 0;
       if (w) {
         const doc = dot([q[0] - w.a[0], q[1] - w.a[1]], w.u) - keoO.current.lech;
         const cach = Math.round(Math.min(Math.max(0, doc), Math.max(0, w.t.dai - rong)) / 10) * 10;
@@ -229,6 +290,11 @@ export function BanVe(pr: Props) {
       else if (L >= 100) pr.onVe({ tu: ve.moi ? ve.tu : null, huong: Math.atan2(dy, dx), dai: Math.round(L / 10) * 10, khep: false });
       else pr.onNhac('Kéo dài hơn để vẽ một bức tường.');
       setVe(null);
+    }
+    if (keoV.current) {
+      const id = keoV.current.id;
+      if (id !== '__bong') { const vt = vats.find(x => x.id === id); if (vt) pr.onDoiVat(id, vt, true); }
+      keoV.current = null;
     }
     if (keoO.current) {
       const id = keoO.current.id;
@@ -285,7 +351,7 @@ export function BanVe(pr: Props) {
   const buoc = [100, 200, 500, 1000, 2000, 5000, 10000].find(m => m * v.s >= 80) || 10000;
 
   const el: any[] = [];
-  const nen = H.d.length >= 3 && p.khep ? html`<polygon points=${pts(H.d)} class="nen-phong" onPointerDown=${(e: PointerEvent) => { if (congCu === 'chon' || congCu === 'do' || congCu === 'tong') { e.stopPropagation(); pr.onChon({ kieu: 'phong' }); } }} />` : null;
+  const nen = H.d.length >= 3 && p.khep ? html`<polygon points=${pts(H.d)} class="nen-phong" style=${p.san ? { fill: mauSan(p.san), fillOpacity: 0.35 } : undefined} onPointerDown=${(e: PointerEvent) => { if (congCu === 'chon' || congCu === 'do' || congCu === 'tong') { e.stopPropagation(); pr.onChon({ kieu: 'phong' }); } }} />` : null;
 
   // Thân tường
   for (const w of H.tuong) {
@@ -293,6 +359,13 @@ export function BanVe(pr: Props) {
     const dangChon = chon?.kieu === 'tuong' && chon.id === w.t.id;
     el.push(html`<polygon key=${'t' + w.t.id} points=${pts(ngoai)} class=${'than-tuong' + (dangChon ? ' chon' : '')}
       onPointerDown=${(e: PointerEvent) => { if (congCu === 'chon' || congCu === 'do' || congCu === 'tong') { e.stopPropagation(); pr.onChon({ kieu: 'tuong', id: w.t.id }); } }} />`);
+  }
+  // Vạch ốp tường: dải màu sát mặt trong / mặt ngoài
+  for (const w of H.tuong) for (const [op, k] of [[w.t.opTrong, -1], [w.t.opNgoai, 1]] as const) {
+    if (!op) continue;
+    const lech = k < 0 ? -3 / v.s : p.day + 3 / v.s;
+    const [a, b] = [S(cong(w.a, nhan(w.no, lech))), S(cong(w.b, nhan(w.no, lech)))];
+    el.push(html`<line key=${'op' + w.t.id + k} x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} class="op-vach" style=${{ stroke: mauOp(op.vl) }} />`);
   }
   // Cột góc
   H.goc.forEach((g, j) => { if (g) el.push(html`<polygon key=${'g' + j} points=${pts([g.v, g.p1, g.m, g.p2])} class="cot-goc" />`); });
@@ -302,6 +375,41 @@ export function BanVe(pr: Props) {
     const dangChon = (chon?.kieu === 'tuong' && chon.id === w.t.id) || pr.sangSo === w.t.id;
     el.push(html`<line key=${'m' + w.t.id} x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} class=${'mat-trong' + (dangChon ? ' chon' : '')} />`);
   }
+
+  // Đồ vật
+  const veVat = (vt: Vat, laBong: boolean) => {
+    const m = MON[vt.mon];
+    const k = khungVat(H.tuong, vt);
+    if (!m || !k) return null;
+    const dangChon = !laBong && chon?.kieu === 'vat' && chon.id === vt.id;
+    const cls = 'vat h-' + m.hinh + ' n-' + m.nhom + (laBong ? ' bong' : '') + (dangChon ? ' chon' : '');
+    const bam = (e: PointerEvent) => {
+      if (laBong || congCu === 've' || congCu === 'dat') return;
+      e.stopPropagation();
+      pr.onChon({ kieu: 'vat', id: vt.id });
+      const [x, y] = toaDo(e);
+      const q = W(x, y);
+      keoV.current = { id: vt.id, lech: [q[0] - k.tam[0], q[1] - k.tam[1]], dau: vt };
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+      tro.current.set(e.pointerId, { x, y });
+    };
+    if (m.kieu === 'tuongDiem') {
+      const w = H.tuong.find(w => w.t.id === vt.tuong)!;
+      const [x, y] = S(cong(cong(w.a, nhan(w.u, vt.cach ?? 0)), nhan(w.no, -1 * 0)));
+      const r = 8.5;
+      const [ix, iy] = [-w.no[0] * (r + 1), -w.no[1] * (r + 1)];
+      return html`<g key=${'v' + vt.id + (laBong ? 'b' : '')} class=${cls + ' diem'} transform=${`translate(${x + ix} ${y + iy})`} onPointerDown=${bam}>
+        <circle r=${r} class="vat-diem" /><text text-anchor="middle" y="3.2" class="vat-ky">${m.ky || '•'}</text></g>`;
+    }
+    const [ex, ey] = S(k.tam);
+    const tf = `matrix(${k.u[0] * v.s} ${k.u[1] * v.s} ${k.v[0] * v.s} ${k.v[1] * v.s} ${ex} ${ey})`;
+    const nhanTen = (dangChon || laBong || ['hop', 'tu', 'tuBep', 'ke', 'ban', 'tuLanh', 'dieuHoa'].includes(m.hinh)) && k.hr * 2 * v.s > 46 && k.hs * 2 * v.s > 14;
+    return html`<g key=${'v' + vt.id + (laBong ? 'b' : '')} class=${cls}>
+      <g transform=${tf}>${hinhVat(m.hinh, k.hr, k.hs)}</g>
+      <polygon points=${pts(k.goc)} class="vat-vien" onPointerDown=${bam} />
+      ${nhanTen && html`<text x=${ex} y=${ey + 3.5} text-anchor="middle" class="vat-ten">${m.ten.split(' (')[0]}</text>`}
+    </g>`;
+  };
 
   // Ô cửa
   const veO = (o: O | Bong & { id?: string; rong?: number }, la: 'that' | 'bong') => {
@@ -380,6 +488,11 @@ export function BanVe(pr: Props) {
   for (const o of p.o) el.push(veO(o, 'that'));
   if (pr.bong) el.push(veO(pr.bong, 'bong'));
 
+  // Đồ vật: thảm dưới cùng, đồ treo trần trên cùng
+  const thuTu = (x: Vat) => (MON[x.mon]?.hinh === 'tham' ? 0 : MON[x.mon]?.tran ? 2 : 1);
+  for (const vt of [...vats].sort((a, b) => thuTu(a) - thuTu(b))) el.push(veVat(vt, false));
+  if (pr.bongVat) el.push(veVat(pr.bongVat, true));
+
   // Số đo
   const so: any[] = [];
   const dongSo = (a0: Diem, b0: Diem, no: Diem, lechPx: number, chu: string, cls: string, bam?: () => void, key?: string) => {
@@ -417,6 +530,33 @@ export function BanVe(pr: Props) {
         if (m1 - m0 < 1) continue;
         const st = trangThaiO(oDangChon, k);
         dongSo(cong(w.a, nhan(w.u, m0)), cong(w.a, nhan(w.u, m1)), nhan(w.no, -1), 18, (st === 'uoc' ? '≈' : '') + Math.round(giaTriO(p, oDangChon, k)), 'chuoi st-' + st, () => pr.onChamSoO(oDangChon.id, k), 'cs' + k);
+      }
+    }
+  }
+  const vDangChon = chon?.kieu === 'vat' ? vats.find(x => x.id === chon.id) : undefined;
+  if (vDangChon && !vDangChon.tuong) {
+    for (const kc of khoangCach(H.tuong, vDangChon)) {
+      if (kc.kc < 1) continue;
+      const [a, b] = [S(kc.tu), S(kc.den)];
+      const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const chu = String(Math.round(kc.kc));
+      so.push(html`<g key=${'kv' + kc.i} class="kc-vat">
+        <line x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} />
+        <g transform=${`translate(${mx} ${my})`} onPointerDown=${(e: PointerEvent) => { e.stopPropagation(); pr.onChamKc(vDangChon.id, kc.d, kc.kc); }}>
+          <rect x=${-chu.length * 3.6 - 5} y="-8" width=${chu.length * 7.2 + 10} height="16" rx="3" /><text text-anchor="middle" y="4">${chu}</text></g></g>`);
+    }
+  }
+  if (vDangChon?.tuong && dim >= 1) {
+    const w = H.tuong.find(w => w.t.id === vDangChon.tuong);
+    const diem = MON[vDangChon.mon]?.kieu === 'tuongDiem';
+    if (w) {
+      const c = vDangChon.cach ?? 0, r = diem ? 0 : vDangChon.rong;
+      const ks: [KhoaVat | null, number, number][] = [['cachDau', 0, c], [null, c, c + r], ['cachCuoi', c + r, w.t.dai]];
+      for (const [kk, m0, m1] of ks) {
+        if (m1 - m0 < 1) continue;
+        const st = kk ? trangThaiVat(vDangChon, kk) : 'do';
+        const val = kk ? giaTriVat(p, vDangChon, kk, !diem) : m1 - m0;
+        dongSo(cong(w.a, nhan(w.u, m0)), cong(w.a, nhan(w.u, m1)), nhan(w.no, -1), 18 + (diem ? 0 : vDangChon.sau * v.s), (st === 'uoc' ? '≈' : '') + Math.round(val), 'chuoi st-' + (kk ? st : 'tinh'), kk ? () => pr.onChamSoVat(vDangChon.id, kk) : undefined, 'vs' + m0);
       }
     }
   }
@@ -498,6 +638,17 @@ export function BanVe(pr: Props) {
     if (L > 0) veDo.push(html`<g transform=${`translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 - 14})`}><rect x="-34" y="-12" width="68" height="20" rx="10" class="nhan-ve" /><text text-anchor="middle" y="3" class="chu-ve">${ve.khep ? 'khép' : '≈' + Math.round(L)}</text></g>`);
   }
 
+  // Khoảng cách bóng vật gắn tường tới góc đầu
+  if (pr.bongVat?.tuong) {
+    const w = H.tuong.find(w => w.t.id === pr.bongVat!.tuong);
+    const c = pr.bongVat.cach ?? 0;
+    if (w && c > 0) {
+      const [p1, p2] = [S(w.a), S(cong(w.a, nhan(w.u, c)))];
+      const lech = nhan(w.no, -(18 + pr.bongVat.sau * v.s));
+      const [q1, q2] = [cong(p1, lech), cong(p2, lech)];
+      so.push(html`<g class="so-bong"><line x1=${q1[0]} y1=${q1[1]} x2=${q2[0]} y2=${q2[1]} /><text x=${(q1[0] + q2[0]) / 2} y=${(q1[1] + q2[1]) / 2 - 5} text-anchor="middle">≈${c}</text></g>`);
+    }
+  }
   // Khoảng cách bóng cửa tới góc
   let nhanBong: any = null;
   if (pr.bong) {
@@ -532,4 +683,65 @@ export function BanVe(pr: Props) {
     ${veDo}
     <g transform=${`translate(16 ${h0 - 18})`} class="thuoc"><line x1="0" y1="0" x2=${buoc * v.s} y2="0" /><line x1="0" y1="-4" x2="0" y2="4" /><line x1=${buoc * v.s} y1="-4" x2=${buoc * v.s} y2="4" /><text x="0" y="-7">${daySo(buoc)}</text></g>
   </svg>`;
+}
+
+/** Ký hiệu từng loại đồ, toạ độ mm của khung vật: x ∈ [−hr, hr], y ∈ [−hs, hs], mặt sau ở y = −hs. */
+function hinhVat(h: Hinh, hr: number, hs: number): any {
+  const W = hr * 2, D = hs * 2;
+  const R = (x: number, y: number, w: number, d: number, c = 'n', rx = 0) => html`<rect x=${x} y=${y} width=${Math.max(w, 1)} height=${Math.max(d, 1)} rx=${rx} class=${c} vector-effect="non-scaling-stroke" />`;
+  const L = (x1: number, y1: number, x2: number, y2: number, c = 'n') => html`<line x1=${x1} y1=${y1} x2=${x2} y2=${y2} class=${c} vector-effect="non-scaling-stroke" />`;
+  const C = (x: number, y: number, r: number, c = 'n') => html`<circle cx=${x} cy=${y} r=${Math.max(r, 1)} class=${c} vector-effect="non-scaling-stroke" />`;
+  const E = (x: number, y: number, rx: number, ry: number, c = 'n') => html`<ellipse cx=${x} cy=${y} rx=${rx} ry=${ry} class=${c} vector-effect="non-scaling-stroke" />`;
+  const khung = R(-hr, -hs, W, D, 'nen');
+  const r = Math.min(hr, hs);
+  switch (h) {
+    case 'giuong': {
+      const dau = Math.min(D * 0.08, 120), goi = Math.min(D * 0.2, 450);
+      const n = W >= 1100 ? 2 : 1, gw = (W - 120 - (n - 1) * 60) / n;
+      const chan = -hs + dau + goi + 120;
+      return [khung, L(-hr, -hs + dau, hr, -hs + dau),
+        ...Array.from({ length: n }, (_, i) => R(-hr + 60 + i * (gw + 60), -hs + dau + 60, gw, goi, 'n', 60)),
+        L(-hr, chan, hr, chan), L(hr, chan + (hs - chan) * 0.1, -hr * 0.3, hs)];
+    }
+    case 'tap': return [khung, C(0, 0, r * 0.45)];
+    case 'tu': return [khung, L(-hr, hs - 40, hr, hs - 40), L(-hr, -hs, hr, hs - 40, 'mo'), L(0, -hs, 0, hs - 40, 'mo')];
+    case 'tuBep': return [khung, L(-hr, hs - 50, hr, hs - 50), ...Array.from({ length: Math.max(0, Math.floor(W / 600) - 1) }, (_, i) => L(-hr + (i + 1) * W / Math.floor(W / 600), -hs, -hr + (i + 1) * W / Math.floor(W / 600), hs - 50, 'mo'))];
+    case 'ban': return [R(-hr, -hs, W, D, 'nen', Math.min(r * 0.3, 60)), R(-hr + 50, -hs + 50, W - 100, D - 100, 'mo', Math.min(r * 0.2, 40))];
+    case 'ghe': return [R(-hr, -hs, W, D, 'nen', 40), R(-hr + 30, -hs + 10, W - 60, D * 0.18, 'n', 20)];
+    case 'sofa': {
+      const lung = D * 0.25, tay = Math.min(W * 0.1, 220), ns = Math.max(1, Math.round((W - 2 * tay) / 700));
+      return [R(-hr, -hs, W, D, 'nen', 60), R(-hr, -hs, W, lung, 'n', 40), R(-hr, -hs, tay, D, 'n', 40), R(hr - tay, -hs, tay, D, 'n', 40),
+        ...Array.from({ length: ns - 1 }, (_, i) => L(-hr + tay + (i + 1) * (W - 2 * tay) / ns, -hs + lung, -hr + tay + (i + 1) * (W - 2 * tay) / ns, hs))];
+    }
+    case 'ke': return [khung, ...Array.from({ length: Math.max(1, Math.round(W / 500)) - 1 }, (_, i) => L(-hr + (i + 1) * W / Math.max(1, Math.round(W / 500)), -hs, -hr + (i + 1) * W / Math.max(1, Math.round(W / 500)), hs, 'mo'))];
+    case 'tuLanh': return [khung, L(-hr, hs - 50, hr, hs - 50), L(W > 800 ? 0 : -hr, -hs, W > 800 ? 0 : -hr, hs - 50), L(-hr, -hs, hr, hs - 50, 'mo')];
+    case 'bep': return [khung, C(-hr * 0.5, 0, r * 0.55), C(hr * 0.5, 0, r * 0.55), C(-hr * 0.5, 0, r * 0.2, 'mo'), C(hr * 0.5, 0, r * 0.2, 'mo')];
+    case 'mayGiat': return [khung, C(0, hs * 0.1, r * 0.65), C(0, hs * 0.1, r * 0.4, 'mo')];
+    case 'chau': return [khung, R(-hr + 60, -hs + 60, W - 120, D - 120, 'n', 50), C(0, -hs + 40, 20)];
+    case 'bonCau': return [R(-hr * 0.9, -hs, W * 0.9, D * 0.28, 'nen', 30), E(0, hs * 0.18, hr * 0.85, hs * 0.62, 'nen'), E(0, hs * 0.22, hr * 0.55, hs * 0.42, 'mo')];
+    case 'lavabo': return [R(-hr, -hs, W, D, 'nen', 40), E(0, hs * 0.1, hr * 0.7, hs * 0.6), C(0, -hs + 50, 20)];
+    case 'sen': return [R(-hr, -hs, W, D, 'nen net-dut'), L(-hr, -hs, hr, hs, 'mo'), L(hr, -hs, -hr, hs, 'mo'), C(0, 0, 60)];
+    case 'bonTam': return [R(-hr, -hs, W, D, 'nen', 80), R(-hr + 70, -hs + 70, W - 140, D - 140, 'n', 160), C(hr - 220, 0, 35)];
+    case 'tham': return [R(-hr, -hs, W, D, 'nen net-dut'), R(-hr + 80, -hs + 80, W - 160, D - 160, 'mo net-dut')];
+    case 'cay': return [C(0, 0, r, 'nen'), ...[0, 60, 120].map(a => { const c = Math.cos(a * Math.PI / 180) * r * 0.8, s2 = Math.sin(a * Math.PI / 180) * r * 0.8; return L(-c, -s2, c, s2, 'la'); })];
+    case 'den': return [C(0, 0, r, 'nen'), L(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7), L(r * 0.7, -r * 0.7, -r * 0.7, r * 0.7)];
+    case 'denRoi': return [C(0, 0, r, 'nen'), C(0, 0, r * 0.45, 'dac')];
+    case 'denHat': return [R(-hr, -hs, W, D, 'nen net-dut')];
+    case 'denChum': return [C(0, 0, r, 'nen'), C(0, 0, r * 0.35), ...[0, 60, 120].map(a => { const c = Math.cos(a * Math.PI / 180) * r, s2 = Math.sin(a * Math.PI / 180) * r; return L(-c, -s2, c, s2, 'mo'); })];
+    case 'quat': return [C(0, 0, r, 'mo net-dut'), C(0, 0, r * 0.1, 'dac'), ...[0, 120, 240].map(a => { const g = a * Math.PI / 180; return html`<ellipse cx=${Math.cos(g) * r * 0.55} cy=${Math.sin(g) * r * 0.55} rx=${r * 0.42} ry=${r * 0.09} transform=${`rotate(${a} ${Math.cos(g) * r * 0.55} ${Math.sin(g) * r * 0.55})`} class="nen" vector-effect="non-scaling-stroke" />`; })];
+    case 'thoat': return W >= 140 ? [R(-hr, -hs, W, D, 'nen'), L(-hr, 0, hr, 0, 'mo'), L(0, -hs, 0, hs, 'mo')] : [C(0, 0, r, 'nen'), C(0, 0, r * 0.4, 'dac')];
+    case 'binh': return [khung, C(0, 0, r * 0.8)];
+    case 'cot': return [R(-hr, -hs, W, D, 'cot-vat')];
+    case 'dam': return [R(-hr, -hs, W, D, 'dam-vat')];
+    case 'cauThang': {
+      const n = Math.max(2, Math.round(D / 250)), b = D / n;
+      return [khung, ...Array.from({ length: n - 1 }, (_, i) => L(-hr, -hs + (i + 1) * b, hr, -hs + (i + 1) * b, 'mo')),
+        L(0, hs - b * 0.5, 0, -hs + b * 0.6, 'mui'), L(0, -hs + b * 0.6, -Math.min(hr * 0.35, 120), -hs + b * 0.6 + Math.min(hr * 0.35, 120), 'mui'), L(0, -hs + b * 0.6, Math.min(hr * 0.35, 120), -hs + b * 0.6 + Math.min(hr * 0.35, 120), 'mui')];
+    }
+    case 'tivi': return [R(-hr, -hs, W, D, 'dac')];
+    case 'dieuHoa': return [khung, ...[0.35, 0.6, 0.85].map(t => L(-hr + 40, -hs + D * t, hr - 40, -hs + D * t, 'mo'))];
+    case 'rem': { const n = Math.max(4, Math.round(W / 120)); return [html`<polyline points=${Array.from({ length: n + 1 }, (_, i) => `${-hr + i * W / n},${i % 2 ? hs * 0.6 : -hs * 0.6}`).join(' ')} class="n" vector-effect="non-scaling-stroke" />`]; }
+    case 'tranh': return [R(-hr, -hs, W, D, 'dac')];
+    default: return [khung, L(-hr, -hs, hr, hs, 'mo'), L(hr, -hs, -hr, hs, 'mo')];
+  }
 }

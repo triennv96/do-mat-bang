@@ -1,5 +1,6 @@
 // Mô hình mặt bằng: mỗi phòng là chuỗi tường nối đuôi nhau từ một điểm gốc.
 // Đơn vị mm. Trục x sang phải, y xuống dưới (như màn hình).
+import { MON } from './danhmuc.ts';
 
 export type Diem = [number, number];
 export type LoaiO = 'cuaDi' | 'cuaSo' | 'oThoang' | 'oTrong';
@@ -12,6 +13,28 @@ export interface Tuong {
   khoaGoc?: boolean; // góc ở đỉnh đầu tường này bị giữ cố định
   re?: number;       // góc rẽ (radian) từ tường trước sang tường này khi khoá
   gocDo?: boolean;   // góc do người dùng nhập (không tự nhả)
+  opTrong?: Op;      // ốp mặt trong
+  opNgoai?: Op;      // ốp mặt ngoài
+}
+
+export interface Op { cao: number; vl: string }
+
+/** Kiểu đặt: gắn tường một điểm (ổ điện), gắn tường có bề rộng (cột, tivi), hoặc tự do trong phòng (giường, đèn trần). */
+export type KieuDat = 'tuongDiem' | 'tuongRong' | 'tuDo';
+export type KhoaVat = 'cachDau' | 'cachCuoi';
+
+export interface Vat {
+  id: string;
+  mon: string;       // khoá trong danh mục
+  rong: number; sau: number; cao: number; cachSan: number;
+  tuong?: string;    // gắn tường
+  cach?: number;     // tuongDiem: từ góc đầu tới tâm; tuongRong: tới mép gần
+  x?: number; y?: number;   // tự do: tâm (mm)
+  goc?: number;      // độ, quay quanh tâm
+  lat?: boolean;     // lật trước ↔ sau
+  ghiChu?: string;
+  do?: KhoaVat;      // số vị trí đã đo (chỉ một, số kia tự tính)
+  soDo?: number;
 }
 
 export interface O {
@@ -45,6 +68,10 @@ export interface Phong {
   caoTran: number;
   day: number;       // độ dày tường
   o: O[];
+  vat?: Vat[];
+  tran?: 'khong' | 'phang' | 'giat';
+  san?: string;      // mẫu sàn
+  len?: boolean;     // có len chân tường
 }
 
 export interface CongTrinh {
@@ -229,7 +256,7 @@ export function khoaGocChan(p: Phong) {
   });
 }
 
-const lamTron = (p: Phong) => { for (const t of p.tuong) if (!t.daDo) t.dai = Math.round(t.dai); chuanO(p); };
+const lamTron = (p: Phong) => { for (const t of p.tuong) if (!t.daDo) t.dai = Math.round(t.dai); chuanO(p); chuanVat(p); };
 
 /** Khép phòng: thêm tường cuối về đỉnh đầu, nắn hướng (manh: vẽ kéo; yếu: vẽ đa giác), khoá góc chẵn, giải. */
 export function khepPhong(p: Phong, manh = true) {
@@ -467,5 +494,53 @@ export function tongKet(p: Phong) {
     tuongM2: chuVi(p) * p.caoTran / 1e6,
     lech: p.khep ? Math.hypot(ex, ey) : 0,
     loi: p.o.map(o => loiO(p, o)).filter(Boolean) as string[],
+  };
+}
+
+// ---------- Đồ vật gắn tường ----------
+const dongVat = (v: Vat) => v.rong;   // tuongRong: độ dài chiếm dọc tường
+
+/** Khoảng cách từ góc đầu (cachDau) hoặc góc cuối (cachCuoi) tới vật: điểm thì tới tâm, có bề rộng thì tới mép. */
+export function giaTriVat(p: Phong, v: Vat, k: KhoaVat, rongTheo = true): number {
+  const L = p.tuong.find(t => t.id === v.tuong)?.dai ?? 0;
+  const c = v.cach ?? 0;
+  if (k === 'cachDau') return c;
+  return rongTheo ? L - c - dongVat(v) : L - c;
+}
+export const trangThaiVat = (v: Vat, k: KhoaVat): 'do' | 'tinh' | 'uoc' => v.do === k ? 'do' : v.do ? 'tinh' : 'uoc';
+
+/** Nhập khoảng cách tới một góc: số đó thành số đo, số kia tự tính. */
+export function datSoVat(p: Phong, v: Vat, k: KhoaVat, so: number, diem: boolean) {
+  const L = p.tuong.find(t => t.id === v.tuong)?.dai ?? 0;
+  v.do = k; v.soDo = so;
+  v.cach = k === 'cachDau' ? so : L - so - (diem ? 0 : v.rong);
+}
+export function chuanVat(p: Phong) {
+  for (const v of p.vat || []) {
+    if (v.do !== 'cachCuoi' || v.soDo === undefined || !v.tuong) continue;
+    const L = p.tuong.find(t => t.id === v.tuong)?.dai ?? 0;
+    const diem = MON[v.mon]?.kieu === 'tuongDiem';
+    v.cach = L - v.soDo - (diem ? 0 : v.rong);
+  }
+}
+
+/** Khối lượng hoàn thiện: ốp tường (m², trừ phần cửa trong vùng ốp), len chân (m), sàn (m²), đếm đồ theo nhóm. */
+export function tinhHoanThien(p: Phong) {
+  let op = 0;
+  for (const t of p.tuong) for (const m of [t.opTrong, t.opNgoai]) {
+    if (!m) continue;
+    const cao = Math.min(m.cao, p.caoTran);
+    let s = t.dai * cao;
+    for (const o of p.o) if (o.tuong === t.id) s -= o.rong * Math.max(0, Math.min(cao, o.cachSan + o.cao) - Math.max(0, o.cachSan));
+    op += Math.max(0, s);
+  }
+  const hoSan = p.o.filter(o => (o.loai === 'cuaDi' || o.loai === 'oTrong') && o.cachSan < 10).reduce((s, o) => s + o.rong, 0);
+  const dem: Record<string, number> = {};
+  for (const v of p.vat || []) { const m = MON[v.mon]; if (m) dem[m.nhom] = (dem[m.nhom] || 0) + 1; }
+  return {
+    op: op / 1e6,
+    len: p.len ? Math.max(0, chuVi(p) - hoSan) / 1000 : 0,
+    san: p.san && p.khep ? Math.abs(dienTich(dinh(p))) / 1e6 : 0,
+    dem,
   };
 }

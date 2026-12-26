@@ -105,3 +105,43 @@ test('cửa: đo cách góc đầu và rộng thì cách góc cuối tự tính,
   datSoO(p, o, 'denTran', 500);
   assert.equal(o.cao, 2100); assert.equal(o.cachSan, 100);
 });
+
+test('đồ vật: giường gần tường tự áp sát, khoảng cách tới tường đúng', async () => {
+  const { MON } = await import('../src/ve/danhmuc.ts');
+  const { apSat, khoangCach, taoVat } = await import('../src/ve/vat.ts');
+  const { hinhPhong } = await import('../src/ve/banve.ts');
+  const p = phongChuNhat([0, 0], 4000, 3000, 'P');
+  const H = hinhPhong(p);
+  // Giường 1600×2000, lưng quay lên tường trên (y = 0), tâm cách tường 1080 → mép cách 80 → áp sát
+  const v = apSat(H.tuong, taoVat(MON.giuong, p, { x: 1500, y: 1080, goc: 0 }));
+  assert.equal(v.y, 1000);
+  const kc = khoangCach(H.tuong, v).map(k => Math.round(k.kc)).sort((a, b) => a - b);
+  assert.deepEqual(kc, [0, 700, 1000, 1700]);
+});
+
+test('đồ gắn tường: đo cách góc cuối thì giữ số đó khi tường đổi dài', async () => {
+  const { datSoVat, giaTriVat, trangThaiVat } = await import('../src/ve/mohinh.ts');
+  const p = phongChuNhat([0, 0], 4000, 3000, 'P');
+  const v = { id: 'v', mon: 'oDien', tuong: p.tuong[0].id, cach: 1000, rong: 86, sau: 10, cao: 86, cachSan: 300 };
+  p.vat = [v];
+  datSoVat(p, v, 'cachCuoi', 500, true);
+  assert.equal(v.cach, 3500);
+  assert.equal(trangThaiVat(v, 'cachDau'), 'tinh');
+  datDai(p, p.tuong[0].id, 4600);
+  assert.equal(giaTriVat(p, v, 'cachCuoi', false), 500);
+  assert.equal(v.cach, 4100);
+});
+
+test('rải đèn: 6 đèn trong phòng 4000×3000, hoàn thiện tính ốp trừ cửa', async () => {
+  const { diemRai } = await import('../src/ve/vat.ts');
+  const { tinhHoanThien } = await import('../src/ve/mohinh.ts');
+  const p = phongChuNhat([0, 0], 4000, 3000, 'P');
+  const ds = diemRai(p, 'soLuong', 6);
+  assert.ok(ds.length >= 6 && ds.length <= 9, String(ds.length));
+  p.tuong[0].opTrong = { cao: 2700, vl: 'Nano' };
+  p.o.push({ id: 'c', tuong: p.tuong[0].id, loai: 'cuaDi', rong: 900, cao: 2100, cach: 500, cachSan: 0 });
+  p.len = true;
+  const h = tinhHoanThien(p);
+  assert.equal(Math.round(h.op * 100) / 100, 4 * 2.7 - 0.9 * 2.1);
+  assert.equal(h.len, 14 - 0.9);
+});

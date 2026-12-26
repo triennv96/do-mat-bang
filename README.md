@@ -14,7 +14,7 @@ Vẽ mặt bằng phòng ngay trên trình duyệt, cách dùng học theo màn 
 
 Dữ liệu chỉ lưu trên máy (localStorage).
 
-**Dùng ngay:** https://triennv96.github.io/do-bao-gia/ — mỗi lần đẩy lên `main`, GitHub Actions tự kiểm thử, đóng gói và cập nhật trang.
+**Dùng ngay:** https://triennv96.github.io/do-mat-bang/ — mỗi lần đẩy lên `main`, GitHub Actions tự kiểm thử, đóng gói và cập nhật trang.
 
 ```bash
 npm install
