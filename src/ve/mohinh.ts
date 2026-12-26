@@ -75,8 +75,8 @@ export interface Phong {
   tran?: 'khong' | 'phang' | 'giat';
   san?: string;      // mẫu sàn
   len?: boolean;     // có len chân tường
-  cotGoc?: ([number, number] | null)[];
-  tang?: number;     // tầng (0 = tầng 1)  // cột góc đưa ra theo từng góc: [ngang, dọc]
+  cotGoc?: ([number, number] | null)[];  // cột góc đưa ra theo từng góc: [ngang, dọc]
+  tang?: number;     // tầng (0 = tầng 1)
 }
 
 export interface CongTrinh {
