@@ -3,6 +3,8 @@
 Đo phòng → tính vật tư (sàn, phào, tấm ốp) → cộng giá thi công theo vùng → in báo giá.
 Bản đầu, chạy trên trình duyệt, lưu công trình ngay trên máy.
 
+**Dùng ngay:** https://triennv96.github.io/do-bao-gia/ (trên điện thoại: Chia sẻ → Thêm vào màn hình chính). Mỗi lần đẩy lên nhánh `main`, GitHub Actions tự chạy kiểm thử, đóng gói và cập nhật trang.
+
 ```bash
 npm install
 ```
