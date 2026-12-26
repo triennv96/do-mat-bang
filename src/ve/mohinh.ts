@@ -75,7 +75,8 @@ export interface Phong {
   tran?: 'khong' | 'phang' | 'giat';
   san?: string;      // mẫu sàn
   len?: boolean;     // có len chân tường
-  cotGoc?: ([number, number] | null)[];  // cột góc đưa ra theo từng góc: [ngang, dọc]
+  cotGoc?: ([number, number] | null)[];
+  tang?: number;     // tầng (0 = tầng 1)  // cột góc đưa ra theo từng góc: [ngang, dọc]
 }
 
 export interface CongTrinh {
@@ -83,7 +84,21 @@ export interface CongTrinh {
   ten: string;
   phong: Phong[];
   suaLuc: string;
+  soTang?: number;
+  khach?: string; diaChi?: string; ngayDo?: string; ghiChu?: string;
+  caoTran?: number; dayTuong?: number;
+  giatCao?: number; giatVien?: number; daySan?: number; chanCao?: number; chanDay?: number;
+  macDinh?: Record<string, Partial<{ rong: number; sau: number; cao: number; cachSan: number }>>;
+  cotGocMacDinh?: number;
+  gia?: Record<string, { dvt?: string; gia?: number }>;
+  vlThem?: Record<string, string[]>;
+  duToan?: { bo?: string[]; sua?: Record<string, { kl?: number; gia?: number }>; them?: { id: string; ten: string; dvt: string; kl: number; gia: number }[] };
+  dinhKem?: DinhKem[];
+  ghim?: { id: string; phong: string; x: number; y: number; ghi?: string; anh?: string }[];
 }
+
+/** Ghi chú / ảnh / ghi âm / bản vẽ tay gắn vào phòng, tường, cửa hay đồ vật. */
+export interface DinhKem { id: string; loai: 'phong' | 'tuong' | 'o' | 'vat' | 'ct'; dich: string; phong?: string; kieu: 'ghi' | 'anh' | 'am' | 've'; noiDung: string; luc: string }
 
 export const MAC_DINH_O: Record<LoaiO, { ten: string; rong: number; cao: number; cachSan: number }> = {
   cuaDi: { ten: 'Cửa đi', rong: 900, cao: 2100, cachSan: 0 },

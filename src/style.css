@@ -403,3 +403,19 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .hang-chinh.rong { flex: 1; }
 .goc-sang { fill: #e8742a33; stroke: var(--cam); stroke-width: 2; pointer-events: none; }
 .dieu-huong .hang-chinh { width: auto; height: auto; background: var(--cam); color: #fff; font-size: 14px; padding: 9px; }
+
+/* Sắp xếp phòng */
+.ban-ve.sx { width: 100%; height: 100%; display: block; touch-action: none; }
+.sx-nen { fill: #fdfbf6; cursor: grab; }
+.sx-nen.chon { fill: #fdf0e6; }
+.sx-tuong { fill: #c9ccd1; stroke: #6b7178; stroke-width: 0.6; cursor: grab; }
+.sx-phong.chon .sx-tuong { fill: #f0b48a; stroke: var(--cam); }
+.sx-so { font: 600 10px sans-serif; fill: #3a3f45; pointer-events: none; }
+.sx-so.ngoai { fill: #2f80c9; }
+.sx-ten { font: 700 12px sans-serif; fill: #1f2328; pointer-events: none; }
+.sx-dt { font: 500 11px sans-serif; fill: #6b7178; pointer-events: none; }
+.sx-trong { font: 500 13px sans-serif; fill: #8a9099; }
+.thanh-sx { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
+.hang-nut-sx { display: flex; gap: 6px; flex-wrap: wrap; }
+.hang-nut-sx .chip-nut { background: #fff; box-shadow: 0 1px 4px #0001; }
+.hang-nut-sx .chip-nut.chon-dac { background: var(--cam); color: #fff; border-color: var(--cam); }
