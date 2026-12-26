@@ -17,6 +17,7 @@ export interface Tuong {
   opNgoai?: Op;      // ốp mặt ngoài
   mau?: string;      // màu sơn mặt trong
   ghiMau?: string;   // ghi chú màu
+  diem?: boolean;    // đỉnh đầu là điểm đo trên tường (A1, A2…), không phải góc thật
 }
 
 export interface Op { cao: number; vl: string }
@@ -111,13 +112,20 @@ export const MAC_DINH_O: Record<LoaiO, { ten: string; rong: number; cao: number;
 export const maMoi = () => Math.random().toString(36).slice(2, 9);
 
 /** Tên góc: A…Z, rồi AA, AB… */
-export function tenGoc(i: number): string {
+export function tenGoc(i: number, p?: Phong): string {
+  // Có điểm đo trên tường: điểm phụ mang tên góc chính đứng trước + số (A1, A2…)
+  if (p && p.tuong.some(t => t.diem)) {
+    let chinh = -1, phu = 0;
+    for (let k = 0; k <= i && k < p.tuong.length; k++) { if (p.tuong[k].diem) phu++; else { chinh++; phu = 0; } }
+    if (i >= p.tuong.length) { chinh++; phu = 0; }
+    return tenGoc(Math.max(0, chinh)) + (phu ? String(phu) : '');
+  }
   let s = '';
   i += 1;
   while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }
   return s;
 }
-export const tenTuong = (p: Phong, i: number) => tenGoc(i) + '–' + tenGoc(p.khep && i === p.tuong.length - 1 ? 0 : i + 1);
+export const tenTuong = (p: Phong, i: number) => tenGoc(i, p) + '–' + tenGoc(p.khep && i === p.tuong.length - 1 ? 0 : i + 1, p);
 
 /** Các đỉnh của chuỗi tường (phòng khép thì không lặp lại đỉnh đầu). */
 export function dinh(p: Phong): Diem[] {
@@ -583,4 +591,29 @@ export function tinhHoanThien(p: Phong) {
     san: p.san && p.khep ? Math.abs(dienTich(dinh(p))) / 1e6 : 0,
     dem,
   };
+}
+
+// ---------- Điểm đo trên tường (tường không thẳng) ----------
+/** Chèn một điểm đo cách đầu tường `cach` mm: tường tách làm 2 đoạn thẳng hàng, điểm sau đó nhập góc được. */
+export function themDiem(p: Phong, idT: string, cach: number): string | null {
+  const i = p.tuong.findIndex(t => t.id === idT);
+  const t = p.tuong[i];
+  if (!t || !(cach > 20 && cach < t.dai - 20)) return null;
+  const t2: Tuong = { id: maMoi(), huong: t.huong, dai: t.dai - cach, daDo: t.daDo, diem: true, khoaGoc: true, re: 0 };
+  t.dai = cach;
+  p.tuong.splice(i + 1, 0, t2);
+  for (const o of p.o) if (o.tuong === t.id && o.cach >= cach) { o.tuong = t2.id; o.cach -= cach; }
+  for (const v of p.vat || []) if (v.tuong === t.id && (v.cach ?? 0) >= cach) { v.tuong = t2.id; v.cach = (v.cach ?? 0) - cach; }
+  if (p.cotGoc) p.cotGoc.splice(i + 1, 0, null);
+  return t2.id;
+}
+/** Bỏ điểm đo ở đỉnh đầu tường i: hai đoạn liền lại, giữ tổng số đo. */
+export function xoaDiem(p: Phong, i: number) {
+  const t2 = p.tuong[i], t = p.tuong[i - 1];
+  if (!t2?.diem || !t) return;
+  for (const o of p.o) if (o.tuong === t2.id) { o.tuong = t.id; o.cach += t.dai; }
+  for (const v of p.vat || []) if (v.tuong === t2.id) { v.tuong = t.id; v.cach = (v.cach ?? 0) + t.dai; }
+  t.dai += t2.dai; t.daDo = t.daDo && t2.daDo;
+  p.tuong.splice(i, 1);
+  if (p.cotGoc) p.cotGoc.splice(i, 1);
 }

@@ -168,3 +168,16 @@ test('đo chéo: chữ nhật 4000×3000, đường chéo 5000 thì góc B vuôn
   const q = dinh(p);
   gan(Math.hypot(q[2][0] - q[0][0], q[2][1] - q[0][1]), 4800, 1);
 });
+
+test('điểm đo trên tường: tách A–B thành A–A1–B, gãy góc ở A1 rồi bỏ điểm thì liền lại', async () => {
+  const { themDiem, xoaDiem } = await import('../src/ve/mohinh.ts');
+  const p = phongChuNhat([0, 0], 4000, 3000, 'P');
+  p.o.push({ id: 'c', tuong: p.tuong[0].id, loai: 'cuaSo', rong: 800, cao: 1200, cachSan: 900, cach: 2500 } as any);
+  const id = themDiem(p, p.tuong[0].id, 1500)!;
+  assert.equal(p.tuong.length, 5);
+  assert.equal(tenGoc(1, p), 'A1'); assert.equal(tenGoc(2, p), 'B'); assert.equal(tenTuong(p, 0), 'A–A1');
+  assert.equal(p.o[0].tuong, id); assert.equal(p.o[0].cach, 1000);
+  gan(gocTrong(p, 1)!, 180);
+  xoaDiem(p, 1);
+  assert.equal(p.tuong.length, 4); gan(p.tuong[0].dai, 4000); assert.equal(p.o[0].cach, 2500);
+});

@@ -30,7 +30,7 @@ export function MatDung(pr: Props) {
   const [anDim, setAnDim] = useState(false);
   if (!t) return null;
   const n = p.tuong.length;
-  const gA = tenGoc(iT), gB = tenGoc(p.khep ? (iT + 1) % n : iT + 1);
+  const gA = tenGoc(iT, p), gB = tenGoc(p.khep ? (iT + 1) % n : iT + 1, p);
   const L = t.dai, C = p.caoTran;
   const os = p.o.filter(o => o.tuong === t.id);
   const vs = (p.vat || []).filter(v => v.tuong === t.id);

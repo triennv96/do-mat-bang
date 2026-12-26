@@ -627,7 +627,7 @@ export function BanVe(pr: Props) {
     if (g) { const dx = g.m[0] - q[0], dy = g.m[1] - q[1]; const l = Math.hypot(dx, dy) || 1; huong = [dx / l, dy / l]; }
     else { const w = H.tuong[Math.min(j, H.tuong.length - 1)]; huong = w ? w.no : [0, -1]; }
     const [x, y] = cong(S(q), nhan(huong, p.day * v.s * 1.4 + 14));
-    return html`<text key=${'c' + j} x=${x} y=${y + 4} class="chu-goc" text-anchor="middle">${tenGoc(j)}</text>`;
+    return html`<text key=${'c' + j} x=${x} y=${y + 4} class="chu-goc" text-anchor="middle">${tenGoc(j, p)}</text>`;
   });
 
   // Góc trong ở mỗi đỉnh: hiện khi phòng có tường xiên, khi bật "hiện góc", hoặc DIM 2+
