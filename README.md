@@ -3,6 +3,7 @@
 Vẽ mặt bằng phòng ngay trên trình duyệt, cách dùng học theo màn "Đo" của isHUM (chỉ học cách dùng, mã tự viết):
 
 - **Vẽ (W):** kéo một nét là một bức tường, tự nắn vuông góc, hiện số ước "≈". Vẽ tiếp từ chấm cam, kéo về vòng xanh để khép phòng. Có mẫu Chữ nhật, Chữ L.
+- **Đa giác, tường xiên:** công cụ Đa giác chạm từng đỉnh, chạm lại đỉnh đầu để khép; mẫu tam giác vuông, tam giác, bình hành, hình thang vuông, ngũ giác, lục giác. Chạm nhãn góc ở mỗi đỉnh để nhập góc. Góc vuông lúc vẽ được giữ, góc xiên để tự do (≈) cho tới khi nhập; nhập góc mâu thuẫn thì app tự thả bớt góc giữ tự động.
 - **Nhập số đo:** chạm số trên tường → bàn phím số, "› Kế" sang tường sau. Số đã đo in đậm, cạnh chưa đo tự tính để phòng luôn khép.
 - **Đo lần lượt (N):** hỏi lần lượt từng tường chưa đo, gõ số rồi Enter.
 - **Đặt (1–4):** cửa đi, cửa sổ, ô thoáng, ô trống. Chạm tường ra bóng mờ, kéo dọc tường hoặc gõ khoảng cách, rồi ✓ Đặt.

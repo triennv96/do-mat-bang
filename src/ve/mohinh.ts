@@ -9,6 +9,9 @@ export interface Tuong {
   huong: number;     // góc (radian) của hướng đi từ đỉnh đầu tới đỉnh cuối
   dai: number;       // chiều dài mặt trong
   daDo: boolean;     // true: số đo thật; false: số ước (hiện ≈)
+  khoaGoc?: boolean; // góc ở đỉnh đầu tường này bị giữ cố định
+  re?: number;       // góc rẽ (radian) từ tường trước sang tường này khi khoá
+  gocDo?: boolean;   // góc do người dùng nhập (không tự nhả)
 }
 
 export interface O {
@@ -105,60 +108,136 @@ export function saiKhep(p: Phong): Diem {
   return [-x, -y];
 }
 
-/**
- * Giữ phòng khép kín khi có số đo: chỉ chỉnh các tường chưa đo, đổi càng ít càng tốt
- * (bình phương nhỏ nhất có ràng buộc Σ dài·hướng = 0). Trả về số mm còn lệch nếu không khép nổi.
- */
-export function giaiKhep(p: Phong, giu?: string): number {
-  if (!p.khep) return 0;
-  const tu = p.tuong.filter(t => !t.daDo && t.id !== giu);
-  const [rx, ry] = saiKhep(p);
-  if (Math.hypot(rx, ry) < 0.5) return 0;
-  // Ma trận 2×2 D Dᵀ của các tường được phép đổi
-  let a = 0, b = 0, c = 0;
-  for (const t of tu) { const cx = Math.cos(t.huong), sy = Math.sin(t.huong); a += cx * cx; b += cx * sy; c += sy * sy; }
-  const det = a * c - b * b;
-  if (tu.length && det > 1e-6) {
-    const mx = (c * rx - b * ry) / det, my = (a * ry - b * rx) / det;
-    for (const t of tu) t.dai = Math.max(1, t.dai + Math.cos(t.huong) * mx + Math.sin(t.huong) * my);
-  } else if (tu.length) {
-    // Mọi tường tự do cùng phương: chỉ sửa được thành phần dọc phương đó
-    const t0 = tu[0], cx = Math.cos(t0.huong), sy = Math.sin(t0.huong);
-    const k = (rx * cx + ry * sy) / tu.length;
-    for (const t of tu) { const s = Math.cos(t.huong) * cx + Math.sin(t.huong) * sy; t.dai = Math.max(1, t.dai + k * s); }
-  }
-  const [ex, ey] = saiKhep(p);
-  return Math.hypot(ex, ey);
+const chuanGoc = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const LAP_45 = (a: number) => Math.abs(chuanGoc(a - Math.round(a / (Math.PI / 4)) * (Math.PI / 4))) < 1e-6;
+
+/** Góc rẽ từ tường trước sang tường i (radian, dương = rẽ theo chiều kim đồng hồ trên màn hình). */
+export function goRe(p: Phong, i: number): number | null {
+  const n = p.tuong.length;
+  if (i === 0 && !p.khep) return null;
+  const truoc = p.tuong[(i - 1 + n) % n];
+  if (!truoc || n < 2) return null;
+  return chuanGoc(p.tuong[i].huong - truoc.huong);
 }
 
-const vuong = (a: number) => Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
-const chuanGoc = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Góc trong (độ) tại đỉnh đầu của tường i. */
+export function gocTrong(p: Phong, i: number): number | null {
+  const r = goRe(p, i);
+  if (r === null) return null;
+  const g = (Math.PI - chieu(p) * r) * 180 / Math.PI;
+  return ((g % 360) + 360) % 360;
+}
+
+/** Giải hệ tuyến tính vuông bằng khử Gauss có chọn trụ. */
+function giaiHe(A: number[][], b: number[]): number[] {
+  const n = b.length;
+  const M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let tru = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[tru][c])) tru = r;
+    [M[c], M[tru]] = [M[tru], M[c]];
+    const v = M[c][c];
+    if (Math.abs(v) < 1e-300) continue;
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const k = M[r][c] / v;
+      if (k) for (let k2 = c; k2 <= n; k2++) M[r][k2] -= k * M[c][k2];
+    }
+  }
+  return M.map((r, i) => (Math.abs(r[i]) < 1e-300 ? 0 : r[n] / r[i]));
+}
+
+/**
+ * Giữ phòng khép kín và giữ các góc đã khoá. Ẩn số: chiều dài tường chưa đo và hướng các tường
+ * (trừ tường đầu làm mốc). Mỗi bước Gauss–Newton lấy thay đổi nhỏ nhất (dài tính mm, hướng quy ra mm).
+ * Nếu số đo mâu thuẫn thì giữ góc là chính, trả về số mm còn hở.
+ */
+export function giaiKhep(p: Phong, giu?: string): number {
+  if (!p.khep || p.tuong.length < 3) return 0;
+  const T = p.tuong, n = T.length;
+  const L = Math.max(500, T.reduce((s, t) => s + t.dai, 0) / n);
+  const KG = 30 * L;                                   // trọng số ràng buộc góc
+  type An = { k: 'l' | 'h'; i: number; w: number };
+  const an: An[] = [];
+  T.forEach((t, i) => {
+    if (!t.daDo && t.id !== giu) an.push({ k: 'l', i, w: 1 });
+    if (i > 0) an.push({ k: 'h', i, w: 1 / (L * L) });
+  });
+  if (!an.length) return Math.hypot(...saiKhep(p));
+  const khoa = T.map((t, i) => (t.khoaGoc && t.re !== undefined ? i : -1)).filter(i => i >= 0);
+  const cot = new Map(an.map((a, c) => [a.k + a.i, c]));
+  for (let lap = 0; lap < 40; lap++) {
+    const r: number[] = [], J: number[][] = [];
+    const hx = new Array(an.length).fill(0), hy = new Array(an.length).fill(0);
+    let sx = 0, sy = 0;
+    T.forEach((t, i) => {
+      const c = Math.cos(t.huong), si = Math.sin(t.huong);
+      sx += t.dai * c; sy += t.dai * si;
+      const cl = cot.get('l' + i); if (cl !== undefined) { hx[cl] = c; hy[cl] = si; }
+      const ch = cot.get('h' + i); if (ch !== undefined) { hx[ch] = -t.dai * si; hy[ch] = t.dai * c; }
+    });
+    r.push(sx, sy); J.push(hx, hy);
+    for (const i of khoa) {
+      const truoc = (i - 1 + n) % n;
+      r.push(chuanGoc(T[i].huong - T[truoc].huong - T[i].re!) * KG);
+      const h = new Array(an.length).fill(0);
+      const a = cot.get('h' + i), b = cot.get('h' + truoc);
+      if (a !== undefined) h[a] += KG;
+      if (b !== undefined) h[b] -= KG;
+      J.push(h);
+    }
+    const loi = Math.sqrt(r.reduce((s, v) => s + v * v, 0));
+    if (loi < 0.01) break;
+    const m = r.length;
+    const A = Array.from({ length: m }, (_, x) => Array.from({ length: m }, (_, y) => an.reduce((s, v, c) => s + J[x][c] * v.w * J[y][c], 0)));
+    const vet = A.reduce((s, row, k) => s + row[k], 0) / m;
+    A.forEach((row, k) => { row[k] += vet * 1e-9 + 1e-12; });
+    const y = giaiHe(A, r);
+    an.forEach((v, c) => {
+      const d = -v.w * J.reduce((s, row, x) => s + row[c] * y[x], 0);
+      if (v.k === 'l') T[v.i].dai = Math.max(1, T[v.i].dai + d);
+      else T[v.i].huong = chuanGoc(T[v.i].huong + d);
+    });
+  }
+  return Math.hypot(...saiKhep(p));
+}
 
 /** Nắn hướng về bội số 90° (gần dưới ngưỡng) hoặc 45°. */
 export function nanHuong(a: number, nguong90 = 12, nguong45 = 6): number {
-  const v = vuong(a);
+  const v = Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
   if (Math.abs(chuanGoc(a - v)) < nguong90 * Math.PI / 180) return chuanGoc(v);
   const q = Math.round(a / (Math.PI / 4)) * (Math.PI / 4);
   if (Math.abs(chuanGoc(a - q)) < nguong45 * Math.PI / 180) return chuanGoc(q);
   return a;
 }
 
-/** Khép phòng: thêm tường cuối về đỉnh đầu, nắn vuông nếu gần vuông, rồi giải cho khép đúng. */
-export function khepPhong(p: Phong) {
+/** Khoá các góc đang là bội số 45°, các góc xiên để tự do. */
+export function khoaGocChan(p: Phong) {
+  p.tuong.forEach((t, i) => {
+    const r = goRe(p, i);
+    if (r !== null && LAP_45(r)) { t.khoaGoc = true; t.re = r; } else { delete t.khoaGoc; delete t.re; }
+  });
+}
+
+const lamTron = (p: Phong) => { for (const t of p.tuong) if (!t.daDo) t.dai = Math.round(t.dai); };
+
+/** Khép phòng: thêm tường cuối về đỉnh đầu, nắn hướng (manh: vẽ kéo; yếu: vẽ đa giác), khoá góc chẵn, giải. */
+export function khepPhong(p: Phong, manh = true) {
   if (p.khep || p.tuong.length < 2) return;
   const d = dinh(p);
   const [x, y] = d[d.length - 1];
   const dx = p.goc[0] - x, dy = p.goc[1] - y;
   if (Math.hypot(dx, dy) > 1) p.tuong.push({ id: maMoi(), huong: Math.atan2(dy, dx), dai: Math.hypot(dx, dy), daDo: false });
   p.khep = true;
-  for (const t of p.tuong) t.huong = nanHuong(t.huong);
+  for (const t of p.tuong) t.huong = manh ? nanHuong(t.huong) : nanHuong(t.huong, 3, 2);
   // Hai tường liền nhau cùng hướng sau khi nắn thì gộp
   for (let i = p.tuong.length - 1; i > 0; i--) {
     const a = p.tuong[i - 1], b = p.tuong[i];
     if (Math.abs(chuanGoc(a.huong - b.huong)) < 1e-6 && !a.daDo && !b.daDo) { a.dai += b.dai; p.tuong.splice(i, 1); }
   }
+  khoaGocChan(p);
   giaiKhep(p);
-  for (const t of p.tuong) if (!t.daDo) t.dai = Math.round(t.dai);
+  lamTron(p);
 }
 
 /** Đặt chiều dài đo được cho một tường rồi giải lại. */
@@ -167,21 +246,91 @@ export function datDai(p: Phong, id: string, dai: number): number {
   if (!t || !(dai > 0)) return 0;
   t.dai = dai; t.daDo = true;
   const lech = giaiKhep(p, id);
-  for (const x of p.tuong) if (!x.daDo) x.dai = Math.round(x.dai);
+  lamTron(p);
   return lech;
 }
 
+/** Độ vi phạm: hở khép (mm) và lệch góc khoá lớn nhất (độ). */
+export function viPham(p: Phong): { mm: number; doG: number } {
+  let doG = 0;
+  p.tuong.forEach((t, i) => { const r = goRe(p, i); if (t.khoaGoc && t.re !== undefined && r !== null) doG = Math.max(doG, Math.abs(chuanGoc(r - t.re)) * 180 / Math.PI); });
+  return { mm: Math.hypot(...saiKhep(p)), doG };
+}
+
+/**
+ * Nhập góc trong (độ) tại đỉnh đầu tường i rồi giải lại. Nếu không khép được thì lần lượt nhả các góc
+ * tự khoá (không phải góc người dùng nhập), ưu tiên góc kề tường chưa đo và ở xa đỉnh i.
+ */
+export function datGoc(p: Phong, i: number, doG: number): number {
+  const t = p.tuong[i];
+  if (!t || !(doG > 0 && doG < 360) || goRe(p, i) === null) return 0;
+  const n = p.tuong.length;
+  t.re = chuanGoc(chieu(p) * (Math.PI - doG * Math.PI / 180));
+  t.khoaGoc = true; t.gocDo = true;
+  const ungVien = p.tuong.map((x, k) => k).filter(k => k !== i && p.tuong[k].khoaGoc && !p.tuong[k].gocDo)
+    .sort((a, b) => {
+      const ke = (k: number) => (!p.tuong[k].daDo || !p.tuong[(k - 1 + n) % n].daDo ? 1 : 0);
+      const xa = (k: number) => Math.min((k - i + n) % n, (i - k + n) % n);
+      return ke(b) - ke(a) || xa(b) - xa(a);
+    });
+  const thu = (nha: number[]) => {
+    const q: Phong = JSON.parse(JSON.stringify(p));
+    for (const k of nha) { delete q.tuong[k].khoaGoc; delete q.tuong[k].re; }
+    // Xoay phần sau đỉnh i cho gần nghiệm trước
+    const truoc = q.tuong[(i - 1 + n) % n];
+    const lech = chuanGoc(truoc.huong + q.tuong[i].re! - q.tuong[i].huong);
+    if (i > 0) for (let k = i; k < n; k++) q.tuong[k].huong = chuanGoc(q.tuong[k].huong + lech);
+    giaiKhep(q);
+    return q;
+  };
+  let kq = thu([]);
+  for (let m = 1; m <= ungVien.length; m++) {
+    const v = viPham(kq);
+    if (v.mm < 0.5 && v.doG < 0.01) break;
+    kq = thu(ungVien.slice(0, m));
+  }
+  Object.assign(p, kq);
+  lamTron(p);
+  return viPham(p).mm;
+}
+
+export function moGoc(p: Phong, i: number) {
+  const t = p.tuong[i]; if (!t) return;
+  delete t.khoaGoc; delete t.re; delete t.gocDo;
+}
+
+/** Dựng phòng từ danh sách [hướng (độ), dài, khoá góc đầu?]. */
+function tuDanhSach(ten: string, goc: Diem, ds: [number, number, boolean?][]): Phong {
+  const p: Phong = { id: maMoi(), ten, goc, khep: true, caoTran: 2700, day: 100, o: [],
+    tuong: ds.map(([h, l]) => ({ id: maMoi(), huong: chuanGoc(h * Math.PI / 180), dai: Math.round(l), daDo: false })) };
+  ds.forEach(([, , k], i) => { const r = goRe(p, i); if (k && r !== null) { p.tuong[i].khoaGoc = true; p.tuong[i].re = r; } });
+  return p;
+}
+
 export function phongChuNhat(goc: Diem, dai: number, rong: number, ten: string): Phong {
-  const H = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
-  return { id: maMoi(), ten, goc, khep: true, caoTran: 2700, day: 100, o: [],
-    tuong: [dai, rong, dai, rong].map((l, i) => ({ id: maMoi(), huong: H[i], dai: l, daDo: false })) };
+  return tuDanhSach(ten, goc, [[0, dai, true], [90, rong, true], [180, dai, true], [270, rong, true]]);
 }
 
 export function phongChuL(goc: Diem, dai: number, rong: number, catDai: number, catRong: number, ten: string): Phong {
-  const R = 0, X = Math.PI / 2, L = Math.PI, U = -Math.PI / 2;
-  const ds: [number, number][] = [[R, dai - catDai], [X, catRong], [R, catDai], [X, rong - catRong], [L, dai], [U, rong]];
-  return { id: maMoi(), ten, goc, khep: true, caoTran: 2700, day: 100, o: [],
-    tuong: ds.map(([h, l]) => ({ id: maMoi(), huong: h, dai: l, daDo: false })) };
+  return tuDanhSach(ten, goc, [[0, dai - catDai, true], [90, catRong, true], [0, catDai, true], [90, rong - catRong, true], [180, dai, true], [270, rong, true]]);
+}
+
+export type MauHinh = 'tamGiacVuong' | 'tamGiac' | 'binhHanh' | 'hinhThang' | 'nguGiac' | 'lucGiac';
+export const TEN_MAU: Record<MauHinh, string> = {
+  tamGiacVuong: 'Tam giác vuông', tamGiac: 'Tam giác', binhHanh: 'Hình bình hành',
+  hinhThang: 'Hình thang vuông', nguGiac: 'Ngũ giác', lucGiac: 'Lục giác',
+};
+export function phongMau(m: MauHinh, ten: string): Phong {
+  const deu = (k: number, s: number) => Array.from({ length: k }, (_, i) => [i * 360 / k, s] as [number, number]);
+  const ds: Record<MauHinh, [number, number, boolean?][]> = {
+    tamGiacVuong: [[0, 3000], [90, 3000, true], [225, 3000 * Math.SQRT2]],
+    tamGiac: deu(3, 4000),
+    binhHanh: [[0, 4000], [60, 3000], [180, 4000], [240, 3000]],
+    hinhThang: [[0, 4000], [90, 3000, true], [180, 2500, true], [Math.atan2(-3000, -1500) * 180 / Math.PI, Math.hypot(1500, 3000)]],
+    nguGiac: deu(5, 2500),
+    lucGiac: deu(6, 2200),
+  };
+  return tuDanhSach(ten, [0, 0], ds[m]);
 }
 
 export const chuVi = (p: Phong) => p.tuong.reduce((s, t) => s + t.dai, 0);

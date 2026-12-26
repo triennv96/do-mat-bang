@@ -218,3 +218,19 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
   .thanh-duoi { right: 56px; flex-wrap: nowrap; overflow-x: auto; }
   .thanh-tren { gap: 4px; padding: 6px 8px; }
 }
+
+/* Góc, đa giác */
+.nhan-goc { cursor: pointer; }
+.nhan-goc rect { fill: #ffffffee; stroke: #c9cdd2; stroke-width: 1; }
+.nhan-goc text { font: 500 10.5px sans-serif; fill: #8f959c; pointer-events: none; }
+.nhan-goc.khoa text { fill: #3a3f45; }
+.nhan-goc.do rect { stroke: var(--cam); }
+.nhan-goc.do text { fill: var(--cam); font-weight: 700; }
+.nhan-goc:hover rect { fill: var(--cam-nhat); }
+.dang-ve.net-dut { stroke-dasharray: 8 5; stroke-width: 2; }
+.boc-mau { position: relative; }
+.menu-mau { position: absolute; bottom: calc(100% + 6px); left: 0; background: #fff; border: 1px solid var(--vien); border-radius: 12px; box-shadow: 0 8px 24px #0002; padding: 5px; min-width: 170px; z-index: 20; }
+.menu-mau button { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; white-space: nowrap; }
+.menu-mau button:hover { background: var(--nen2); }
+.khoa-nho { display: inline; font-size: 10px; color: var(--mo); margin-left: 4px; }
+.bp-hang span { display: block; }

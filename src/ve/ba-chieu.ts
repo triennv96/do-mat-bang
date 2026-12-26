@@ -77,10 +77,6 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
       m.position.set((x0 + x1) / 2, (y0 + y1) / 2, ra * D / 2);
       g.add(m);
     }
-    // Cột góc đầu tường (nối mép ngoài)
-    const cot = new THREE.Mesh(new THREE.BoxGeometry(D, C, D), vat[0]);
-    cot.position.set(-D / 2, C / 2, ra * D / 2);
-    g.add(cot);
     for (const l of lo) {
       if (l.o.loai === 'cuaSo') {
         const kinh = new THREE.MeshStandardMaterial({ color: '#9ec9e6', transparent: true, opacity: 0.45 });
@@ -98,6 +94,17 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
     scene.add(g);
     nhom.push({ g, no: uz, vat });
   }
+
+  // Khối góc nối hai tường, lấy đúng hình góc trên mặt bằng nên góc xiên cũng kín
+  H.goc.forEach((gc, j) => {
+    if (!gc || !nhom[j]) return;
+    const pts = [gc.v, gc.p1, gc.m, gc.p2].map(([x, y]) => new THREE.Vector2(M(x), -M(y)));
+    if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();   // mặt hướng ra ngoài, không bị khuất
+    const sh = new THREE.Shape(pts);
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: C, bevelEnabled: false }), nhom[j].vat[0]);
+    m.rotation.x = -Math.PI / 2;
+    scene.add(m);
+  });
 
   const ctr = new OrbitControls(cam, renderer.domElement);
   ctr.enableDamping = true;

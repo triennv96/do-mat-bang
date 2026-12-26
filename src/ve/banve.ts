@@ -1,7 +1,7 @@
 // Vùng vẽ SVG: vẽ tường bằng cách kéo, chọn, đặt cửa, số đo theo mức DIM. Toạ độ thế giới mm → màn hình px.
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { chieu, dinh, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
+import { chieu, dinh, gocTrong, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
 
 export type CongCu = 'chon' | 've' | 'dat' | 'do' | 'tong';
 export type Chon = { kieu: 'tuong'; id: string } | { kieu: 'o'; id: string } | { kieu: 'phong' } | null;
@@ -10,6 +10,9 @@ export interface Bong { tuong: string; cach: number; loai: LoaiO }
 interface Props {
   p: Phong;
   congCu: CongCu;
+  veKieu: 'tuong' | 'daGiac';
+  hienGoc: boolean;
+  onChamGoc: (i: number) => void;
   dim: 0 | 1 | 2 | 3;
   chon: Chon;
   sangSo: string | null;                 // tường đang nhập số
@@ -51,7 +54,7 @@ export function hinhPhong(p: Phong) {
     if (!truoc || !sau || n < 2) return null;
     const n1 = truoc.no, n2 = sau.no;
     const k = 1 + dot(n1, n2);
-    if (k < 1e-6) return null;
+    if (k < 0.05) return null;
     const m = cong(v, nhan(cong(n1, n2), p.day / k));
     return { v, m, p1: cong(v, nhan(n1, p.day)), p2: cong(v, nhan(n2, p.day)), loi: dot(cong(n1, n2), [0, 0]) };
   });
@@ -68,6 +71,10 @@ export function BanVe(pr: Props) {
   const tro = useRef(new Map<number, { x: number; y: number }>());
   const pan = useRef<{ x: number; y: number; v: View; kc?: number; tam?: Diem } | null>(null);
   const daKeo = useRef(false);
+  const [dauDG, setDauDG] = useState<Diem | null>(null);   // điểm đầu đa giác khi phòng còn trống
+  const [hover, setHover] = useState<Diem | null>(null);
+  const daGiac = congCu === 've' && pr.veKieu === 'daGiac';
+  useEffect(() => { setDauDG(null); setHover(null); }, [p.id, congCu, pr.veKieu, p.tuong.length === 0]);
 
   const S = (q: Diem): Diem => [q[0] * v.s + v.tx, q[1] * v.s + v.ty];
   const W = (x: number, y: number): Diem => [(x - v.tx) / v.s, (y - v.ty) / v.s];
@@ -90,9 +97,9 @@ export function BanVe(pr: Props) {
     if (!d.length || (d.length === 1 && !p.tuong.length)) { setV({ s: 0.12, tx: w / 2 - p.goc[0] * 0.12, ty: h / 2 - p.goc[1] * 0.12 }); return; }
     const xs = d.map(q => q[0]), ys = d.map(q => q[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const le = 90;
-    const s = Math.min((w - 2 * le) / Math.max(x1 - x0, 1500), (h - 2 * le) / Math.max(y1 - y0, 1500), 0.5);
-    setV({ s, tx: w / 2 - (x0 + x1) / 2 * s, ty: h / 2 - (y0 + y1) / 2 * s });
+    const le = 90, tren = 130, duoi = 110;           // chừa chỗ dòng gợi ý, thông báo, thanh dưới
+    const s = Math.min((w - 2 * le) / Math.max(x1 - x0, 1500), (h - tren - duoi) / Math.max(y1 - y0, 1500), 0.5);
+    setV({ s, tx: w / 2 - (x0 + x1) / 2 * s, ty: tren + (h - tren - duoi) / 2 - (y0 + y1) / 2 * s });
   };
   useEffect(vuaKhung, [p.id, kt[0] > 0 && kt[1] > 0, pr.vuaKhung]);
 
@@ -127,6 +134,11 @@ export function BanVe(pr: Props) {
     }
     if (e.button === 1 || e.button === 2) { pan.current = { x, y, v }; return; }
     const q = W(x, y);
+    if (daGiac) {
+      if (p.khep) pr.onNhac('Phòng đã khép. Bấm + Phòng để vẽ phòng khác, hoặc Xoá trắng để vẽ lại.');
+      pan.current = { x, y, v };
+      return;
+    }
     if (congCu === 've') {
       if (!p.tuong.length) { setVe({ tu: q, den: q, khep: false, moi: true }); return; }
       if (p.khep) { pr.onNhac('Phòng đã khép. Bấm + Phòng để vẽ phòng khác, hoặc Xoá trắng để vẽ lại.'); pan.current = { x, y, v }; return; }
@@ -152,6 +164,7 @@ export function BanVe(pr: Props) {
   };
 
   const di = (e: PointerEvent) => {
+    if (daGiac && !p.khep && e.pointerType === 'mouse') { const [hx, hy] = toaDo(e); setHover(W(hx, hy)); }
     if (!tro.current.has(e.pointerId)) return;
     const [x, y] = toaDo(e);
     const cu = tro.current.get(e.pointerId)!;
@@ -201,6 +214,12 @@ export function BanVe(pr: Props) {
 
   const len = (e: PointerEvent) => {
     tro.current.delete(e.pointerId);
+    if (daGiac && !daKeo.current && tro.current.size === 0 && !p.khep) {
+      const [x, y] = toaDo(e);
+      chamDaGiac(W(x, y), x, y);
+      pan.current = null;
+      return;
+    }
     if (tro.current.size === 1) { const [a] = [...tro.current.values()]; pan.current = { x: a.x, y: a.y, v }; return; }
     if (ve) {
       const dx = ve.den[0] - ve.tu[0], dy = ve.den[1] - ve.tu[1];
@@ -217,6 +236,28 @@ export function BanVe(pr: Props) {
     }
     if (pan.current && !daKeo.current && congCu !== 've' && congCu !== 'dat' && e.target === svg.current) pr.onChon(null);
     pan.current = null;
+  };
+
+  /** Điểm chạm của đa giác: nắn nhẹ về 0/45/90°, làm tròn 10 mm. */
+  const chotDG = (tu: Diem, q: Diem): { den: Diem; huong: number; dai: number } => {
+    const a = nanHuong(Math.atan2(q[1] - tu[1], q[0] - tu[0]), 4, 3);
+    const dai = Math.round(Math.hypot(q[0] - tu[0], q[1] - tu[1]) / 10) * 10;
+    return { den: cong(tu, nhan(huongV(a), dai)), huong: a, dai };
+  };
+  const ganDau = (x: number, y: number) => { const [sx, sy] = S(p.goc); return p.tuong.length >= 2 && Math.hypot(sx - x, sy - y) <= R_CHAM; };
+  const chamDaGiac = (q: Diem, x: number, y: number) => {
+    if (!p.tuong.length) {
+      if (!dauDG) { setDauDG(q); return; }
+      const c = chotDG(dauDG, q);
+      if (c.dai < 100) return;
+      pr.onVe({ tu: dauDG, huong: c.huong, dai: c.dai, khep: false });
+      setDauDG(null);
+      return;
+    }
+    if (ganDau(x, y)) { pr.onVe({ tu: null, huong: 0, dai: 0, khep: true }); return; }
+    const c = chotDG(dCuoi, q);
+    if (c.dai < 100) { pr.onNhac('Chạm xa hơn một chút để thêm đỉnh.'); return; }
+    pr.onVe({ tu: null, huong: c.huong, dai: c.dai, khep: false });
   };
 
   const lan = (e: WheelEvent) => {
@@ -366,8 +407,39 @@ export function BanVe(pr: Props) {
     return html`<text key=${'c' + j} x=${x} y=${y + 4} class="chu-goc" text-anchor="middle">${tenGoc(j)}</text>`;
   });
 
+  // Góc trong ở mỗi đỉnh: hiện khi phòng có tường xiên, khi bật "hiện góc", hoặc DIM 2+
+  const laGocVuong = (g: number) => Math.abs(g - 90) < 0.05 || Math.abs(g - 270) < 0.05;
+  const dsGoc = p.tuong.map((_, j) => gocTrong(p, j));
+  const coXien = dsGoc.some(g => g !== null && !laGocVuong(g));
+  const nhanGoc = dim > 0 && p.tuong.length >= 2 && (coXien || pr.hienGoc || dim >= 2) ? H.d.map((q, j) => {
+    const g = dsGoc[j];
+    if (g === null || j >= p.tuong.length) return null;
+    const truoc = H.tuong[(j - 1 + H.tuong.length) % H.tuong.length], sau = H.tuong[j];
+    let b: Diem = [-(truoc.no[0] + sau.no[0]), -(truoc.no[1] + sau.no[1])];
+    const l = Math.hypot(b[0], b[1]);
+    b = l < 1e-6 ? nhan(sau.no, -1) : nhan(b, 1 / l);
+    const [x, y] = cong(S(q), nhan(b, 30));
+    const t = p.tuong[j];
+    const chu = (t.khoaGoc ? '' : '≈') + (Math.round(g * 10) / 10).toLocaleString('vi-VN') + '°';
+    return html`<g key=${'a' + j} class=${'nhan-goc' + (t.khoaGoc ? ' khoa' : '') + (t.gocDo ? ' do' : '')} transform=${`translate(${x} ${y})`}
+      onPointerDown=${(e: PointerEvent) => { if (congCu === 've' || congCu === 'dat') return; e.stopPropagation(); pr.onChamGoc(j); }}>
+      <rect x=${-chu.length * 3.6 - 5} y="-9" width=${chu.length * 7.2 + 10} height="17" rx="8.5" /><text text-anchor="middle" y="4">${chu}</text></g>`;
+  }) : [];
+
   // Đang vẽ
   const veDo: any[] = [];
+  if (daGiac && !p.khep) {
+    const tu = p.tuong.length ? dCuoi : dauDG;
+    if (tu && hover) {
+      const [hx, hy] = S(hover);
+      const khep = !!p.tuong.length && ganDau(hx, hy);
+      const c = khep ? { den: p.goc, dai: Math.hypot(p.goc[0] - tu[0], p.goc[1] - tu[1]) } : chotDG(tu, hover);
+      const [a, b] = [S(tu), S(c.den)];
+      veDo.push(html`<line x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} class=${'dang-ve net-dut' + (khep ? ' khep' : '')} />`);
+      if (c.dai > 0) veDo.push(html`<g transform=${`translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 - 14})`}><rect x="-34" y="-12" width="68" height="20" rx="10" class="nhan-ve" /><text text-anchor="middle" y="3" class="chu-ve">${khep ? 'khép' : '≈' + Math.round(c.dai)}</text></g>`);
+    }
+    if (dauDG && !p.tuong.length) { const [x, y] = S(dauDG); veDo.push(html`<circle cx=${x} cy=${y} r="7" class="cham-cam" />`); }
+  }
   if (congCu === 've' && !p.khep && p.tuong.length) {
     const [cx, cy] = S(dCuoi);
     veDo.push(html`<circle cx=${cx} cy=${cy} r="7" class="cham-cam" />`);
@@ -410,6 +482,7 @@ export function BanVe(pr: Props) {
     ${el}
     ${so}
     ${chuGoc}
+    ${nhanGoc}
     ${nhanBong}
     ${veDo}
     <g transform=${`translate(16 ${h0 - 18})`} class="thuoc"><line x1="0" y1="0" x2=${buoc * v.s} y2="0" /><line x1="0" y1="-4" x2="0" y2="4" /><line x1=${buoc * v.s} y1="-4" x2=${buoc * v.s} y2="4" /><text x="0" y="-7">${daySo(buoc)}</text></g>
