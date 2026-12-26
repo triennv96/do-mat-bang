@@ -480,3 +480,15 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .dong-ct small { color: #8a9099; font-size: 11.5px; }
 .menu-ct .nhan { margin: 6px 0 0; padding: 0 10px; }
 .hang-nut .chip-nut { flex: none; width: auto; }
+.tk-o .o-tk { border: 1px solid var(--vien); border-radius: 10px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; background: #fff; }
+.tk-o .o-tk b { font-size: 19px; }
+.tk-o .o-tk small { font-size: 10.5px; color: #6b7178; text-align: center; }
+.tk-o .o-tk.cam b { color: var(--cam); }
+.tk-o .o-tk.xanh b { color: #2e9d5b; }
+.tk-o .o-tk.do b { color: var(--do); }
+.the-dt { display: flex; align-items: baseline; gap: 8px; background: #fdf0e6; border-radius: 10px; padding: 10px 12px; border: 0; text-align: left; }
+.the-dt b { flex: 1; font-size: 17px; color: var(--cam); }
+.the-dt span { font-size: 12.5px; color: var(--cam); }
+.ds-thieu { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; }
+.ds-thieu button { text-align: left; font-size: 12.5px; padding: 6px 8px; border-radius: 8px; background: #fff7f0; border: 0; line-height: 1.35; }
+.ds-thieu button:hover { background: #fdeadb; }

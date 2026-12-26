@@ -14,7 +14,7 @@ import { Xem3D } from './xem3d.ts';
 import {
   datDai, datGoc, dinh, gocTrong, khepPhong, MAC_DINH_O, maMoi, moGoc, phongChuL, phongChuNhat, phongMau, tenGoc, tenTuong, TEN_MAU, tongKet,
   type MauHinh, type KhoaO, type KieuMo, CHU_O, kieuMoO, maTuDong, datSoO, giaTriO, trangThaiO, maO, soCanhO, boDoNgang, boSoO,
-  type CongTrinh, type LoaiO, type O, type Phong, type Vat, type KhoaVat, datSoVat, giaTriVat, trangThaiVat, tinhHoanThien,
+  type CongTrinh, type LoaiO, type O, type Phong, type Vat, type KhoaVat, datSoVat, giaTriVat, trangThaiVat, tinhHoanThien, conThieu, CHU_THIEU,
 } from './mohinh.ts';
 
 const KHOA = 'dbg:ve';
@@ -168,6 +168,35 @@ export function App() {
       setBan(null); setSangSo(null);
       if (tuDo) { setNhac({ s: '✓ Đã đo đủ các tường của ' + ph.ten }); setCc('chon'); }
     } else moSo(ph.tuong[j].id, tuDo);
+  };
+  /** Đo lần lượt mọi số còn ước của cả công trình, bỏ qua được từng số. */
+  const doThieu = (bo: Set<string> = new Set()) => {
+    for (const ph of ctR.current.phong) for (const m of conThieu(ph)) for (const k of m.khoa) {
+      const khoa = m.id + ':' + k;
+      if (bo.has(khoa)) continue;
+      const tongSo = ctR.current.phong.reduce((s, x) => s + conThieu(x).reduce((a, y) => a + y.khoa.filter(z => !bo.has(y.id + ':' + z)).length, 0), 0);
+      if (ph.id !== idR.current) { setIdP(ph.id); setVua(v => v + 1); }
+      setChon(m.loai === 'tuong' ? { kieu: 'tuong', id: m.id } : { kieu: m.loai, id: m.id } as any);
+      const o = ph.o.find(x => x.id === m.id), vt = (ph.vat || []).find(x => x.id === m.id), t = ph.tuong.find(x => x.id === m.id);
+      const diem = vt ? MON[vt.mon]?.kieu === 'tuongDiem' : false;
+      const hienTai = t ? t.dai : o ? giaTriO(ph, o, k as KhoaO) : vt ? giaTriVat(ph, vt, 'cachDau', !diem) : 0;
+      setBan({
+        tieuDe: `${m.ten} · ${CHU_THIEU[k]}`, phu: `${ph.ten} · hiện ≈${Math.round(hienTai)}`, buoc: `còn ${tongSo}`,
+        xong: v => {
+          sua(c => {
+            const p2 = c.phong.find(x => x.id === ph.id)!;
+            if (m.loai === 'tuong') datDai(p2, m.id, v);
+            else if (m.loai === 'o') { const x = p2.o.find(q => q.id === m.id); if (x) datSoO(p2, x, k as KhoaO, v); }
+            else { const x = (p2.vat || []).find(q => q.id === m.id); if (x) datSoVat(p2, x, 'cachDau', v, diem); }
+          });
+          doThieu(bo);
+        },
+        ke: () => { bo.add(khoa); doThieu(bo); }, boQua: () => { bo.add(khoa); doThieu(bo); },
+      });
+      return;
+    }
+    setBan(null); setChon(null);
+    setNhac({ s: bo.size ? `Đã đi hết — còn ${bo.size} số bỏ qua` : '✓ Đã đo đủ mọi số' });
   };
   const batDauDo = () => {
     const ph = hien();
@@ -656,6 +685,26 @@ export function App() {
   </div>`;
   else if (cc === 'tong') bang = html`<div class="bang-trong">
     <div class="bp-dau"><b>Tổng kết · ${ct.ten}</b></div>
+    ${(() => {
+      const soT = ct.phong.reduce((s, x) => s + x.tuong.length, 0), daDo = ct.phong.reduce((s, x) => s + x.tuong.filter(t => t.daDo).length, 0);
+      const thieu = ct.phong.flatMap(x => conThieu(x).map(m => ({ ...m, ph: x })));
+      const mauThuan = ct.phong.reduce((s, x) => { const t = tongKet(x); return s + (t.lech > 5 ? 1 : 0) + t.loi.length; }, 0);
+      const dt = duToan(ct).filter(h => !(ct.duToan?.bo || []).includes(h.k + '|' + h.ten)).reduce((s, h) => s + h.kl * h.gia, 0);
+      const pt = soT ? Math.round(daDo / soT * 100) : 0;
+      return html`<div class="luoi4 tk-o">
+        <div class="o-tk"><b>${pt}%</b><small>tường có số</small></div>
+        <div class=${'o-tk' + (thieu.length ? ' cam' : ' xanh')}><b>${thieu.reduce((s, m) => s + m.khoa.length, 0)}</b><small>còn thiếu</small></div>
+        <div class=${'o-tk' + (mauThuan ? ' do' : '')}><b>${mauThuan}</b><small>mâu thuẫn</small></div>
+        <button class="o-tk" onClick=${() => { setDichDK(null); setTrang('dinhKem'); }}><b>${(ct.dinhKem || []).length}</b><small>đính kèm</small></button></div>
+        <button class="the-dt" onClick=${() => setTrang('duToan')}><small>Dự toán</small><b>${Math.round(dt).toLocaleString('vi-VN')} đ</b><span>Xem →</span></button>
+        <div class="thanh"><i style=${{ width: pt + '%' }} /></div>
+        ${thieu.length > 0 && html`<div class="nhan">Còn thiếu</div>
+          <div class="ds-thieu">${thieu.slice(0, 30).map(m => html`<button onClick=${() => { setIdP(m.ph.id); setChon(m.loai === 'tuong' ? { kieu: 'tuong', id: m.id } : { kieu: m.loai, id: m.id } as any); setVua(v => v + 1); }}>
+            <b>${m.ph.ten}</b> · ${m.ten}: ${m.khoa.map(k => CHU_THIEU[k]).join(', ')}</button>`)}
+            ${thieu.length > 30 && html`<small class="mo">… và ${thieu.length - 30} mục nữa</small>`}</div>
+          <button class="hang-chinh" onClick=${() => doThieu()}>📏 Đo lần lượt các chỗ còn thiếu</button>`}
+        <div class="luoi2"><button class="o-vuong" onClick=${() => { setDichDK(null); setTrang('dinhKem'); }}>📎 Đính kèm</button><button class="o-vuong" onClick=${guiCho}>↗ Gửi cho</button></div>`;
+    })()}
     ${ct.phong.map(ph => { const t = tongKet(ph); return html`<button class=${'the-tk' + (ph.id === p.id ? ' chon' : '')} onClick=${() => { setIdP(ph.id); setVua(v => v + 1); }}>
       <div class="tk-dau"><b>${ph.ten}</b><span class="so-lon">${m2(t.dienTich)} m²</span></div>
       <div class="tk-dong"><span>Chu vi</span><b>${m2(t.chuVi)} m</b></div>

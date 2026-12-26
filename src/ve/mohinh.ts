@@ -501,6 +501,26 @@ export function loiO(p: Phong, o: O): string | null {
 }
 
 /** Tổng kết một phòng. */
+/** Những số còn ước (chưa đo, chưa tự tính được) của phòng: tường, cửa, đồ gắn tường. */
+export function conThieu(p: Phong): { loai: 'tuong' | 'o' | 'vat'; id: string; ten: string; khoa: string[] }[] {
+  const ds: { loai: 'tuong' | 'o' | 'vat'; id: string; ten: string; khoa: string[] }[] = [];
+  p.tuong.forEach((t, i) => { if (!t.daDo) ds.push({ loai: 'tuong', id: t.id, ten: `Tường ${tenTuong(p, i)}`, khoa: ['dai'] }); });
+  for (const o of p.o) {
+    const i = p.tuong.findIndex(t => t.id === o.tuong);
+    const ks: KhoaO[] = ['cachDau', 'rong', 'cachCuoi', 'cao'];
+    if (o.loai === 'cuaSo' || o.loai === 'oThoang') ks.push('cachSan');
+    const thieu = ks.filter(k => trangThaiO(o, k) === 'uoc');
+    if (thieu.length) ds.push({ loai: 'o', id: o.id, ten: `${MAC_DINH_O[o.loai].ten} (tường ${tenTuong(p, i)})`, khoa: thieu });
+  }
+  for (const v of p.vat || []) {
+    if (!v.tuong) continue;
+    const i = p.tuong.findIndex(t => t.id === v.tuong);
+    if (trangThaiVat(v, 'cachDau') === 'uoc') ds.push({ loai: 'vat', id: v.id, ten: `${MON[v.mon]?.ten || 'Đồ'} (tường ${tenTuong(p, i)})`, khoa: ['cachDau'] });
+  }
+  return ds;
+}
+export const CHU_THIEU: Record<string, string> = { dai: 'dài', cachDau: 'cách góc đầu', rong: 'rộng', cachCuoi: 'cách góc cuối', cao: 'cao', cachSan: 'cao bậu' };
+
 export function tongKet(p: Phong) {
   const d = dinh(p);
   const daDo = p.tuong.filter(t => t.daDo).length;
