@@ -181,3 +181,15 @@ test('điểm đo trên tường: tách A–B thành A–A1–B, gãy góc ở A
   xoaDiem(p, 1);
   assert.equal(p.tuong.length, 4); gan(p.tuong[0].dai, 4000); assert.equal(p.o[0].cach, 2500);
 });
+
+test('cửa tự chia cánh theo bề rộng: 1 → mẹ con → đôi → thêm cánh nhỏ', async () => {
+  const { rongCanhO } = await import('../src/ve/mohinh.ts');
+  const c = (rong: number) => rongCanhO({ id: 'x', loai: 'cuaDi', tuong: 't', cach: 0, rong, cao: 2100, cachSan: 0 } as any).map(Math.round);
+  assert.deepEqual(c(800), [800]);
+  assert.deepEqual(c(900), [900]);
+  assert.deepEqual(c(1000), [600, 400]);
+  assert.deepEqual(c(1600), [800, 800]);
+  assert.deepEqual(c(2000), [750, 750, 500]);
+  assert.deepEqual(c(2400), [800, 800, 800]);
+  for (const w of [950, 1300, 1900, 2800, 3500]) { const ds = c(w); assert.ok(Math.max(...ds) <= 900); assert.ok(Math.abs(ds.reduce((a, b) => a + b) - w) <= ds.length); }
+});

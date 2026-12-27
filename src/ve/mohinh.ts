@@ -498,7 +498,25 @@ export const kieuMoO = (o: O): KieuMo => o.kieuMo || (o.loai === 'cuaSo' ? 'truo
 export function soCanhO(o: O): number {
   if (o.soCanh) return o.soCanh;
   if (kieuMoO(o) === 'truot') return 2;
-  return o.loai === 'cuaSo' ? (o.rong > 900 ? 2 : 1) : (o.rong >= 1400 ? 2 : 1);
+  return o.loai === 'cuaSo' ? (o.rong > 900 ? 2 : 1) : Math.max(1, Math.ceil(o.rong / CANH_TOI_DA));
+}
+
+/** Cánh cửa quay rộng tối đa (mm); rộng hơn thì tự thêm cánh. */
+export const CANH_TOI_DA = 900;
+/** Cánh dưới mức này thì chia "mẹ con": các cánh lớn bằng nhau + 1 cánh nhỏ = 2/3 cánh lớn. */
+const CANH_DEU_TU = 700;
+
+/**
+ * Bề rộng từng cánh, theo thứ tự từ góc đầu (chưa lật).
+ * ≤900: 1 cánh · 900–1400: mẹ con (600+400 khi 1000) · 1400–1800: đôi đều ·
+ * 1800–2100: 2 lớn + 1 nhỏ · 2100–2700: 3 đều · … cánh nhỏ lớn dần tới khi bằng cánh lớn.
+ */
+export function rongCanhO(o: O): number[] {
+  const n = soCanhO(o), W = o.rong;
+  if (n <= 1) return [W];
+  if (kieuMoO(o) === 'truot' || W / n >= CANH_DEU_TU) return Array(n).fill(W / n);
+  const lon = W / (n - 1 + 2 / 3);
+  return [...Array(n - 1).fill(lon), lon * 2 / 3];
 }
 
 export function loiO(p: Phong, o: O): string | null {

@@ -2,7 +2,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DS_MON, MAU_SAN, MON, NHOM, TEN_NHOM, VL_OP } from './danhmuc.ts';
-import { MAC_DINH_O, giaTriO, kieuMoO, maO, soCanhO, trangThaiO, chuVi, dienTich, dinh, maMoi, tenTuong, tinhHoanThien, type CongTrinh, type DinhKem, type LoaiO, type Phong } from './mohinh.ts';
+import { MAC_DINH_O, giaTriO, kieuMoO, maO, rongCanhO, soCanhO, trangThaiO, chuVi, dienTich, dinh, maMoi, tenTuong, tinhHoanThien, type CongTrinh, type DinhKem, type LoaiO, type Phong } from './mohinh.ts';
 
 type Sua = (f: (c: CongTrinh) => void) => void;
 const vnd = (v: number) => Math.round(v).toLocaleString('vi-VN');
@@ -343,7 +343,7 @@ export function inPhieuCua(ct: CongTrinh) {
     const anh = (ct.dinhKem || []).filter(d => d.dich === o.id && d.kieu !== 'am').map(d => d.kieu === 'ghi' ? `<p class="ghi">📝 ${d.noiDung}</p>` : `<img src="${noiDungDK(d)}">`).join('');
     trang.push(`<section><div class="dau"><h1>${maO(p, o)} · ${MAC_DINH_O[o.loai].ten}</h1><span>${ct.ten} · ${p.ten}</span></div>
       <table><tr><td>Rộng × cao</td><td><b>${v('rong')} × ${v('cao')} mm</b></td></tr><tr><td>Cao bậu</td><td>${v('cachSan')}</td></tr>
-      <tr><td>Kiểu mở</td><td>${TEN_MO[kieuMoO(o)]} · ${soCanhO(o)} cánh${o.vao ? ' · mở ra ngoài' : ''}${o.lat ? ' · bản lề góc cuối' : ''}</td></tr>
+      <tr><td>Kiểu mở</td><td>${TEN_MO[kieuMoO(o)]} · ${soCanhO(o)} cánh${soCanhO(o) > 1 ? ' (' + rongCanhO(o).map(w => Math.round(w)).join(' + ') + ')' : ''}${o.vao ? ' · mở ra ngoài' : ''}${o.lat ? ' · bản lề góc cuối' : ''}</td></tr>
       ${o.chatLieu ? `<tr><td>Chất liệu</td><td>${o.chatLieu}</td></tr>` : ''}${o.ghiChu ? `<tr><td>Ghi chú</td><td>${o.ghiChu}</td></tr>` : ''}</table>${svg}<div class="anh">${anh}</div>
       <p class="chu">≈ là số ước, chưa đo · ${[ct.khach, ct.diaChi, ct.ngayDo || ct.suaLuc].filter(Boolean).join(' · ')}</p></section>`);
   }

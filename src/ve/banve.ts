@@ -5,7 +5,7 @@ import { MON, mauOp, mauSan, type Hinh } from './danhmuc.ts';
 import { hinhCotGoc } from './cotgoc.ts';
 import { hinhThang, khungVe, layThang, vachBac } from './thang.ts';
 import { apSat, khoangCach, khungVat, quayTheoTuong, taoVat, trongKhung, type Khung } from './vat.ts';
-import { giaTriVat, trangThaiVat, type KhoaVat, type Vat, chieu, dinh, giaTriO, gocTrong, kieuMoO, maO, soCanhO, trangThaiO, type KhoaO, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
+import { giaTriVat, trangThaiVat, type KhoaVat, type Vat, chieu, dinh, giaTriO, gocTrong, kieuMoO, maO, rongCanhO, soCanhO, trangThaiO, type KhoaO, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
 
 export type CongCu = 'chon' | 've' | 'dat' | 'do' | 'tong';
 export type Chon = { kieu: 'tuong'; id: string } | { kieu: 'o'; id: string } | { kieu: 'vat'; id: string } | { kieu: 'phong' } | null;
@@ -507,10 +507,17 @@ export function BanVe(pr: Props) {
     if ((o.loai === 'cuaDi' || o.loai === 'cuaSo') && kieu === 'quay') {
       if (o.loai === 'cuaSo') phan.push(line(ra(a, p.day / 2), ra(b, p.day / 2), 'kinh'));
       if (n === 1) { if (oo.lat) canhQuay(b, a); else canhQuay(a, b); }
-      else for (let k = 0; k < n; k++) {
-        const [u0, u1] = [tai(k / n), tai((k + 1) / n)];
-        const trai = n === 2 ? k === 0 : (oo.lat ? k % 2 === 1 : k % 2 === 0);
-        if (trai) canhQuay(u0, u1); else canhQuay(u1, u0);
+      else {
+        // Nửa đầu bản lề bên trái, nửa sau bên phải (gặp nhau ở giữa); cánh nhỏ ở cuối. Lật = soi gương.
+        const ds = la === 'bong' ? Array(n).fill(rong / n) : rongCanhO(oo);
+        const ws = oo.lat ? [...ds].reverse() : ds;
+        const nTrai = oo.lat ? Math.floor(n / 2) : Math.ceil(n / 2);
+        let x = 0;
+        ws.forEach((wk, k) => {
+          const [u0, u1] = [tai(x / rong), tai((x + wk) / rong)];
+          x += wk;
+          if (k < nTrai) canhQuay(u0, u1); else canhQuay(u1, u0);
+        });
       }
     } else if ((o.loai === 'cuaDi' || o.loai === 'cuaSo') && kieu === 'truot') {
       // Các cánh trượt so le hai ray trong bề dày tường

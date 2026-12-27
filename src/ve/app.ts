@@ -14,7 +14,7 @@ import { hinhThang, layThang } from './thang.ts';
 import { Xem3D } from './xem3d.ts';
 import {
   datDai, datGoc, dinh, gocTrong, khepPhong, MAC_DINH_O, maMoi, moGoc, phongChuL, phongChuNhat, phongMau, tenGoc, tenTuong, TEN_MAU, tongKet,
-  type MauHinh, type KhoaO, type KieuMo, CHU_O, kieuMoO, maTuDong, datSoO, giaTriO, trangThaiO, maO, soCanhO, boDoNgang, boSoO,
+  type MauHinh, type KhoaO, type KieuMo, CHU_O, kieuMoO, maTuDong, datSoO, giaTriO, trangThaiO, maO, soCanhO, rongCanhO, boDoNgang, boSoO,
   type CongTrinh, type LoaiO, type O, type Phong, type Vat, type KhoaVat, datSoVat, giaTriVat, trangThaiVat, tinhHoanThien, conThieu, CHU_THIEU, themDiem, xoaDiem,
 } from './mohinh.ts';
 
@@ -923,6 +923,7 @@ export function App() {
         <button class=${!oChon.soCanh ? 'chon' : ''} onClick=${() => suaO(oChon, x => { delete x.soCanh; })}>Tự (${soCanhO({ ...oChon, soCanh: 0 })})</button>
         ${[1, 2, 3, 4].map(n => html`<button class=${oChon.soCanh === n ? 'chon' : ''} onClick=${() => suaO(oChon, x => { x.soCanh = n; })}>${n}</button>`)}
       </div></div>`}
+      ${coCanh && soCanhO(oChon) > 1 && html`<p class="mo nho">Rộng từng cánh: ${rongCanhO(oChon).map(w => Math.round(w)).join(' + ')} mm</p>`}
       ${coCanh && html`<label class="dong-nhap"><span>Chất liệu</span><input value=${oChon.chatLieu || ''} placeholder="chọn bên dưới hoặc gõ" onChange=${(e: any) => suaO(oChon, x => { x.chatLieu = e.target.value.trim() || undefined; })} /></label>
       <div class="chip-nho">${CHAT_LIEU.map(c => html`<button class=${oChon.chatLieu === c ? 'chon' : ''} onClick=${() => suaO(oChon, x => { x.chatLieu = x.chatLieu === c ? undefined : c; })}>${c}</button>`)}</div>`}
       <label class="dong-nhap doc"><span>Ghi chú</span><textarea rows="2" value=${oChon.ghiChu || ''} placeholder="Màu, phụ kiện, khoá…" onChange=${(e: any) => suaO(oChon, x => { x.ghiChu = e.target.value.trim() || undefined; })} /></label>
