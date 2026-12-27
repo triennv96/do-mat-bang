@@ -2,6 +2,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DS_MON, MAU_SAN, MON, NHOM, TEN_NHOM, VL_OP } from './danhmuc.ts';
+import { ghiMedia, layMedia, xoaMedia } from './kho-media.ts';
 import { MAC_DINH_O, giaTriO, kieuMoO, maO, rongCanhO, soCanhO, trangThaiO, chuVi, dienTich, dinh, maMoi, tenTuong, tinhHoanThien, type CongTrinh, type DinhKem, type LoaiO, type Phong } from './mohinh.ts';
 
 type Sua = (f: (c: CongTrinh) => void) => void;
@@ -234,7 +235,7 @@ const nenAnh = (f: Blob, max = 1280): Promise<string> => new Promise((ok, loi) =
 });
 const docBlob = (b: Blob): Promise<string> => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.readAsDataURL(b); });
 
-export const noiDungDK = (d: DinhKem) => d.noiDung.startsWith('ref:') ? localStorage.getItem('dbg:dk:' + d.noiDung.slice(4)) || '' : d.noiDung;
+export const noiDungDK = (d: DinhKem) => d.noiDung.startsWith('ref:') ? layMedia(d.noiDung.slice(4)) : d.noiDung;
 
 export interface DichDK { loai: DinhKem['loai']; id: string; phong?: string; ten: string }
 
@@ -261,10 +262,10 @@ export function DinhKemBang({ ct, sua, dich, onNhac, onDong, onChonDich, onXoaDi
   const [thu, setThu] = useState<{ rec: MediaRecorder; bd: number } | null>(null);
   const [xem, setXem] = useState<string | null>(null);
   const ds = (ct.dinhKem || []).filter(d => !dich || (d.loai === dich.loai && d.dich === dich.id));
-  const them = (kieu: DinhKem['kieu'], noiDung: string) => {
+  const them = async (kieu: DinhKem['kieu'], noiDung: string) => {
     try {
-      // Ảnh / ghi âm / bản vẽ để riêng ngoài công trình cho lịch sử hoàn tác nhẹ
-      if (kieu !== 'ghi') { const k = maMoi(); localStorage.setItem('dbg:dk:' + k, noiDung); noiDung = 'ref:' + k; }
+      // Ảnh / ghi âm / bản vẽ để riêng ngoài công trình (IndexedDB + đám mây) cho lịch sử hoàn tác nhẹ
+      if (kieu !== 'ghi') { const k = maMoi(); await ghiMedia(k, noiDung); noiDung = 'ref:' + k; }
       sua(c => { (c.dinhKem ||= []).push({ id: maMoi(), loai: dich!.loai, dich: dich!.id, phong: dich!.phong, kieu, noiDung, luc: new Date().toISOString() }); });
       onNhac({ ghi: 'Đã lưu ghi chú', anh: 'Đã thêm ảnh', am: 'Đã lưu ghi âm', ve: 'Đã lưu bản vẽ tay' }[kieu]);
     } catch { onNhac('Bộ nhớ máy đầy — xoá bớt ảnh/ghi âm cũ'); }
@@ -308,7 +309,7 @@ export function DinhKemBang({ ct, sua, dich, onNhac, onDong, onChonDich, onXoaDi
     <div class="cuon">${ds.length ? [...ds].reverse().map(d => html`<div class="dk-muc">
       <div class="dk-noi">${d.kieu === 'ghi' ? html`<p>${d.noiDung}</p>` : d.kieu === 'am' ? html`<audio controls src=${noiDungDK(d)} />` : html`<img src=${noiDungDK(d)} onClick=${() => setXem(noiDungDK(d))} />`}</div>
       <div class="dk-chan"><small>${!dich ? html`<a onClick=${() => onChonDich(d)}>${tenDich(d)}</a> · ` : ''}${new Date(d.luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</small>
-        <button class="nut-x nho" onClick=${() => { if (confirm('Xoá mục đính kèm này?')) sua(c => { if (d.noiDung.startsWith('ref:')) localStorage.removeItem('dbg:dk:' + d.noiDung.slice(4)); c.dinhKem = c.dinhKem!.filter(x => x.id !== d.id); }); }}>✕</button></div>
+        <button class="nut-x nho" onClick=${() => { if (confirm('Xoá mục đính kèm này?')) sua(c => { if (d.noiDung.startsWith('ref:')) xoaMedia(d.noiDung.slice(4)); c.dinhKem = c.dinhKem!.filter(x => x.id !== d.id); }); }}>✕</button></div>
     </div>`) : html`<p class="mo">Chưa có gì.</p>`}</div>
     ${veTay && html`<${VeTay} onHuy=${() => setVeTay(false)} onLuu=${(d: string) => { them('ve', d); setVeTay(false); }} />`}
     ${xem && html`<div class="trang-phu tren" onClick=${() => setXem(null)}><img class="anh-to" src=${xem} /></div>`}

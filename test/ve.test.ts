@@ -193,3 +193,19 @@ test('cửa tự chia cánh theo bề rộng: 1 → mẹ con → đôi → thêm
   assert.deepEqual(c(2400), [800, 800, 800]);
   for (const w of [950, 1300, 1900, 2800, 3500]) { const ds = c(w); assert.ok(Math.max(...ds) <= 900); assert.ok(Math.abs(ds.reduce((a, b) => a + b) - w) <= ds.length); }
 });
+
+test('thước laser: đọc số dạng chữ và tự dò cách mã hoá số nhị phân', async () => {
+  const { docChu, doCachDoc, docTheo } = await import('../src/ve/laser.ts');
+  assert.equal(docChu('1.234m\r\n'), 1234);
+  assert.equal(docChu('D=2345 mm'), 2345);
+  assert.equal(docChu('3,5'), 3500);
+  // gói giả: AA 01 | float32 LE mét ở byte 2
+  const b = new Uint8Array(8); b[0] = 0xaa; b[1] = 0x01; new DataView(b.buffer).setFloat32(2, 2.345, true);
+  const cach = doCachDoc(b, 2345);
+  assert.ok(cach.some(c => c.kieu === 'f32' && c.vi === 2 && !c.be && c.heSo === 1000));
+  const b2 = new Uint8Array(8); b2[0] = 0xaa; b2[1] = 0x01; new DataView(b2.buffer).setFloat32(2, 4.1, true);
+  assert.equal(docTheo(b2, cach.find(c => c.kieu === 'f32')!), 4100);
+  // uint16 BE đơn vị 0.1 mm
+  const b3 = new Uint8Array([0x55, 0x00, 0x30, 0x39]); // 12345 → 1234.5 mm
+  assert.ok(doCachDoc(b3, 1235).some(c => c.kieu === 'u16' && c.be && c.heSo === 0.1));
+});

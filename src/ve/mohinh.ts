@@ -86,6 +86,10 @@ export interface CongTrinh {
   ten: string;
   phong: Phong[];
   suaLuc: string;
+  /** Mốc sửa cuối (ms) để đồng bộ: bản sửa sau thắng. */
+  capNhat?: number;
+  /** Công trình người khác gửi qua Hộp nhận: email người gửi + quyền. */
+  nhanTu?: string; quyenNhan?: 'xem' | 'sua';
   soTang?: number;
   khach?: string; diaChi?: string; ngayDo?: string; ghiChu?: string;
   caoTran?: number; dayTuong?: number;
