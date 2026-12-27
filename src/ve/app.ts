@@ -1211,7 +1211,7 @@ export function App() {
           <div class="luoi2"><button onClick=${() => { dongBoHet(); }}>⟳ Đồng bộ ngay</button><button onClick=${xemChiaSe}>👥 Đã gửi cho ai</button></div>
           <button class="do-chu" onClick=${thoat}>Đăng xuất</button>` : html`
           <button class="nut-google" onClick=${dangNhap}><svg viewBox="0 0 48 48" width="18" height="18"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1C42.7 36.8 45 31.2 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.5A22 22 0 0 0 2 24c0 3.5.8 6.9 2.5 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>Đăng nhập Google</button>
-          <small>Lưu công trình, ảnh, ghi âm theo tài khoản — mở máy nào cũng thấy, gửi được cho người vẽ.</small>`}</div>
+          <small>Lưu công trình, ảnh, ghi âm theo tài khoản — mở máy nào cũng thấy, gửi được cho người vẽ. <a href="./bao-mat.html" target="_blank">Chính sách bảo mật</a> · <a href="./dieu-khoan.html" target="_blank">Điều khoản</a></small>`}</div>
         <button onClick=${() => doiCT(null)}>＋ Công trình mới</button>
         <button onClick=${() => { setTrang('caiDat'); setMenu(null); }}>⚙ Cài đặt công trình</button>
         <button onClick=${() => { setTrang('duToan'); setMenu(null); }}>₫ Dự toán</button>
