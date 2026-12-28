@@ -1062,18 +1062,6 @@ export function App() {
         ${nut(kieu === 'truot', 'Trượt', () => suaO(oChon, x => { x.kieuMo = 'truot'; }))}
         ${oChon.loai === 'cuaSo' && nut(kieu === 'coDinh', 'Cố định', () => suaO(oChon, x => { x.kieuMo = 'coDinh'; }))}
       </div>`}
-      ${coCanh && kieu === 'quay' && html`<div class="luoi-chon c2">
-        ${nut(!oChon.lat, 'Bản lề góc đầu', () => suaO(oChon, x => { x.lat = false; }))}
-        ${nut(!!oChon.lat, 'Bản lề góc cuối', () => suaO(oChon, x => { x.lat = true; }))}
-      </div>
-      <div class="luoi-chon c2">
-        ${nut(!oChon.vao, '↥ Mở vào trong', () => suaO(oChon, x => { x.vao = false; }))}
-        ${nut(!!oChon.vao, '↧ Mở ra ngoài', () => suaO(oChon, x => { x.vao = true; }))}
-      </div>`}
-      ${coCanh && kieu === 'truot' && html`<div class="luoi-chon c2">
-        ${nut(!oChon.lat, 'Đẩy về góc đầu', () => suaO(oChon, x => { x.lat = false; }))}
-        ${nut(!!oChon.lat, 'Đẩy về góc cuối', () => suaO(oChon, x => { x.lat = true; }))}
-      </div>`}
       <div class="nhan">▤ Thông tin ${md.ten.toLowerCase()}</div>
       <label class="dong-nhap"><span>Mã</span><input value=${oChon.ma || ''} placeholder=${maTuDong(p, oChon) + ' (tự đánh)'} onChange=${(e: any) => suaO(oChon, x => { x.ma = e.target.value.trim() || undefined; })} /></label>
       ${coCanh && html`<div class="dong-nhap"><span>Số cánh</span><div class="phan-doan so-canh">
