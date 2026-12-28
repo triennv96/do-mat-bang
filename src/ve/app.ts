@@ -140,7 +140,9 @@ export function App() {
     }
   };
   /** Kéo bản trên mây về, đẩy bản trên máy lên; bản nào sửa sau thắng. */
-  const dongBoHet = async () => {
+  /** Công trình chưa có gì (chưa vẽ tường, chưa đính kèm, chưa ghim). */
+  const trong = (c: CongTrinh) => c.phong.every(x => !x.tuong.length) && !(c.dinhKem || []).length && !(c.ghim || []).length;
+  const dongBoHet = async (moMoiNhat = false) => {
     const n = nguoiR.current; if (!n) return;
     setDb({ tt: 'dang' });
     try {
@@ -159,7 +161,7 @@ export function App() {
       const go: string[] = [];
       let hienTaiMoi: CongTrinh | null = null;
       for (const c of [...Object.values(kho), thayHienTai ? null : hienTai]) {
-        if (!c || !coTheDay(c) || c.nhanTu) continue;
+        if (!c || !coTheDay(c) || c.nhanTu || trong(c)) continue;
         let x: CongTrinh | null = c;
         if (!xaMoc.has(c.id) || mocSua(c) > (xaMoc.get(c.id) || 0)) x = await dayAnToan(c);
         const laHT = c === hienTai;
@@ -172,6 +174,15 @@ export function App() {
       if (go.length) setNhac({ s: `Đã gỡ khỏi máy ${go.length} công trình của tài khoản khác (${go.join(', ')})` });
       if (hienTai.nhanTu && coTheDay(hienTai)) { await dayCT(hienTai); await dayMediaCT(hienTai); }
       if (thayHienTai) { lich.current = { lui: [], toi: [] }; setCtRaw(thayHienTai); setIdP(thayHienTai.phong[0].id); setChon(null); setVua(v => v + 1); setNhac({ s: '☁ Đã lấy bản mới hơn từ tài khoản' }); }
+      // Vừa đăng nhập mà trên màn đang là công trình trống → mở công trình sửa gần nhất của tài khoản
+      const dangMo = thayHienTai || hienTaiMoi || hienTai;
+      const ganNhat = Object.values(kho).filter(c => !trong(c) && !c.nhanTu).sort((a, b) => mocSua(b) - mocSua(a))[0];
+      if (moMoiNhat && trong(dangMo) && !dangMo.nhanTu && ganNhat) {
+        delete kho[ganNhat.id]; ghiKho(kho);
+        lich.current = { lui: [], toi: [] }; setCtRaw(ganNhat); setIdP(ganNhat.phong[0].id); setChon(null); setSapXep(false); setCc('chon'); setVua(v => v + 1);
+        const conLai = Object.keys(kho).length;
+        setNhac({ s: `☁ Đã mở "${ganNhat.ten}"${conLai ? ` · còn ${conLai} công trình khác trong menu ≡` : ''}` });
+      }
       setDb({ tt: 'xong', luc: Date.now() });
       hopNhan(n.email).then(setHop).catch(() => {});
     } catch (e: any) { setDb({ tt: 'loi', loi: e?.message || String(e) }); }
@@ -195,12 +206,12 @@ export function App() {
       const cu = localStorage.getItem('dbg:chu');
       if (cu && cu !== nguoi.id) { await donMay(); setNhac({ s: 'Đã đổi tài khoản — đang tải công trình của ' + nguoi.email }); }
       localStorage.setItem('dbg:chu', nguoi.id);
-      await dongBoHet();
+      await dongBoHet(true);
     })();
   }, [nguoi?.id]);
   // Mỗi lần sửa: chờ 2 giây yên rồi đẩy lên
   useEffect(() => {
-    if (!nguoi || !coTheDay(ct)) return;
+    if (!nguoi || !coTheDay(ct) || trong(ct)) return;
     const t = setTimeout(async () => {
       setDb(d => ({ ...d, tt: 'dang' }));
       try {
