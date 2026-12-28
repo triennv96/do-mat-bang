@@ -54,10 +54,16 @@ export async function layMediaCho(k: string): Promise<string> {
   if (x) { nho.set(k, x); await giaoDich('readwrite', s => s.put(x, k)).catch(() => {}); }
   return x || '';
 }
-export async function ghiMedia(k: string, v: string) {
+export async function ghiMedia(k: string, v: string, day = true) {
   nho.set(k, v);
   await giaoDich('readwrite', s => s.put(v, k));
-  dayXa?.(k, v);
+  if (day) dayXa?.(k, v);
+}
+/** Xoá hết ảnh / ghi âm trên máy (khi đổi tài khoản). */
+export async function xoaHetMedia() {
+  nho.clear();
+  for (const k of Object.keys(localStorage)) if (k.startsWith('dbg:dk:')) localStorage.removeItem(k);
+  await giaoDich('readwrite', s => s.clear()).catch(() => {});
 }
 export async function xoaMedia(k: string) {
   nho.delete(k);

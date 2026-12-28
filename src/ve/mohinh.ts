@@ -90,6 +90,8 @@ export interface CongTrinh {
   capNhat?: number;
   /** Công trình người khác gửi qua Hộp nhận: email người gửi + quyền. */
   nhanTu?: string; quyenNhan?: 'xem' | 'sua';
+  /** Mở từ file .json (có thể là bản của người khác). */
+  tuFile?: boolean;
   soTang?: number;
   khach?: string; diaChi?: string; ngayDo?: string; ghiChu?: string;
   caoTran?: number; dayTuong?: number;

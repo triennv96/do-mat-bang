@@ -11,7 +11,7 @@ import { SapXep } from './sapxep.ts';
 import { coBluetooth, ketNoiLaser, laIOS, type Thuoc } from './laser.ts';
 import { BangGia, CaiDat, DinhKemBang, DuToan, HoanThienCT, apMacDinh, apVatLieuThem, inPhieuCua, docKho, duToan, ghiKho, type DichDK } from './trang.ts';
 import { hinhThang, layThang } from './thang.ts';
-import { chuyenMediaCu, datDayXa, datTaiXa, ghiMedia, layMediaCho, ngheMedia, xoaMedia } from './kho-media.ts';
+import { chuyenMediaCu, datDayXa, datTaiXa, ghiMedia, layMediaCho, ngheMedia, xoaHetMedia, xoaMedia } from './kho-media.ts';
 import { boChiaSe, dangNhapGoogle, dangXuat, daChiaCho, dayCT, dayMedia, guiCongTrinh, hopNhan, keoCuaToi, keoMot, mocSua, ngheDangNhap, nguoiHienTai, sb, taiMedia, xoaCTXa, type NguoiDung, type ThuNhan } from './dongbo.ts';
 import { Xem3D } from './xem3d.ts';
 import {
@@ -120,6 +120,25 @@ export function App() {
     }
   };
   const coTheDay = (c: CongTrinh) => c.quyenNhan !== 'xem';
+  const laLoiQuyen = (e: any) => e?.code === '42501' || /row-level security/i.test(e?.message || '');
+  /** Dọn sạch công trình + ảnh trên máy (khi đổi tài khoản / đăng xuất). Dữ liệu vẫn còn trong tài khoản. */
+  const donMay = async () => {
+    localStorage.removeItem(KHOA); localStorage.removeItem('dbg:kho'); localStorage.removeItem('dbg:daDay');
+    daDay.current = new Set();
+    await xoaHetMedia();
+    const c = ctMoi();
+    lich.current = { lui: [], toi: [] };
+    setCtRaw(c); setIdP(c.phong[0].id); setChon(null); setBan(null); setSapXep(false); setCc('ve'); setVua(v => v + 1);
+  };
+  /** Đẩy một công trình; nếu mã trùng công trình của tài khoản khác: bản mở từ file thì tách mã mới, còn lại gỡ khỏi máy. */
+  const dayAnToan = async (c: CongTrinh): Promise<CongTrinh | null> => {
+    try { await dayCT(c); return c; }
+    catch (e) {
+      if (!laLoiQuyen(e) || c.nhanTu) throw e;
+      if (c.tuFile) { const moi = { ...c, id: maMoi(), tuFile: undefined, capNhat: Date.now() }; await dayCT(moi); return moi; }
+      return null;
+    }
+  };
   /** Kéo bản trên mây về, đẩy bản trên máy lên; bản nào sửa sau thắng. */
   const dongBoHet = async () => {
     const n = nguoiR.current; if (!n) return;
@@ -137,11 +156,20 @@ export function App() {
       }
       ghiKho(kho);
       const xaMoc = new Map(xa.map(r => [r.id, mocSua(r.du_lieu)]));
+      const go: string[] = [];
+      let hienTaiMoi: CongTrinh | null = null;
       for (const c of [...Object.values(kho), thayHienTai ? null : hienTai]) {
         if (!c || !coTheDay(c) || c.nhanTu) continue;
-        if (!xaMoc.has(c.id) || mocSua(c) > (xaMoc.get(c.id) || 0)) await dayCT(c);
-        await dayMediaCT(c);
+        let x: CongTrinh | null = c;
+        if (!xaMoc.has(c.id) || mocSua(c) > (xaMoc.get(c.id) || 0)) x = await dayAnToan(c);
+        const laHT = c === hienTai;
+        if (!x) { go.push(c.ten); if (laHT) hienTaiMoi = ctMoi(); else delete kho[c.id]; continue; }
+        if (x.id !== c.id) { if (laHT) hienTaiMoi = x; else { delete kho[c.id]; kho[x.id] = x; } }
+        await dayMediaCT(x);
       }
+      ghiKho(kho);
+      if (hienTaiMoi) { lich.current = { lui: [], toi: [] }; setCtRaw(hienTaiMoi); setIdP(hienTaiMoi.phong[0].id); setChon(null); setVua(v => v + 1); }
+      if (go.length) setNhac({ s: `Đã gỡ khỏi máy ${go.length} công trình của tài khoản khác (${go.join(', ')})` });
       if (hienTai.nhanTu && coTheDay(hienTai)) { await dayCT(hienTai); await dayMediaCT(hienTai); }
       if (thayHienTai) { lich.current = { lui: [], toi: [] }; setCtRaw(thayHienTai); setIdP(thayHienTai.phong[0].id); setChon(null); setVua(v => v + 1); setNhac({ s: '☁ Đã lấy bản mới hơn từ tài khoản' }); }
       setDb({ tt: 'xong', luc: Date.now() });
@@ -161,7 +189,15 @@ export function App() {
     const sub = ngheDangNhap(setNguoi);
     return () => { bo(); sub.unsubscribe(); };
   }, []);
-  useEffect(() => { if (nguoi) dongBoHet(); else { setDb({ tt: 'tat' }); setHop(null); } }, [nguoi?.id]);
+  useEffect(() => {
+    if (!nguoi) { setDb({ tt: 'tat' }); setHop(null); return; }
+    (async () => {
+      const cu = localStorage.getItem('dbg:chu');
+      if (cu && cu !== nguoi.id) { await donMay(); setNhac({ s: 'Đã đổi tài khoản — đang tải công trình của ' + nguoi.email }); }
+      localStorage.setItem('dbg:chu', nguoi.id);
+      await dongBoHet();
+    })();
+  }, [nguoi?.id]);
   // Mỗi lần sửa: chờ 2 giây yên rồi đẩy lên
   useEffect(() => {
     if (!nguoi || !coTheDay(ct)) return;
@@ -169,7 +205,10 @@ export function App() {
       setDb(d => ({ ...d, tt: 'dang' }));
       try {
         if (ct.nhanTu) { const r = await keoMot(ct.id); if (r && mocSua(r.du_lieu) > mocSua(ct)) { setDb({ tt: 'loi', loi: 'Người khác vừa sửa công trình này — mở lại từ Hộp nhận để lấy bản mới' }); return; } }
-        await dayCT(ct); await dayMediaCT(ct); setDb({ tt: 'xong', luc: Date.now() });
+        const x = await dayAnToan(ct);
+        if (!x) { setNhac({ s: `"${ct.ten}" thuộc tài khoản khác — đã gỡ khỏi máy` }); lich.current = { lui: [], toi: [] }; const m = ctMoi(); setCtRaw(m); setIdP(m.phong[0].id); setChon(null); setVua(v => v + 1); setDb({ tt: 'xong', luc: Date.now() }); return; }
+        if (x.id !== ct.id) { setCtRaw(x); return; }
+        await dayMediaCT(x); setDb({ tt: 'xong', luc: Date.now() });
       } catch (e: any) { setDb({ tt: 'loi', loi: e?.message || String(e) }); }
     }, 2000);
     return () => clearTimeout(t);
@@ -185,8 +224,13 @@ export function App() {
     if (error) setNhac({ s: 'Chưa đăng nhập được: ' + error.message });
   };
   const thoat = async () => {
-    if (!confirm('Đăng xuất? Công trình vẫn còn trên máy này và trong tài khoản.')) return;
-    await dangXuat(); setMenu(null);
+    if (!confirm('Đăng xuất? Công trình vẫn nằm trong tài khoản; máy này sẽ được dọn sạch cho người khác dùng.')) return;
+    setMenu(null);
+    try { if (coTheDay(ctR.current)) { await dayAnToan(ctR.current); await dayMediaCT(ctR.current); } } catch { /* vẫn đăng xuất */ }
+    await dangXuat();
+    localStorage.removeItem('dbg:chu');
+    await donMay();
+    setNhac({ s: 'Đã đăng xuất và dọn máy' });
   };
   const guiNguoi = async () => {
     if (!nguoi) { setNhac({ s: 'Đăng nhập Google trước để gửi công trình cho người khác' }); return; }
@@ -754,8 +798,8 @@ export function App() {
     f.onchange = async () => {
       try {
         const c = JSON.parse(await f.files![0].text()); if (!c.phong?.length) throw 0;
-        for (const [k, v] of Object.entries(c.media || {})) await ghiMedia(k, v as string);
-        delete c.media;
+        for (const [k, v] of Object.entries(c.media || {})) await ghiMedia(k, v as string, false);
+        delete c.media; c.tuFile = true;
         sua(x => { for (const k of Object.keys(x)) delete (x as any)[k]; Object.assign(x, c); }); setIdP(c.phong[0].id); setVua(v => v + 1);
       }
       catch { alert('File không đúng định dạng.'); }
