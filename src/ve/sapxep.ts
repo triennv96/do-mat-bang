@@ -1,8 +1,8 @@
 // Sắp xếp phòng: vẽ mọi phòng của một tầng, kéo phòng vào chỗ, tự hít chung vách với phòng bên cạnh.
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { hinhPhong } from './banve.ts';
-import { dienTich, dinh, type Diem, type Phong } from './mohinh.ts';
+import { hinhPhong, vePhongTinh } from './banve.ts';
+import { dinh, tenGoc, type Diem, type Phong } from './mohinh.ts';
 
 interface Props {
   ds: Phong[];                 // phòng của tầng đang xem
@@ -71,7 +71,7 @@ export function SapXep(pr: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const [kt, setKt] = useState<[number, number]>([0, 0]);
   const [v, setV] = useState<View>({ s: 0.1, tx: 100, ty: 100 });
-  const [keo, setKeo] = useState<{ id: string; tu: Diem; d: Diem } | null>(null);
+  const [keo, setKeo] = useState<{ id: string; tu: Diem; d: Diem; hit?: string } | null>(null);
   const pan = useRef<{ x: number; y: number; v: View } | null>(null);
   const S = (q: Diem): Diem => [q[0] * v.s + v.tx, q[1] * v.s + v.ty];
   const Wd = (x: number, y: number): Diem => [(x - v.tx) / v.s, (y - v.ty) / v.s];
@@ -103,8 +103,15 @@ export function SapXep(pr: Props) {
       const q = Wd(x, y);
       const tho: Diem = [q[0] - keo.tu[0], q[1] - keo.tu[1]];
       const p = pr.ds.find(r => r.id === keo.id)!;
-      const d = hitVach(p, tho, pr.ds.filter(r => r.id !== keo.id && r.khep), 14 / v.s + 40);
-      setKeo({ ...keo, d: [Math.round(d[0]), Math.round(d[1])] });
+      const khac = pr.ds.filter(r => r.id !== keo.id && r.khep);
+      const d = hitVach(p, tho, khac, 14 / v.s + 40);
+      let hit: string | undefined;
+      if (Math.hypot(d[0] - tho[0], d[1] - tho[1]) > 0.5) {
+        // phòng gần nhất (theo khung bao) là phòng vừa hít
+        const kc = (q: Phong) => { const a = dinh(p).map(x => [x[0] + d[0], x[1] + d[1]]), b = dinh(q); let m = Infinity; for (const x of a) for (const y of b) m = Math.min(m, Math.hypot(x[0] - y[0], x[1] - y[1])); return m; };
+        hit = khac.slice().sort((a, b) => kc(a) - kc(b))[0]?.ten;
+      }
+      setKeo({ ...keo, d: [Math.round(d[0]), Math.round(d[1])], hit });
       return;
     }
     if (pan.current) { const P = pan.current; setV({ ...P.v, tx: P.v.tx + x - P.x, ty: P.v.ty + y - P.y }); }
@@ -126,12 +133,15 @@ export function SapXep(pr: Props) {
   useEffect(() => { const el = svg.current!; el.addEventListener('wheel', lan, { passive: false }); return () => el.removeEventListener('wheel', lan); });
 
   const P = (d: Diem[]) => d.map(q => S(q).join(',')).join(' ');
-  const el: any[] = [];
-  for (const p of pr.ds) {
+  const el: any[] = [], tren: any[] = [];
+  const xoayChu = (u: Diem) => { const ang = Math.atan2(u[1], u[0]) * 180 / Math.PI; return ang > 90 || ang < -90 ? ang + 180 : ang; };
+  // Phòng đang chọn vẽ sau cùng để số đo nằm trên
+  for (const p of [...pr.ds].sort((a, b) => (a.id === pr.idChon ? 1 : 0) - (b.id === pr.idChon ? 1 : 0))) {
     if (!p.tuong.length) continue;
     const d: Diem = keo?.id === p.id ? keo.d : [0, 0];
     const H = hinhPhong(p);
     const dd = (q: Diem): Diem => [q[0] + d[0], q[1] + d[1]];
+    const Sd = (q: Diem) => S(dd(q));
     const chon = p.id === pr.idChon;
     const bam = (e: PointerEvent) => {
       e.stopPropagation();
@@ -140,35 +150,46 @@ export function SapXep(pr: Props) {
       const [x, y] = toaDo(e);
       setKeo({ id: p.id, tu: Wd(x, y), d: [0, 0] });
     };
-    const g: any[] = [];
-    if (p.khep) g.push(html`<polygon points=${P(H.d.map(dd))} class=${'sx-nen' + (chon ? ' chon' : '')} style=${p.mau && !chon ? { fill: p.mau } : undefined} onPointerDown=${bam} onDblClick=${() => pr.onMo(p.id)} />`);
-    for (const w of H.tuong) {
-      const a = dd(w.a), b = dd(w.b);
-      const oa: Diem = [a[0] + w.no[0] * p.day, a[1] + w.no[1] * p.day], ob: Diem = [b[0] + w.no[0] * p.day, b[1] + w.no[1] * p.day];
-      g.push(html`<polygon points=${P([a, b, ob, oa])} class="sx-tuong" onPointerDown=${bam} />`);
-      if (pr.dim > 0) {
-        const m = S([(a[0] + b[0]) / 2 - w.no[0] * 160, (a[1] + b[1]) / 2 - w.no[1] * 160]);
-        const ang = Math.atan2(w.u[1], w.u[0]) * 180 / Math.PI;
-        const rot = ang > 90 || ang < -90 ? ang + 180 : ang;
-        g.push(html`<text transform=${`translate(${m[0]} ${m[1]}) rotate(${rot})`} text-anchor="middle" y="3" class="sx-so">${w.t.daDo ? '' : '≈'}${Math.round(w.t.dai)}</text>`);
-        if (pr.dim > 1) {
-          const n = S([(oa[0] + ob[0]) / 2 + w.no[0] * 200, (oa[1] + ob[1]) / 2 + w.no[1] * 200]);
-          g.push(html`<text transform=${`translate(${n[0]} ${n[1]}) rotate(${rot})`} text-anchor="middle" y="3" class="sx-so ngoai">${Math.round(w.t.dai + 2 * p.day)}</text>`);
+    const g: any[] = [...vePhongTinh(p, Sd, v.s, chon ? 'nen-phong' : 'nen-phong sx-mo')];
+    // Lớp bắt chạm: sàn + thân tường
+    if (p.khep) g.push(html`<polygon points=${P(H.d.map(dd))} class="sx-bat" onPointerDown=${bam} onDblClick=${() => pr.onMo(p.id)} />`);
+    for (const w of H.tuong) g.push(html`<polygon points=${P(([w.a, w.b, [w.b[0] + w.no[0] * p.day, w.b[1] + w.no[1] * p.day], [w.a[0] + w.no[0] * p.day, w.a[1] + w.no[1] * p.day]] as Diem[]).map(dd))} class="sx-bat" onPointerDown=${bam} onDblClick=${() => pr.onMo(p.id)} />`);
+    const xs = H.d.map(q => q[0] + d[0]), ys = H.d.map(q => q[1] + d[1]);
+    const c = S([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]);
+    if (!chon && p.khep) g.push(html`<text x=${c[0]} y=${c[1] + 4} text-anchor="middle" class="sx-ten mo">${p.ten}</text>`);
+    if (chon) {
+      const so: any[] = [];
+      H.tuong.forEach((w, j) => {
+        const a = dd(w.a), b = dd(w.b), rot = xoayChu(w.u);
+        const oa: Diem = [a[0] + w.no[0] * p.day, a[1] + w.no[1] * p.day], ob: Diem = [b[0] + w.no[0] * p.day, b[1] + w.no[1] * p.day];
+        if (pr.dim > 0) {
+          const m = S([(a[0] + b[0]) / 2 - w.no[0] * 14 / v.s, (a[1] + b[1]) / 2 - w.no[1] * 14 / v.s]);
+          so.push(html`<text transform=${`translate(${m[0]} ${m[1]}) rotate(${rot})`} text-anchor="middle" y="3.5" class="sx-so">${w.t.daDo ? '' : '≈'}${Math.round(w.t.dai)}</text>`);
+          // Đường kích thước ngoài: cách mặt ngoài 26 px, có vạch hai đầu
+          const lech = 26 / v.s;
+          const A = S([oa[0] + w.no[0] * lech, oa[1] + w.no[1] * lech]), B = S([ob[0] + w.no[0] * lech, ob[1] + w.no[1] * lech]);
+          const [nx, ny] = [w.no[0] * 5, w.no[1] * 5], [ux, uy] = [w.u[0] * 5, w.u[1] * 5];
+          const ngoai = pr.dim > 1 ? Math.round(w.t.dai + 2 * p.day) : Math.round(w.t.dai);
+          so.push(html`<line x1=${A[0]} y1=${A[1]} x2=${B[0]} y2=${B[1]} class="sx-dim" />
+            <line x1=${A[0] - nx - ux} y1=${A[1] - ny - uy} x2=${A[0] + nx + ux} y2=${A[1] + ny + uy} class="sx-dim" />
+            <line x1=${B[0] - nx - ux} y1=${B[1] - ny - uy} x2=${B[0] + nx + ux} y2=${B[1] + ny + uy} class="sx-dim" />
+            <text transform=${`translate(${(A[0] + B[0]) / 2 + w.no[0] * 9} ${(A[1] + B[1]) / 2 + w.no[1] * 9}) rotate(${rot})`} text-anchor="middle" y="3.5" class="sx-so ngoai">${w.t.daDo ? '' : '≈'}${ngoai}</text>`);
         }
-      }
-    }
-    H.goc.forEach(c => { if (c) g.push(html`<polygon points=${P([c.v, c.p1, c.m, c.p2].map(dd))} class="sx-tuong" />`); });
-    if (p.khep) {
-      const xs = H.d.map(q => q[0] + d[0]), ys = H.d.map(q => q[1] + d[1]);
-      const c = S([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]);
-      g.push(html`<text x=${c[0]} y=${c[1] - 2} text-anchor="middle" class="sx-ten">${p.ten}</text><text x=${c[0]} y=${c[1] + 13} text-anchor="middle" class="sx-dt">${(Math.abs(dienTich(H.d)) / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m²</text>`);
+        // Chữ góc
+        const goc = S(dd(H.d[j] || w.a));
+        const huong = [w.no[0] - w.u[0], w.no[1] - w.u[1]], l = Math.hypot(huong[0], huong[1]) || 1;
+        so.push(html`<text x=${goc[0] + huong[0] / l * 22} y=${goc[1] + huong[1] / l * 22 + 4} text-anchor="middle" class="sx-goc">${tenGoc(j, p)}</text>`);
+      });
+      tren.push(html`<g key=${'so' + p.id}>${so}</g>`);
     }
     el.push(html`<g key=${p.id} class=${'sx-phong' + (chon ? ' chon' : '')}>${g}</g>`);
   }
   return html`<svg ref=${svg} class="ban-ve sx" onPointerDown=${xuong} onPointerMove=${di} onPointerUp=${len} onPointerCancel=${len}>
-    <defs><pattern id="luoi-sx" width=${1000 * v.s} height=${1000 * v.s} patternUnits="userSpaceOnUse" x=${v.tx} y=${v.ty}><path d=${`M ${1000 * v.s} 0 L 0 0 0 ${1000 * v.s}`} fill="none" stroke="#e9eaec" stroke-width="1" /></pattern></defs>
+    <defs><pattern id="gach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="gach" /></pattern><pattern id="luoi-sx" width=${1000 * v.s} height=${1000 * v.s} patternUnits="userSpaceOnUse" x=${v.tx} y=${v.ty}><path d=${`M ${1000 * v.s} 0 L 0 0 0 ${1000 * v.s}`} fill="none" stroke="#e9eaec" stroke-width="1" /></pattern></defs>
     <rect width="100%" height="100%" fill="url(#luoi-sx)" />
     ${el}
+    ${tren}
     ${!pr.ds.some(p => p.tuong.length) && html`<text x=${kt[0] / 2} y=${kt[1] / 2} text-anchor="middle" class="sx-trong">Tầng này chưa có phòng · bấm + Phòng để vẽ</text>`}
-  </svg>`;
+  </svg>
+  ${keo?.hit && html`<div class="sx-hit">Hít: thẳng mép với ${keo.hit}</div>`}`;
 }

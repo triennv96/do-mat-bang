@@ -437,6 +437,16 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .sx-so.ngoai { fill: #2f80c9; }
 .sx-ten { font: 700 12px sans-serif; fill: #1f2328; pointer-events: none; }
 .sx-dt { font: 500 11px sans-serif; fill: #6b7178; pointer-events: none; }
+.sx-bat { fill: transparent; stroke: none; cursor: grab; }
+.sx-bat:active { cursor: grabbing; }
+.nen-phong.sx-mo { fill: #fff; }
+.than-tuong.tinh, .o-vien.tinh { pointer-events: none; }
+.sx-ten.mo { font: 600 12px sans-serif; fill: #9aa0a7; }
+.sx-dim { stroke: #8a9099; stroke-width: .8; pointer-events: none; }
+.sx-so { font: 500 10px sans-serif; fill: #6b7178; }
+.sx-so.ngoai { fill: #6b7178; }
+.sx-goc { font: 700 11px sans-serif; fill: #1f2328; pointer-events: none; }
+.sx-hit { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; pointer-events: none; z-index: 5; }
 .sx-trong { font: 500 13px sans-serif; fill: #8a9099; }
 .thanh-sx { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
 .hang-nut-sx { display: flex; gap: 6px; flex-wrap: wrap; }

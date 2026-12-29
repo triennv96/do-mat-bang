@@ -836,3 +836,79 @@ function hinhVat(h: Hinh, hr: number, hs: number): any {
     default: return [khung, L(-hr, -hs, hr, hs, 'mo'), L(hr, -hs, -hr, hs, 'mo')];
   }
 }
+
+/**
+ * Vẽ tĩnh một phòng như mặt bằng (tường gạch chéo, cột góc, đồ vật, cửa có cánh + cung mở), không bắt sự kiện.
+ * Dùng cho chế độ Sắp xếp. S: thế giới (mm) → màn hình (px), s: px/mm.
+ */
+export function vePhongTinh(p: Phong, S: (q: Diem) => Diem, s: number, nenCls = 'nen-phong'): any[] {
+  const H = hinhPhong(p);
+  const pts = (a: Diem[]) => a.map(q => S(q).map(n => n.toFixed(1)).join(',')).join(' ');
+  const el: any[] = [];
+  if (H.d.length >= 3 && p.khep) el.push(html`<polygon points=${pts(H.d)} class=${nenCls} style=${p.san ? { fill: mauSan(p.san), fillOpacity: 0.35 } : p.mau ? { fill: p.mau } : undefined} />`);
+  for (const w of H.tuong) el.push(html`<polygon points=${pts([w.a, w.b, cong(w.b, nhan(w.no, p.day)), cong(w.a, nhan(w.no, p.day))])} class="than-tuong tinh" />`);
+  H.goc.forEach(g => { if (g) el.push(html`<polygon points=${pts([g.v, g.p1, g.m, g.p2])} class="cot-goc" />`); });
+  p.tuong.forEach((_, j) => { const c = hinhCotGoc(p, j); if (c) el.push(html`<polygon points=${pts(c)} class="cot-goc dua" />`); });
+  for (const w of H.tuong) { const [a, b] = [S(w.a), S(w.b)]; el.push(html`<line x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} class="mat-trong" />`); }
+  // Đồ vật
+  const thuTu = (x: Vat) => (MON[x.mon]?.hinh === 'tham' ? 0 : MON[x.mon]?.tran ? 2 : 1);
+  for (const vt of [...(p.vat || [])].sort((a, b) => thuTu(a) - thuTu(b))) {
+    const m = MON[vt.mon]; const k = khungVat(H.tuong, vt);
+    if (!m || !k) continue;
+    const cls = 'vat h-' + m.hinh + ' n-' + m.nhom;
+    if (m.kieu === 'tuongDiem') {
+      const w = H.tuong.find(w => w.t.id === vt.tuong); if (!w) continue;
+      const [x, y] = S(cong(w.a, nhan(w.u, vt.cach ?? 0)));
+      const r = 8.5;
+      el.push(html`<g class=${cls + ' diem'} transform=${`translate(${x - w.no[0] * (r + 1)} ${y - w.no[1] * (r + 1)})`}><circle r=${r} class="vat-diem" /><text text-anchor="middle" y="3.2" class="vat-ky">${m.ky || '•'}</text></g>`);
+      continue;
+    }
+    const [ex, ey] = S(k.tam);
+    const tf = `matrix(${k.u[0] * s} ${k.u[1] * s} ${k.v[0] * s} ${k.v[1] * s} ${ex} ${ey})`;
+    el.push(html`<g class=${cls}><g transform=${tf}>${m.hinh === 'cauThang' ? hinhCauThang(vt, k.hr, k.hs, p.caoTran) : hinhVat(m.hinh, k.hr, k.hs)}</g></g>`);
+  }
+  // Cửa
+  for (const o of p.o) {
+    const w = H.tuong.find(w => w.t.id === o.tuong); if (!w) continue;
+    const rong = o.rong;
+    const tai = (k: number) => cong(w.a, nhan(w.u, o.cach + rong * k));
+    const ra = (q: Diem, k: number) => cong(q, nhan(w.no, k));
+    const a = tai(0), b = tai(1);
+    const phan: any[] = [html`<polygon points=${pts([a, b, ra(b, p.day), ra(a, p.day)])} class="o-nen" />`];
+    const line = (p1: Diem, p2: Diem, c: string) => { const [A, B] = [S(p1), S(p2)]; return html`<line x1=${A[0]} y1=${A[1]} x2=${B[0]} y2=${B[1]} class=${c} />`; };
+    const mo = nhan(w.no, o.vao ? 1 : -1);
+    const canhQuay = (banLe: Diem, dauKia: Diem) => {
+      const r = Math.hypot(dauKia[0] - banLe[0], dauKia[1] - banLe[1]);
+      const mut = cong(banLe, nhan(mo, r));
+      const [B, D, M] = [S(banLe), S(dauKia), S(mut)];
+      const cw = ((M[0] - B[0]) * (D[1] - B[1]) - (M[1] - B[1]) * (D[0] - B[0])) > 0 ? 1 : 0;
+      phan.push(line(banLe, mut, 'canh-cua'));
+      phan.push(html`<path d=${`M ${M[0]} ${M[1]} A ${r * s} ${r * s} 0 0 ${cw} ${D[0]} ${D[1]}`} class="cung-cua" />`);
+    };
+    const kieu = kieuMoO(o), n = soCanhO(o);
+    if ((o.loai === 'cuaDi' || o.loai === 'cuaSo') && kieu === 'quay') {
+      if (o.loai === 'cuaSo') phan.push(line(ra(a, p.day / 2), ra(b, p.day / 2), 'kinh'));
+      if (n === 1) { if (o.lat) canhQuay(b, a); else canhQuay(a, b); }
+      else {
+        const ds = rongCanhO(o), ws = o.lat ? [...ds].reverse() : ds;
+        const nTrai = o.lat ? Math.floor(n / 2) : Math.ceil(n / 2);
+        let x = 0;
+        ws.forEach((wk, k) => { const [u0, u1] = [tai(x / rong), tai((x + wk) / rong)]; x += wk; if (k < nTrai) canhQuay(u0, u1); else canhQuay(u1, u0); });
+      }
+    } else if ((o.loai === 'cuaDi' || o.loai === 'cuaSo') && kieu === 'truot') {
+      const chong = Math.min(60, rong / n / 4) / rong, dk = p.day * 0.16;
+      for (let k = 0; k < n; k++) {
+        const ray = k % 2 === 0 ? 0.33 : 0.67;
+        const [u0, u1] = [tai(Math.max(0, k / n - chong)), tai(Math.min(1, (k + 1) / n + chong))];
+        phan.push(html`<polygon points=${pts([ra(u0, p.day * ray - dk / 2), ra(u1, p.day * ray - dk / 2), ra(u1, p.day * ray + dk / 2), ra(u0, p.day * ray + dk / 2)])} class="canh-truot" />`);
+      }
+    } else if (o.loai === 'cuaSo') {
+      for (const k of [0.35, 0.65]) phan.push(line(ra(a, p.day * k), ra(b, p.day * k), 'kinh'));
+    } else if (o.loai === 'oThoang') phan.push(line(ra(a, p.day / 2), ra(b, p.day / 2), 'thoang'));
+    phan.push(html`<polygon points=${pts([a, b, ra(b, p.day), ra(a, p.day)])} class="o-vien tinh" />`);
+    const [mx, my] = S(ra(tai(0.5), p.day)), ma = maO(p, o);
+    phan.push(html`<g class="ma-o" transform=${`translate(${mx + w.no[0] * 12} ${my + w.no[1] * 12})`}><rect x=${-ma.length * 3.6 - 4} y="-7" width=${ma.length * 7.2 + 8} height="14" rx="2" /><text text-anchor="middle" y="3.5">${ma}</text></g>`);
+    el.push(html`<g class=${'o ' + o.loai}>${phan}</g>`);
+  }
+  return el;
+}
