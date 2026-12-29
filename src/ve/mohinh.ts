@@ -576,7 +576,10 @@ export function tongKet(p: Phong) {
     phanTram: p.tuong.length ? Math.round(daDo / p.tuong.length * 100) : 0,
     dienTich: p.khep ? Math.abs(dienTich(d)) / 1e6 : 0,
     chuVi: chuVi(p) / 1000,
-    tuongM2: chuVi(p) * p.caoTran / 1e6,
+    // Diện tích tường đã trừ mọi ô cửa (phần ô nằm dưới trần)
+    tuongM2: Math.max(0, chuVi(p) * p.caoTran - p.o.reduce((s, o) => s + o.rong * Math.max(0, Math.min(p.caoTran, o.cachSan + o.cao) - Math.max(0, o.cachSan)), 0)) / 1e6,
+    // Chân tường: chu vi trừ bề rộng cửa đi / ô trống sát sàn
+    chanTuong: Math.max(0, chuVi(p) - p.o.filter(o => (o.loai === 'cuaDi' || o.loai === 'oTrong') && o.cachSan < 10).reduce((s, o) => s + o.rong, 0)) / 1000,
     lech: p.khep ? Math.hypot(ex, ey) : 0,
     loi: p.o.map(o => loiO(p, o)).filter(Boolean) as string[],
   };

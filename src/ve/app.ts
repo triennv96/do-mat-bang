@@ -997,7 +997,8 @@ export function App() {
     ${ct.phong.map(ph => { const t = tongKet(ph); return html`<button class=${'the-tk' + (ph.id === p.id ? ' chon' : '')} onClick=${() => { setIdP(ph.id); setVua(v => v + 1); }}>
       <div class="tk-dau"><b>${ph.ten}</b><span class="so-lon">${m2(t.dienTich)} m²</span></div>
       <div class="tk-dong"><span>Chu vi</span><b>${m2(t.chuVi)} m</b></div>
-      <div class="tk-dong"><span>Tường (trừ cửa chưa tính)</span><b>${m2(t.tuongM2)} m²</b></div>
+      <div class="tk-dong"><span>Chân tường (trừ cửa đi)</span><b>${m2(t.chanTuong)} m</b></div>
+      <div class="tk-dong"><span>Tường (đã trừ cửa)</span><b>${m2(t.tuongM2)} m²</b></div>
       <div class="tk-dong"><span>Đã đo</span><b>${t.daDo}/${t.soTuong} tường</b></div>
       ${(() => { const h = tinhHoanThien(ph); return html`
         ${h.san > 0 && html`<div class="tk-dong"><span>Sàn ${MAU_SAN.find(x => x[0] === ph.san)?.[1] || ''}</span><b>${m2(h.san)} m²</b></div>`}
