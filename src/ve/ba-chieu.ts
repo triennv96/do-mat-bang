@@ -135,20 +135,63 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
       me.rotation.x = -Math.PI / 2; me.position.y = y0; scene.add(me);
     };
     if (m.hinh === 'cauThang') {
-      // Bậc thang theo từng vế; chiếu nghỉ ở cao độ cuối vế trước
-      const h = hinhThang(layThang(vt), k.hr, k.hs, p.caoTran);
-      const q = ([a, b]: [number, number]) => new THREE.Vector2(M(k.tam[0] + k.u[0] * a + k.v[0] * b), -M(k.tam[1] + k.u[1] * a + k.v[1] * b));
-      const mieng = (d: [number, number][], cao: number) => { const ps = d.map(q); if (THREE.ShapeUtils.isClockWise(ps)) ps.reverse(); add(0, cao, new THREE.Shape(ps)); };
+      // Kiểu thang bậc gỗ treo trên cốn răng cưa, lan can kính tay vịn gỗ (hoặc song đứng), chiếu nghỉ gỗ
+      const th = layThang(vt);
+      const h = hinhThang(th, k.hr, k.hs, p.caoTran);
+      const vlBac = new THREE.MeshStandardMaterial({ color: '#b9b6ab', roughness: 0.8 });
+      const vlGo = new THREE.MeshStandardMaterial({ color: '#c99d6e', roughness: 0.7, side: THREE.DoubleSide });
+      const vlVin = new THREE.MeshStandardMaterial({ color: '#8b5a33', roughness: 0.55, side: THREE.DoubleSide });
+      const vlKinh = new THREE.MeshStandardMaterial({ color: '#9ec9e6', roughness: 0.1, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+      const the = ([a, b]: [number, number]): [number, number] => [k.tam[0] + k.u[0] * a + k.v[0] * b, k.tam[1] + k.u[1] * a + k.v[1] * b];
+      const q = (d: [number, number]) => { const [x, y] = the(d); return new THREE.Vector2(M(x), -M(y)); };
+      const phien = (d: [number, number][], y0: number, cao: number, vl: THREE.Material) => {
+        const ps = d.map(q); if (THREE.ShapeUtils.isClockWise(ps)) ps.reverse();
+        const me = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(ps), { depth: cao, bevelEnabled: false }), vl);
+        me.rotation.x = -Math.PI / 2; me.position.y = y0; scene.add(me);
+      };
+      const huong3 = (v: [number, number]) => { const x = k.u[0] * v[0] + k.v[0] * v[1], y = k.u[1] * v[0] + k.v[1] * v[1]; return new THREE.Vector3(x, 0, y).normalize(); };
+      // Tấm đứng theo vế: hình 2D (dọc vế d mét, cao y mét), dày theo phương ngang vế
+      const tamDung = (ve: typeof h.ve[0], w: number, hinh: [number, number][], day: number, vl: THREE.Material) => {
+        const sh = new THREE.Shape(hinh.map(([d, y]) => new THREE.Vector2(d, y)));
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: day, bevelEnabled: false });
+        const me = new THREE.Mesh(geo, vl);
+        const [ox, oy] = the([ve.goc[0] + ve.ngang[0] * w, ve.goc[1] + ve.ngang[1] * w]);
+        const mt = new THREE.Matrix4().makeBasis(huong3(ve.huong as [number, number]), new THREE.Vector3(0, 1, 0), huong3(ve.ngang as [number, number]));
+        mt.setPosition(M(ox), 0, M(oy));
+        me.applyMatrix4(mt); scene.add(me);
+      };
+      const TB = 0.04, CAO_LC = 0.9;
       let truoc = 0;
       h.ve.forEach((ve, iv) => {
+        const L = M(ve.dai), sb = L / ve.bac, cb = M(h.caoBac), y0 = truoc * cb, rong = M(ve.rong);
+        const P = (d: number, w: number): [number, number] => [ve.goc[0] + ve.huong[0] * d + ve.ngang[0] * w, ve.goc[1] + ve.huong[1] * d + ve.ngang[1] * w];
+        // Bậc: tấm dày 40 mm, mũi bậc nhô 20 mm
         for (let b = 0; b < ve.bac; b++) {
-          const d0 = ve.dai * b / ve.bac, d1 = ve.dai * (b + 1) / ve.bac;
-          const P = (d: number, w: number): [number, number] => [ve.goc[0] + ve.huong[0] * d + ve.ngang[0] * w, ve.goc[1] + ve.huong[1] * d + ve.ngang[1] * w];
-          mieng([P(d0, 0), P(d1, 0), P(d1, ve.rong), P(d0, ve.rong)], M((truoc + b + 1) * h.caoBac));
+          const d0 = Math.max(0, ve.dai * b / ve.bac - 20), d1 = ve.dai * (b + 1) / ve.bac;
+          phien([P(d0, 0), P(d1, 0), P(d1, ve.rong), P(d0, ve.rong)], y0 + (b + 1) * cb - TB, TB, vlBac);
         }
+        // Cốn răng cưa hai bên, ngay dưới mặt bậc
+        const rang: [number, number][] = [[0, y0]];
+        for (let b = 0; b < ve.bac; b++) rang.push([b * sb, y0 + (b + 1) * cb - TB], [(b + 1) * sb, y0 + (b + 1) * cb - TB]);
+        const dayCon = 0.28 / Math.cos(Math.atan2(cb, sb));
+        rang.push([L, y0 + ve.bac * cb - TB - dayCon], [Math.min(sb, L), y0]);
+        const coKinh = th.lanCan !== 'khong';
+        tamDung(ve, 0, rang, 0.05, vlGo);
+        tamDung(ve, ve.rong - 50, rang, 0.05, vlGo);
+        // Lan can phía ngoài (mép ngang = rộng vế)
+        if (coKinh) {
+          const ya = y0 + cb, yb = y0 + ve.bac * cb;
+          if (th.lanCan === 'kinh') tamDung(ve, ve.rong - 30, [[0, ya], [L, yb], [L, yb + CAO_LC - 0.05], [0, ya + CAO_LC - 0.05]], 0.012, vlKinh);
+          else for (let b = 0; b < ve.bac; b++) { const d = (b + 0.5) * sb, y = y0 + (b + 1) * cb; tamDung(ve, ve.rong - 40, [[d - 0.015, y], [d + 0.015, y], [d + 0.015, y + CAO_LC], [d - 0.015, y + CAO_LC]], 0.03, vlVin); }
+          tamDung(ve, ve.rong - 45, [[0, ya + CAO_LC - 0.05], [L, yb + CAO_LC - 0.05], [L, yb + CAO_LC + 0.01], [0, ya + CAO_LC + 0.01]], 0.06, vlVin);
+        }
+        void rong;
         truoc += ve.bac;
-        if (h.nghi[iv]) mieng(h.nghi[iv], M(truoc * h.caoBac));
+        if (h.nghi[iv]) phien(h.nghi[iv], truoc * cb - 0.06, 0.06, vlGo);
       });
+      // Bậc đầu dưới sàn: khối gỗ đế
+      const v0 = h.ve[0];
+      if (v0) { const P = (d: number, w: number): [number, number] => [v0.goc[0] + v0.huong[0] * d + v0.ngang[0] * w, v0.goc[1] + v0.huong[1] * d + v0.ngang[1] * w]; phien([P(0, 0), P(v0.dai / v0.bac, 0), P(v0.dai / v0.bac, v0.rong), P(0, v0.rong)], 0, 0.06, vlGo); }
       return;
     }
     if (m.hinh === 'sen' || m.hinh === 'thoat') { add(0.002, 0.004); return; }
