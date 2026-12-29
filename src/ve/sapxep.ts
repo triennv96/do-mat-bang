@@ -2,7 +2,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hinhPhong, vePhongTinh } from './banve.ts';
-import { dinh, tenGoc, type Diem, type Phong } from './mohinh.ts';
+import { dienTich, dinh, tenGoc, type Diem, type Phong } from './mohinh.ts';
 
 interface Props {
   ds: Phong[];                 // phòng của tầng đang xem
@@ -156,7 +156,7 @@ export function SapXep(pr: Props) {
     for (const w of H.tuong) g.push(html`<polygon points=${P(([w.a, w.b, [w.b[0] + w.no[0] * p.day, w.b[1] + w.no[1] * p.day], [w.a[0] + w.no[0] * p.day, w.a[1] + w.no[1] * p.day]] as Diem[]).map(dd))} class="sx-bat" onPointerDown=${bam} onDblClick=${() => pr.onMo(p.id)} />`);
     const xs = H.d.map(q => q[0] + d[0]), ys = H.d.map(q => q[1] + d[1]);
     const c = S([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]);
-    if (!chon && p.khep) g.push(html`<text x=${c[0]} y=${c[1] + 4} text-anchor="middle" class="sx-ten mo">${p.ten}</text>`);
+    if (p.khep) g.push(html`<text x=${c[0]} y=${c[1] - 2} text-anchor="middle" class=${'sx-ten' + (chon ? '' : ' mo')}>${p.ten}</text><text x=${c[0]} y=${c[1] + 13} text-anchor="middle" class="sx-dt">${(Math.abs(dienTich(H.d)) / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m²</text>`);
     if (chon) {
       const so: any[] = [];
       H.tuong.forEach((w, j) => {
