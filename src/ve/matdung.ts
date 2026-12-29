@@ -1,6 +1,6 @@
 // Mặt đứng một bức tường nhìn từ trong phòng: cửa, đồ gắn tường, ốp, cột góc, số đo chạm để sửa; đặt đồ trực tiếp lên tường.
 import { html } from 'htm/preact';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { BIEU_NHOM, DS_MON, MON, NHOM, TEN_NHOM, mauOp, type NhomMon } from './danhmuc.ts';
 import { MAC_DINH_O, datDai, datSoO, datSoVat, giaTriO, giaTriVat, maMoi, maO, tenGoc, tenTuong, trangThaiO, trangThaiVat, type O, type Phong, type Vat } from './mohinh.ts';
 import { taoVat } from './vat.ts';
@@ -28,6 +28,7 @@ export function MatDung(pr: Props) {
   const [mon, setMon] = useState<string | null>(null);
   const [tuDau, setTuDau] = useState(true);   // đo vị trí vật từ góc đầu
   const [anDim, setAnDim] = useState(false);
+  const cuonR = useRef<HTMLDivElement>(null);
   if (!t) return null;
   const n = p.tuong.length;
   const gA = tenGoc(iT, p), gB = tenGoc(p.khep ? (iT + 1) % n : iT + 1, p);
@@ -37,9 +38,9 @@ export function MatDung(pr: Props) {
   const cg = cotGocCua(p, iT);   // bề ngang cột góc nhô vào ở hai đầu tường
 
   // Khung vẽ (px)
-  const Wv = 440, pad = 34;
+  const Wv = 440, pad = 40;
   const k = (Wv - pad * 2) / L;
-  const Hv = C * k + pad * 2 + 26;
+  const Hv = pad + C * k + 98;
   const X = (x: number) => pad + (tuDau ? x : L - x) * k;
   const Y = (y: number) => pad + (C - y) * k;
   const st = (s: string) => 'st-' + s;
@@ -98,8 +99,16 @@ export function MatDung(pr: Props) {
 
   const ds = datDuoc.filter(m => m.nhom === nhom);
   const so = (x: number, y: number, chu: string, cls: string, lam: () => void, doc = false) => html`<g class=${'md-so ' + cls} onClick=${(e: Event) => { e.stopPropagation(); lam(); }} transform=${`translate(${x} ${y})${doc ? ' rotate(-90)' : ''}`}><rect x=${-chu.length * 3.1 - 4} y="-7.5" width=${chu.length * 6.2 + 8} height="15" rx="3" /><text text-anchor="middle" y="3.6">${chu}</text></g>`;
+  const nuaDai = (chu: string) => chu.length * 3.1 + 4;
   const dims: any[] = [];
   const hinh: any[] = [];
+  const muiTen: any[] = [];   // mũi tên đo cao từ sàn lên đáy vật
+  // Mũi tên từ sàn lên đáy vật, số xoay dọc đặt bên cạnh
+  const doCao = (x: number, cao: number, chu: string, cls: string, lam: () => void) => {
+    if (cao <= 0) return;
+    muiTen.push(html`<line x1=${x} y1=${Y(0)} x2=${x} y2=${Y(cao) + 1.5} class="md-mui" marker-end="url(#md-mt)" />`);
+    if (!anDim) dims.push(so(x + 8, Math.min(Y(cao / 2), Y(0) - nuaDai(chu) - 2), chu, cls, lam, true));
+  };
   // Ốp mặt trong
   if (t.opTrong) hinh.push(html`<rect x=${Math.min(X(0), X(L))} y=${Y(Math.min(t.opTrong.cao, C))} width=${L * k} height=${Math.min(t.opTrong.cao, C) * k} fill=${mauOp(t.opTrong.vl)} opacity="0.55" />`);
   // Cột góc hai đầu
@@ -111,12 +120,15 @@ export function MatDung(pr: Props) {
     const x0 = Math.min(X(o.cach), X(o.cach + o.rong));
     hinh.push(html`<g class=${'md-o' + (chonO ? ' chon' : '')} onClick=${(e: Event) => { e.stopPropagation(); pr.onChon({ kieu: 'o', id: o.id }); }}>
       <rect x=${x0} y=${Y(o.cachSan + o.cao)} width=${o.rong * k} height=${o.cao * k} />
-      <text x=${x0 + o.rong * k / 2} y=${Y(o.cachSan + o.cao) + 12} text-anchor="middle">${MAC_DINH_O[o.loai].ten}</text></g>`);
+      <text x=${x0 + o.rong * k / 2} y=${Y(o.cachSan + o.cao) + 12} text-anchor="middle">${maO(p, o)} · ${MAC_DINH_O[o.loai].ten}</text></g>`);
+    const sR = trangThaiO(o, 'rong'), sC = trangThaiO(o, 'cao');
     if (!anDim) {
-      const sR = trangThaiO(o, 'rong'), sC = trangThaiO(o, 'cao');
+      dims.push(html`<line x1=${x0} y1=${Y(o.cachSan + o.cao) - 9} x2=${x0 + o.rong * k} y2=${Y(o.cachSan + o.cao) - 9} class="md-dim" marker-start="url(#md-mt)" marker-end="url(#md-mt)" />`);
       dims.push(so(x0 + o.rong * k / 2, Y(o.cachSan + o.cao) - 9, (sR === 'uoc' ? '≈' : '') + Math.round(o.rong), st(sR), () => pr.soO(o.id, 'rong')));
-      dims.push(so(x0 + o.rong * k + 10, Y(o.cachSan + o.cao / 2), (sC === 'uoc' ? '≈' : '') + Math.round(o.cao), st(sC), () => pr.soO(o.id, 'cao'), true));
-      if (o.cachSan > 0) { const s2 = trangThaiO(o, 'cachSan'); dims.push(so(x0 - 10, Y(o.cachSan / 2), (s2 === 'uoc' ? '≈' : '') + Math.round(o.cachSan), st(s2), () => pr.soO(o.id, 'cachSan'), true)); }
+      dims.push(so(x0 + o.rong * k - 10, Y(o.cachSan + o.cao / 2), (sC === 'uoc' ? '≈' : '') + Math.round(o.cao), st(sC), () => pr.soO(o.id, 'cao'), true));
+    }
+    if (o.cachSan > 0) { const s2 = trangThaiO(o, 'cachSan'); doCao(x0 + o.rong * k / 2, o.cachSan, (s2 === 'uoc' ? '≈' : '') + Math.round(o.cachSan), st(s2), () => pr.soO(o.id, 'cachSan')); }
+    if (!anDim) {
       const kk = tuDau ? 'cachDau' : 'cachCuoi', s3 = trangThaiO(o, kk);
       moc.push({ x: tuDau ? o.cach : o.cach + o.rong, chu: (s3 === 'uoc' ? '≈' : '') + Math.round(giaTriO(p, o, kk)), cls: st(s3), lam: () => pr.soO(o.id, kk) });
     }
@@ -126,39 +138,66 @@ export function MatDung(pr: Props) {
     const chonV = pr.chon?.kieu === 'vat' && pr.chon.id === v.id;
     const c0 = diem ? (v.cach ?? 0) - v.rong / 2 : (v.cach ?? 0);
     const x0 = Math.min(X(c0), X(c0 + v.rong));
-    hinh.push(html`<g class=${'md-vat n-' + m.nhom + (chonV ? ' chon' : '')} onClick=${(e: Event) => { e.stopPropagation(); pr.onChon({ kieu: 'vat', id: v.id }); }}>
-      <rect x=${x0} y=${Y(v.cachSan + v.cao)} width=${Math.max(v.rong * k, 6)} height=${Math.max(v.cao * k, 6)} rx=${diem ? 2 : 0} />
-      ${v.rong * k > 40 ? html`<text x=${x0 + v.rong * k / 2} y=${Y(v.cachSan + v.cao / 2) + 3.5} text-anchor="middle">${m.ten.split(' (')[0]}</text>` : html`<text x=${x0 + Math.max(v.rong * k, 6) / 2} y=${Y(v.cachSan + v.cao) - 3} text-anchor="middle">${m.ky || ''}</text>`}</g>`);
+    const w = Math.max(v.rong * k, diem ? 8 : 6), h = Math.max(v.cao * k, diem ? 8 : 6);
+    const yT = Y(v.cachSan + v.cao), xT = x0 + v.rong * k / 2;
+    const ten = m.ten.split(' (')[0];
+    const tron = v.mon === 'huMui';
+    hinh.push(html`<g class=${'md-vat n-' + m.nhom + (diem ? ' diem' : ' rong') + (chonV ? ' chon' : '')} onClick=${(e: Event) => { e.stopPropagation(); pr.onChon({ kieu: 'vat', id: v.id }); }}>
+      <title>${m.ten}</title>
+      ${tron ? html`<circle cx=${xT} cy=${yT + h / 2} r=${Math.max(w, h) / 2} class="tron" />` : html`<rect x=${xT - w / 2} y=${yT} width=${w} height=${h} rx=${diem ? 1 : 0} />`}
+      ${tron ? html`<text x=${xT} y=${yT - 5} text-anchor="middle" class="ten-ngoai">${ten} Ø${Math.round(v.rong)}</text>`
+        : !diem && v.rong * k > 34 && v.cao * k > 12 ? html`<text x=${xT} y=${Math.min(yT + 11, yT + h / 2 + 3.5)} text-anchor="middle">${ten}</text>`
+        : html`<text x=${xT} y=${yT - 3} text-anchor="middle" class="ky">${m.ky || ten.slice(0, 2)}</text>`}</g>`);
+    if (!anDim && !diem && !m.hetTuong && v.rong * k > 26) {
+      const sR = trangThaiVat(v, 'rong' as any);
+      dims.push(html`<line x1=${x0} y1=${yT - 7} x2=${x0 + v.rong * k} y2=${yT - 7} class="md-dim" marker-start="url(#md-mt)" marker-end="url(#md-mt)" />`);
+      dims.push(so(xT, yT - 7, (sR === 'do' ? '' : '≈') + Math.round(v.rong), 'st-thuong', () => pr.soVat(v.id, 'rong')));
+    }
+    if (!m.hetTran) doCao(diem ? xT + w / 2 + 3 : x0 + v.rong * k - 4, v.cachSan, (v.cachSan ? '' : '') + Math.round(v.cachSan), 'st-thuong', () => pr.soVat(v.id, 'cachSan'));
     if (!anDim) {
       const kk = tuDau ? 'cachDau' : 'cachCuoi', s3 = trangThaiVat(v, kk as any);
       moc.push({ x: diem ? (v.cach ?? 0) : (tuDau ? (v.cach ?? 0) : (v.cach ?? 0) + v.rong), chu: (s3 === 'uoc' ? '≈' : '') + Math.round(giaTriVat(p, v, kk as any, !diem)), cls: st(s3), lam: () => pr.soVat(v.id, kk) });
-      if (!m.hetTran && v.cachSan > 0) dims.push(so(x0 + Math.max(v.rong * k, 6) + 10, Y(v.cachSan / 2), String(Math.round(v.cachSan)), 'st-thuong', () => pr.soVat(v.id, 'cachSan'), true));
     }
   }
-  // Chuỗi khoảng cách từ góc chọn (mỗi vật một dòng để không chồng)
-  moc.sort((a, b) => a.x - b.x).forEach((m, j) => {
-    const y = Y(0) + 14 + (j % 2) * 15;
-    dims.push(html`<line x1=${X(0)} y1=${y} x2=${X(m.x)} y2=${y} class="md-dim" />`);
-    dims.push(so((X(0) + X(m.x)) / 2, y, m.chu, m.cls, m.lam));
+  // Dãy khoảng cách từ góc gốc: vạch trên đường chân tường, số xoay dọc bên dưới, dồn ra khi sát nhau
+  const yb = Y(0) + 13;
+  let xTruoc = -1e9;
+  moc.sort((a, b) => a.x - b.x).forEach(m => {
+    const xv = X(m.x);
+    const xs = Math.max(xv, xTruoc + 15); xTruoc = xs;
+    dims.push(html`<line x1=${xv} y1=${yb - 4} x2=${xv} y2=${yb + 4} class="md-vach" />`);
+    if (Math.abs(xs - xv) > 0.5) dims.push(html`<line x1=${xv} y1=${yb + 4} x2=${xs} y2=${yb + 9} class="md-dim" />`);
+    dims.push(so(xs, yb + 9 + nuaDai(m.chu), m.chu, m.cls, m.lam, true));
   });
+  const ds2 = ds;
+  const day = (huong: number) => cuonR.current?.scrollBy({ left: huong * 200, behavior: 'smooth' });
+  const Hk = Hv;
   return html`<div class="bang-trong bang-cua bang-rong">
     <div class="bp-dau"><b>Mặt đứng tường ${tenTuong(p, iT)} · ${p.ten}</b><button class="nut-x" onClick=${pr.onDong}>✕</button></div>
     <div class="dieu-huong"><button onClick=${() => pr.setI((iT - 1 + n) % n)}>‹</button><button class="hang-chinh rong" onClick=${lanLuot}>📏 Đo lần lượt tường này</button><button onClick=${() => pr.setI((iT + 1) % n)}>›</button></div>
     <div class="hang-chip boc">${NHOM.map(g => html`<button class=${'chip-nut' + (nhom === g ? ' chon-dac' : '')} onClick=${() => { setNhom(g); setMon(null); }}>${BIEU_NHOM[g]} ${TEN_NHOM[g]}</button>`)}</div>
-    <div class="hang-chip boc">${ds.length ? ds.map(m => html`<button class=${'chip-nut' + (mon === m.k ? ' chon' : '')} onClick=${() => setMon(mon === m.k ? null : m.k)}>${m.ten}</button>`) : html`<span class="mo nho">Nhóm này không có món gắn tường.</span>`}</div>
+    <div class="hang-cuon">
+      <div class="hang-chip" ref=${cuonR}>${ds2.length ? ds2.map(m => html`<button class=${'chip-nut' + (mon === m.k ? ' chon' : '')} onClick=${() => setMon(mon === m.k ? null : m.k)}><i class=${'cham-mau n-' + m.nhom}></i>${m.ten}</button>`) : html`<span class="mo nho">Nhóm này không có món gắn tường.</span>`}</div>
+      ${ds2.length > 3 && html`<button class="cuon-nut" onClick=${() => day(1)}>›</button>`}
+    </div>
     <div class="hang-op"><span class="nho">Đo vị trí vật từ <button class=${'chip-nho1' + (tuDau ? ' chon' : '')} onClick=${() => setTuDau(true)}>góc ${gA}</button><button class=${'chip-nho1' + (!tuDau ? ' chon' : '')} onClick=${() => setTuDau(false)}>góc ${gB}</button></span>
       <button class=${'chip-nho1' + (anDim ? '' : ' chon')} onClick=${() => setAnDim(!anDim)}>${anDim ? 'Hiện DIM' : 'Ẩn DIM'}</button></div>
     <p class="mo nho">${mon ? `Chạm lên tường để đặt ${MON[mon].ten.toLowerCase()}` : 'Chọn món ở trên rồi chạm lên tường để đặt'} · chạm SỐ để sửa · chạm vật để xem đủ số</p>
-    <svg viewBox=${`0 0 ${Wv} ${Hv}`} class="hinh-md">
-      <text x=${X(0)} y=${pad - 8} text-anchor="middle" class="md-goc">${gA}</text>
-      <text x=${X(L)} y=${pad - 8} text-anchor="middle" class="md-goc">${gB}</text>
+    <svg viewBox=${`0 0 ${Wv} ${Hk}`} class="hinh-md">
+      <defs><marker id="md-mt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" class="md-dau-mui" /></marker></defs>
+      <text x=${X(0)} y=${pad - 10} text-anchor="middle" class="md-goc">${gA}</text>
+      <text x=${X(L)} y=${pad - 10} text-anchor="middle" class="md-goc">${gB}</text>
       <rect x=${pad} y=${Y(C)} width=${L * k} height=${C * k} class=${'md-tuong' + (mon ? ' dat' : '')} style=${t.mau ? { fill: t.mau } : undefined} onClick=${chamTuong} />
+      <rect x=${X(0) - (tuDau ? 0 : 5)} y=${Y(C)} width="5" height=${C * k} class="md-cat" />
       ${hinh}
-      <line x1=${pad - 14} y1=${Y(0)} x2=${pad - 14} y2=${Y(C)} class="md-dim" />
-      <text transform=${`translate(${pad - 18} ${(Y(0) + Y(C)) / 2}) rotate(-90)`} text-anchor="middle" class="md-chu">trần ${C}</text>
+      ${!anDim && muiTen}
+      <line x1=${pad - 16} y1=${Y(0)} x2=${pad - 16} y2=${Y(C)} class="md-dim dam" marker-start="url(#md-mt)" marker-end="url(#md-mt)" />
+      <text transform=${`translate(${pad - 21} ${(Y(0) + Y(C)) / 2}) rotate(-90)`} text-anchor="middle" class="md-chu dam">trần ${C}</text>
+      <line x1=${pad} y1=${yb} x2=${pad + L * k} y2=${yb} class="md-dim" />
+      <circle cx=${X(0)} cy=${yb} r="3.5" class="md-goc-cham" />
       ${dims}
-      <line x1=${pad} y1=${Hv - 12} x2=${pad + L * k} y2=${Hv - 12} class="md-dim" />
-      <text x=${pad + L * k / 2} y=${Hv - 15} text-anchor="middle" class="md-chu dam">${t.daDo ? '' : '≈'}${Math.round(L)}</text>
+      <line x1=${pad} y1=${Hk - 12} x2=${pad + L * k} y2=${Hk - 12} class="md-dim dam" marker-start="url(#md-mt)" marker-end="url(#md-mt)" />
+      <text x=${pad + L * k / 2} y=${Hk - 16} text-anchor="middle" class="md-chu dam">${t.daDo ? '' : '≈'}${Math.round(L)}</text>
     </svg>
     <div class="dong-mau"><span>Màu tường này</span><input type="color" value=${t.mau || '#efe9df'} onChange=${(e: any) => pr.sua((_, ph) => { ph.tuong[iT].mau = e.target.value; })} />
       <input type="text" placeholder="Ghi chú màu (VD: Sơn Dulux 30YY 72/038)" value=${t.ghiMau || ''} onChange=${(e: any) => pr.sua((_, ph) => { ph.tuong[iT].ghiMau = e.target.value.trim() || undefined; })} />

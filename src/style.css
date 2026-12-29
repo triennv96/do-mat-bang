@@ -380,9 +380,32 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .md-o rect { fill: #fff; stroke: #8a5a2b; stroke-width: 1.2; cursor: pointer; }
 .md-o text, .md-vat text { font: 600 9px sans-serif; fill: #555; pointer-events: none; }
 .md-o.chon rect, .md-vat.chon rect { stroke: var(--cam); stroke-width: 2.2; }
-.md-vat rect { fill: #fff; stroke: #5d636a; stroke-width: 1; cursor: pointer; }
-.md-vat.n-dien rect { fill: #fff6d0; }
-.md-vat.n-nuoc rect { fill: #dceefa; }
+.md-vat rect, .md-vat circle { fill: #fff; stroke: #5d636a; stroke-width: 1; cursor: pointer; }
+.md-vat.diem rect { stroke: none; }
+.md-vat.n-dien rect { fill: #6a4bd6; }
+.md-vat.n-nuoc rect { fill: #2f80c9; }
+.md-vat.n-ketCau rect { fill: #8b9096; }
+.md-vat.n-noiThat rect { fill: #b8916a; }
+.md-vat.n-thietBi rect { fill: #cfe6f7; stroke: #8fb8d6; }
+.md-vat.n-trangTri rect { fill: #ead3b4; }
+.md-vat.rong.n-dien rect { fill: #e4dcfb; stroke: #6a4bd6; }
+.md-vat.rong.n-nuoc rect { fill: #d6e8f7; stroke: #2f80c9; }
+.md-vat circle.tron { fill: #fff; stroke: #2f3337; stroke-width: 1.3; }
+.md-vat .ky { font: 700 7.5px sans-serif; fill: #6b7178; }
+.md-vat .ten-ngoai { font: 700 8.5px sans-serif; fill: #1f2328; }
+.md-vat.chon rect, .md-vat.chon circle { stroke: var(--cam); stroke-width: 2.2; }
+.md-cat { fill: #2f3337; pointer-events: none; }
+.md-mui { stroke: #8a9099; stroke-width: 0.9; pointer-events: none; }
+.md-dau-mui { fill: #6b7178; }
+.md-vach { stroke: #4a5058; stroke-width: 1; }
+.md-goc-cham { fill: var(--cam); }
+.md-dim.dam { stroke: #4a5058; }
+.hang-cuon { display: flex; align-items: center; gap: 4px; }
+.hang-cuon .hang-chip { flex: 1; min-width: 0; }
+.cuon-nut { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--vien, #ddd); background: #fff; font-size: 16px; cursor: pointer; }
+.cham-mau { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; background: #999; }
+.cham-mau.n-dien { background: #6a4bd6; } .cham-mau.n-nuoc { background: #2f80c9; } .cham-mau.n-ketCau { background: #8b9096; }
+.cham-mau.n-noiThat { background: #b8916a; } .cham-mau.n-thietBi { background: #8fb8d6; } .cham-mau.n-trangTri { background: #d9b88a; }
 .md-dim { stroke: #9aa0a7; stroke-width: 0.8; }
 .md-chu { font: 500 10px sans-serif; fill: #6b7178; }
 .md-chu.dam { font-weight: 700; fill: #1f2328; }
