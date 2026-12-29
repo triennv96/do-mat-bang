@@ -244,3 +244,22 @@ test('xoá một tường của phòng khép: mở ra đúng chỗ đó, vẽ ti
   assert.ok(xoaTuong(p, p.tuong[2].id));
   assert.equal(p.tuong.length, 2);
 });
+
+test('hai phòng sát vách: cửa phòng này đục lỗ sang tường phòng kia, chân tường + tường trừ cả hai bên', async () => {
+  const { oChung, tongKet, phongChuNhat: pcn } = await import('../src/ve/mohinh.ts');
+  const A = pcn([0, 0], 4000, 3000, 'A');
+  // B nằm bên phải A, mặt trong B cách mặt trong A đúng 1 bề dày tường (vách chung thuộc A)
+  const B = pcn([4000 + A.day, 0], 3000, 3000, 'B');
+  const iPhai = A.tuong.findIndex((t: any) => Math.abs(Math.cos(t.huong)) < 0.1 && Math.sin(t.huong) > 0);   // tường dọc bên phải của A (đi xuống)
+  A.o.push({ id: 'd', tuong: A.tuong[iPhai].id, loai: 'cuaDi', rong: 900, cao: 2100, cach: 1000, cachSan: 0 } as any);
+  const ao = oChung(B, [A, B]);
+  assert.equal(ao.length, 1);
+  assert.equal(ao[0].rong, 900);
+  assert.equal(ao[0].chung, 'A');
+  const tB = tongKet(B, [A, B]);
+  gan(tB.chanTuong, (2 * 3000 + 2 * 3000 - 900) / 1000, 0.001);
+  // Dời B ra xa thì không còn chung
+  B.goc = [4000 + A.day + 500, 0];
+  assert.equal(oChung(B, [A, B]).length, 0);
+  assert.equal(oChung(A, [A, B]).length, 0);   // cửa của chính A không nhân đôi
+});

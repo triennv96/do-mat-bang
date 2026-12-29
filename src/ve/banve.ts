@@ -13,6 +13,7 @@ export interface Bong { tuong: string; cach: number; loai: LoaiO; daGo?: boolean
 
 interface Props {
   p: Phong;
+  oChung?: O[];      // lỗ cửa phòng bên cạnh đục qua vách chung
   congCu: CongCu;
   veKieu: 'tuong' | 'daGiac';
   hienGoc: boolean;
@@ -553,6 +554,7 @@ export function BanVe(pr: Props) {
   if (pr.bongVat) el.push(veVat(pr.bongVat, true));
   // Cửa vẽ sau đồ vật để cánh + cung mở không bị che
   for (const o of p.o) el.push(veO(o, 'that'));
+  for (const o of pr.oChung || []) el.push(veLoChung(p, H, o, S));
   if (pr.bong) el.push(veO(pr.bong, 'bong'));
 
   // Số đo
@@ -837,11 +839,23 @@ function hinhVat(h: Hinh, hr: number, hs: number): any {
   }
 }
 
+/** Lỗ cửa phòng bên cạnh đục qua vách chung: khoảng trống trên tường, viền nét đứt, nhãn "↔ D1". */
+function veLoChung(p: Phong, H: ReturnType<typeof hinhPhong>, o: O, S: (q: Diem) => Diem): any {
+  const w = H.tuong.find(w => w.t.id === o.tuong); if (!w) return null;
+  const pts = (a: Diem[]) => a.map(q => S(q).map(n => n.toFixed(1)).join(',')).join(' ');
+  const a = cong(w.a, nhan(w.u, o.cach)), b = cong(w.a, nhan(w.u, o.cach + o.rong));
+  const k = [a, b, cong(b, nhan(w.no, p.day)), cong(a, nhan(w.no, p.day))];
+  const [mx, my] = S(cong(cong(w.a, nhan(w.u, o.cach + o.rong / 2)), nhan(w.no, -1)));
+  const chu = '↔ ' + (o.ma || '');
+  return html`<g class="o lo-chung"><title>Cửa ${o.ma || ''} của ${o.chung} dùng chung vách</title><polygon points=${pts(k)} class="o-nen" /><polygon points=${pts(k)} class="vien-chung" />
+    <g class="ma-o chung" transform=${`translate(${mx - w.no[0] * 12} ${my - w.no[1] * 12})`}><rect x=${-chu.length * 3.4 - 4} y="-7" width=${chu.length * 6.8 + 8} height="14" rx="2" /><text text-anchor="middle" y="3.5">${chu}</text></g></g>`;
+}
+
 /**
  * Vẽ tĩnh một phòng như mặt bằng (tường gạch chéo, cột góc, đồ vật, cửa có cánh + cung mở), không bắt sự kiện.
  * Dùng cho chế độ Sắp xếp. S: thế giới (mm) → màn hình (px), s: px/mm.
  */
-export function vePhongTinh(p: Phong, S: (q: Diem) => Diem, s: number, nenCls = 'nen-phong'): any[] {
+export function vePhongTinh(p: Phong, S: (q: Diem) => Diem, s: number, nenCls = 'nen-phong', oChung: O[] = []): any[] {
   const H = hinhPhong(p);
   const pts = (a: Diem[]) => a.map(q => S(q).map(n => n.toFixed(1)).join(',')).join(' ');
   const el: any[] = [];
@@ -910,5 +924,6 @@ export function vePhongTinh(p: Phong, S: (q: Diem) => Diem, s: number, nenCls = 
     phan.push(html`<g class="ma-o" transform=${`translate(${mx + w.no[0] * 12} ${my + w.no[1] * 12})`}><rect x=${-ma.length * 3.6 - 4} y="-7" width=${ma.length * 7.2 + 8} height="14" rx="2" /><text text-anchor="middle" y="3.5">${ma}</text></g>`);
     el.push(html`<g class=${'o ' + o.loai}>${phan}</g>`);
   }
+  for (const o of oChung) el.push(veLoChung(p, H, o, S));
   return el;
 }

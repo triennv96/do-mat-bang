@@ -3,7 +3,7 @@ import { html } from 'htm/preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DS_MON, MAU_SAN, MON, NHOM, TEN_NHOM, VL_OP } from './danhmuc.ts';
 import { ghiMedia, layMedia, xoaMedia } from './kho-media.ts';
-import { MAC_DINH_O, giaTriO, kieuMoO, maO, rongCanhO, soCanhO, trangThaiO, chuVi, dienTich, dinh, maMoi, tenTuong, tinhHoanThien, type CongTrinh, type DinhKem, type LoaiO, type Phong } from './mohinh.ts';
+import { MAC_DINH_O, giaTriO, kieuMoO, maO, rongCanhO, soCanhO, trangThaiO, chuVi, dienTich, dinh, maMoi, tenTuong, tinhHoanThien, moiO, type CongTrinh, type DinhKem, type LoaiO, type Phong } from './mohinh.ts';
 
 type Sua = (f: (c: CongTrinh) => void) => void;
 const vnd = (v: number) => Math.round(v).toLocaleString('vi-VN');
@@ -52,14 +52,15 @@ export function duToan(ct: CongTrinh): Hang[] {
   };
   for (const ph of ct.phong) {
     for (const o of ph.o) them(ph, 'o:' + o.loai, 'Cửa', MAC_DINH_O[o.loai].ten, o.rong * o.cao / 1e6);
-    const h = tinhHoanThien(ph);
+    const h = tinhHoanThien(ph, ct.phong);
+    const os = moiO(ph, ct.phong);
     if (h.san > 0) them(ph, 'san:' + (ph.san || ''), 'Sàn', 'Sàn ' + (MAU_SAN.find(x => x[0] === ph.san)?.[1] || ''), h.san);
     const opTheoVl: Record<string, number> = {};
     for (const t of ph.tuong) for (const m of [t.opTrong, t.opNgoai]) {
       if (!m) continue;
       const cao = Math.min(m.cao, ph.caoTran);
       let s = t.dai * cao;
-      for (const o of ph.o) if (o.tuong === t.id) s -= o.rong * Math.max(0, Math.min(cao, o.cachSan + o.cao) - Math.max(0, o.cachSan));
+      for (const o of os) if (o.tuong === t.id) s -= o.rong * Math.max(0, Math.min(cao, o.cachSan + o.cao) - Math.max(0, o.cachSan));
       opTheoVl[m.vl] = (opTheoVl[m.vl] || 0) + Math.max(0, s) / 1e6;
     }
     for (const [vl, s] of Object.entries(opTheoVl)) them(ph, 'op:' + vl, 'Ốp tường', 'Ốp ' + vl, s);

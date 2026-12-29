@@ -58,6 +58,7 @@ export interface O {
   ghiChu?: string;
   do?: KhoaO[];      // các số đã đo, theo thứ tự nhập (cũ trước)
   soDo?: Partial<Record<KhoaO, number>>;  // giá trị đã đo
+  chung?: string;    // ô ảo: lỗ cửa của phòng bên cạnh đục qua vách chung (tên phòng đó)
 }
 
 export type KieuMo = 'quay' | 'truot' | 'coDinh';
@@ -567,7 +568,8 @@ export function conThieu(p: Phong): { loai: 'tuong' | 'o' | 'vat'; id: string; t
 }
 export const CHU_THIEU: Record<string, string> = { dai: 'dài', cachDau: 'cách góc đầu', rong: 'rộng', cachCuoi: 'cách góc cuối', cao: 'cao', cachSan: 'cao bậu' };
 
-export function tongKet(p: Phong) {
+export function tongKet(p: Phong, ds?: Phong[]) {
+  const os = moiO(p, ds);
   const d = dinh(p);
   const daDo = p.tuong.filter(t => t.daDo).length;
   const [ex, ey] = saiKhep(p);
@@ -577,9 +579,9 @@ export function tongKet(p: Phong) {
     dienTich: p.khep ? Math.abs(dienTich(d)) / 1e6 : 0,
     chuVi: chuVi(p) / 1000,
     // Diện tích tường đã trừ mọi ô cửa (phần ô nằm dưới trần)
-    tuongM2: Math.max(0, chuVi(p) * p.caoTran - p.o.reduce((s, o) => s + o.rong * Math.max(0, Math.min(p.caoTran, o.cachSan + o.cao) - Math.max(0, o.cachSan)), 0)) / 1e6,
+    tuongM2: Math.max(0, chuVi(p) * p.caoTran - os.reduce((s, o) => s + o.rong * Math.max(0, Math.min(p.caoTran, o.cachSan + o.cao) - Math.max(0, o.cachSan)), 0)) / 1e6,
     // Chân tường: chu vi trừ bề rộng cửa đi / ô trống sát sàn
-    chanTuong: Math.max(0, chuVi(p) - p.o.filter(o => (o.loai === 'cuaDi' || o.loai === 'oTrong') && o.cachSan < 10).reduce((s, o) => s + o.rong, 0)) / 1000,
+    chanTuong: Math.max(0, chuVi(p) - os.filter(o => (o.loai === 'cuaDi' || o.loai === 'oTrong') && o.cachSan < 10).reduce((s, o) => s + o.rong, 0)) / 1000,
     lech: p.khep ? Math.hypot(ex, ey) : 0,
     loi: p.o.map(o => loiO(p, o)).filter(Boolean) as string[],
   };
@@ -613,16 +615,17 @@ export function chuanVat(p: Phong) {
 }
 
 /** Khối lượng hoàn thiện: ốp tường (m², trừ phần cửa trong vùng ốp), len chân (m), sàn (m²), đếm đồ theo nhóm. */
-export function tinhHoanThien(p: Phong) {
+export function tinhHoanThien(p: Phong, ds?: Phong[]) {
+  const os = moiO(p, ds);
   let op = 0;
   for (const t of p.tuong) for (const m of [t.opTrong, t.opNgoai]) {
     if (!m) continue;
     const cao = Math.min(m.cao, p.caoTran);
     let s = t.dai * cao;
-    for (const o of p.o) if (o.tuong === t.id) s -= o.rong * Math.max(0, Math.min(cao, o.cachSan + o.cao) - Math.max(0, o.cachSan));
+    for (const o of os) if (o.tuong === t.id) s -= o.rong * Math.max(0, Math.min(cao, o.cachSan + o.cao) - Math.max(0, o.cachSan));
     op += Math.max(0, s);
   }
-  const hoSan = p.o.filter(o => (o.loai === 'cuaDi' || o.loai === 'oTrong') && o.cachSan < 10).reduce((s, o) => s + o.rong, 0);
+  const hoSan = os.filter(o => (o.loai === 'cuaDi' || o.loai === 'oTrong') && o.cachSan < 10).reduce((s, o) => s + o.rong, 0);
   const dem: Record<string, number> = {};
   for (const v of p.vat || []) { const m = MON[v.mon]; if (m) dem[m.nhom] = (dem[m.nhom] || 0) + 1; }
   return {
@@ -688,3 +691,40 @@ export function xoaTuong(p: Phong, idT: string): boolean {
   if (p.tuong[0]) dau(p.tuong[0]);
   return true;
 }
+
+// ---------- Cửa dùng chung qua vách ----------
+/**
+ * Hai phòng cùng tầng sát vách (mặt hai tường đối diện cách nhau không quá bề dày tường): cửa của phòng bên
+ * cạnh đục lỗ xuyên qua vách chung. Trả về các ô ảo (chung = tên phòng có cửa) nằm trên tường của p.
+ */
+export function oChung(p: Phong, ds: Phong[]): O[] {
+  if (!p.tuong.length) return [];
+  const ra: O[] = [];
+  const tuongCua = (q: Phong) => { const d = dinh(q), ch = chieu(q); return q.tuong.map((t, i) => ({ t, a: d[i], u: [Math.cos(t.huong), Math.sin(t.huong)] as Diem, no: phapNgoai(t.huong, ch) })); };
+  const tp = tuongCua(p);
+  for (const q of ds) {
+    if (q.id === p.id || (q.tang || 0) !== (p.tang || 0) || !q.o.length) continue;
+    const tq = tuongCua(q);
+    for (const o of q.o) {
+      if (o.chung) continue;
+      const wq = tq.find(w => w.t.id === o.tuong); if (!wq) continue;
+      for (const wp of tp) {
+        if (wp.no[0] * wq.no[0] + wp.no[1] * wq.no[1] > -0.99) continue;          // phải quay mặt vào nhau
+        const kc = (wq.a[0] - wp.a[0]) * wp.no[0] + (wq.a[1] - wp.a[1]) * wp.no[1];   // khe giữa hai mặt trong
+        if (kc < -30 || kc > Math.max(p.day, q.day) + 30) continue;
+        const X0: Diem = [wq.a[0] + wq.u[0] * o.cach, wq.a[1] + wq.u[1] * o.cach];
+        const X1: Diem = [X0[0] + wq.u[0] * o.rong, X0[1] + wq.u[1] * o.rong];
+        const t = (X: Diem) => (X[0] - wp.a[0]) * wp.u[0] + (X[1] - wp.a[1]) * wp.u[1];
+        const t0 = Math.max(0, Math.min(t(X0), t(X1))), t1 = Math.min(wp.t.dai, Math.max(t(X0), t(X1)));
+        if (t1 - t0 < 100) continue;
+        // Phòng p đã tự đặt cửa ở đúng chỗ đó thì thôi
+        if (p.o.some(x => x.tuong === wp.t.id && Math.min(x.cach + x.rong, t1) - Math.max(x.cach, t0) > (t1 - t0) / 2)) continue;
+        ra.push({ ...o, id: 'chung:' + o.id, tuong: wp.t.id, cach: Math.round(t0), rong: Math.round(t1 - t0), vao: !o.vao, chung: q.ten, ma: maO(q, o), do: undefined, soDo: undefined });
+        break;
+      }
+    }
+  }
+  return ra;
+}
+/** Mọi ô trên tường của p: ô của chính nó cộng lỗ cửa phòng bên cạnh đục qua vách chung. */
+export const moiO = (p: Phong, ds?: Phong[]): O[] => (ds ? [...p.o, ...oChung(p, ds)] : p.o);

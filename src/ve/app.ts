@@ -14,7 +14,7 @@ import { hinhThang, layThang } from './thang.ts';
 import { chuyenMediaCu, datDayXa, datTaiXa, ghiMedia, layMediaCho, ngheMedia, xoaHetMedia, xoaMedia } from './kho-media.ts';
 import { boChiaSe, dangNhapGoogle, dangXuat, daChiaCho, dayCT, dayMedia, guiCongTrinh, hopNhan, keoCuaToi, keoMot, mocSua, ngheDangNhap, nguoiHienTai, sb, taiMedia, xoaCTXa, type NguoiDung, type ThuNhan } from './dongbo.ts';
 import { Xem3D } from './xem3d.ts';
-import {
+import { oChung,
   datDai, datGoc, dinh, gocTrong, khepPhong, MAC_DINH_O, maMoi, moGoc, phongChuL, phongChuNhat, phongMau, tenGoc, tenTuong, TEN_MAU, tongKet,
   type MauHinh, type KhoaO, type KieuMo, CHU_O, kieuMoO, maTuDong, datSoO, giaTriO, trangThaiO, maO, soCanhO, rongCanhO, boDoNgang, boSoO,
   type CongTrinh, type LoaiO, type O, type Phong, type Vat, type KhoaVat, datSoVat, giaTriVat, trangThaiVat, tinhHoanThien, conThieu, CHU_THIEU, themDiem, xoaDiem, xoaTuong,
@@ -939,7 +939,7 @@ export function App() {
   const tuongChon = chon?.kieu === 'tuong' ? p.tuong.find(t => t.id === chon.id) : null;
   const oChon = chon?.kieu === 'o' ? p.o.find(o => o.id === chon.id) : null;
   const vatChon = chon?.kieu === 'vat' ? (p.vat || []).find(x => x.id === chon.id) : null;
-  const ht = tinhHoanThien(p);
+  const ht = tinhHoanThien(p, ct.phong);
 
   const dsTuong = html`<div class="nhom"><div class="nhan">Tường (chạm để chọn)</div>
     ${p.tuong.map((t, i) => html`<button class=${'dong-tuong' + (tuongChon?.id === t.id ? ' chon' : '')} onClick=${() => setChon({ kieu: 'tuong', id: t.id })} onDblClick=${() => moSo(t.id)}>
@@ -994,13 +994,13 @@ export function App() {
         <div class="luoi2"><button class="o-vuong" onClick=${() => { setDichDK(null); setTrang('dinhKem'); }}>📎 Đính kèm</button><button class="o-vuong" onClick=${guiCho}>↗ Gửi cho</button></div>
         <button class="hang" onClick=${() => { if (!inPhieuCua(ct)) setNhac({ s: 'Chưa có cửa nào để in phiếu' }); }}>🖨 Phiếu cửa (${ct.phong.reduce((s, x) => s + x.o.length, 0)}) · mỗi cửa 1 trang → In / PDF</button>`;
     })()}
-    ${ct.phong.map(ph => { const t = tongKet(ph); return html`<button class=${'the-tk' + (ph.id === p.id ? ' chon' : '')} onClick=${() => { setIdP(ph.id); setVua(v => v + 1); }}>
+    ${ct.phong.map(ph => { const t = tongKet(ph, ct.phong); return html`<button class=${'the-tk' + (ph.id === p.id ? ' chon' : '')} onClick=${() => { setIdP(ph.id); setVua(v => v + 1); }}>
       <div class="tk-dau"><b>${ph.ten}</b><span class="so-lon">${m2(t.dienTich)} m²</span></div>
       <div class="tk-dong"><span>Chu vi</span><b>${m2(t.chuVi)} m</b></div>
       <div class="tk-dong"><span>Chân tường (trừ cửa đi)</span><b>${m2(t.chanTuong)} m</b></div>
       <div class="tk-dong"><span>Tường (đã trừ cửa)</span><b>${m2(t.tuongM2)} m²</b></div>
       <div class="tk-dong"><span>Đã đo</span><b>${t.daDo}/${t.soTuong} tường</b></div>
-      ${(() => { const h = tinhHoanThien(ph); return html`
+      ${(() => { const h = tinhHoanThien(ph, ct.phong); return html`
         ${h.san > 0 && html`<div class="tk-dong"><span>Sàn ${MAU_SAN.find(x => x[0] === ph.san)?.[1] || ''}</span><b>${m2(h.san)} m²</b></div>`}
         ${h.op > 0 && html`<div class="tk-dong"><span>Ốp tường (đã trừ cửa)</span><b>${m2(h.op)} m²</b></div>`}
         ${h.len > 0 && html`<div class="tk-dong"><span>Len chân tường</span><b>${m2(h.len)} m</b></div>`}
@@ -1308,7 +1308,7 @@ export function App() {
               ${phongTang.length ? html`<button class="chip-nut" onClick=${() => { const t2 = tangXem + 1; sua((c, ph) => { ph.tang = t2; c.soTang = Math.max(soTang, t2 + 1); }); setTangXem(t2); }}>⇧ Lên tầng</button>${tangXem > 0 && html`<button class="chip-nut" onClick=${() => { const t2 = tangXem - 1; sua((_, ph) => { ph.tang = t2; }); setTangXem(t2); }}>⇩ Xuống tầng</button>`}`
                 : tangXem === soTang - 1 && soTang > 1 && html`<button class="chip-nut" onClick=${() => { sua(c => { c.soTang = soTang - 1; }); setTangXem(soTang - 2); }}>✕ Bỏ tầng trống</button>`}</div>
             ${phongTang.some(x => x.id === p.id) && html`<div class="hang-nut-sx"><button class="chip-nut" onClick=${() => xoayPhong(90)}>⟳ 90°</button><button class="chip-nut" onClick=${latPhong}>⇋ Lật</button><button class="chip-nut" onClick=${latDoc}>⇵ Lật</button><button class="chip-nut" onClick=${() => { setSapXep(false); setCc('chon'); setVua(v => v + 1); }}>✎ Mở phòng</button></div>`}
-          </div>` : html`<${BanVe} p=${p} congCu=${cc} veKieu=${veKieu} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} vienGiat=${ct.giatVien} chamNen=${khaoSat ? chamNen : null} doDiem=${doDiem} ghim=${(ct.ghim || []).filter(g => g.phong === p.id).map((g, i) => ({ ...g, so: i + 1 }))} onChamGhim=${(id: string) => { const so = (ct.ghim || []).filter(g => g.phong === p.id).findIndex(g => g.id === id) + 1; setDichDK({ loai: 'ghim', id, phong: p.id, ten: `Ghim ${so} · ${p.ten}` }); setTrang('dinhKem'); }} gocSang=${cgJ} datMon=${datMon} bongVat=${bongVat} onBongVat=${setBongVat} onDoiVat=${doiVat} onChamKc=${chamKc} onChamSoVat=${soVat} bong=${bong} vuaKhung=${vua}
+          </div>` : html`<${BanVe} p=${p} oChung=${oChung(p, ct.phong)} congCu=${cc} veKieu=${veKieu} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} vienGiat=${ct.giatVien} chamNen=${khaoSat ? chamNen : null} doDiem=${doDiem} ghim=${(ct.ghim || []).filter(g => g.phong === p.id).map((g, i) => ({ ...g, so: i + 1 }))} onChamGhim=${(id: string) => { const so = (ct.ghim || []).filter(g => g.phong === p.id).findIndex(g => g.id === id) + 1; setDichDK({ loai: 'ghim', id, phong: p.id, ten: `Ghim ${so} · ${p.ten}` }); setTrang('dinhKem'); }} gocSang=${cgJ} datMon=${datMon} bongVat=${bongVat} onBongVat=${setBongVat} onDoiVat=${doiVat} onChamKc=${chamKc} onChamSoVat=${soVat} bong=${bong} vuaKhung=${vua}
           onBong=${setBong} onChon=${(c: Chon) => { setChon(c); setMenu(null); if (ban && !sangSo) setBan(null); }} onChamSo=${(id: string) => moSo(id)} onVe=${onVe}
           onDoiO=${keoO}
           onNhac=${(s: string) => setNhac({ s })} />`}

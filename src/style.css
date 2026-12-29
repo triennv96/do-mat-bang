@@ -568,3 +568,8 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .thu-nhan { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eceef0; }
 .thu-nhan > div:first-child { display: flex; flex-direction: column; gap: 2px; }
 .thu-nhan p { margin: 4px 0 0; font-style: italic; color: #5d636a; }
+
+.lo-chung { pointer-events: none; }
+.lo-chung .vien-chung { fill: none; stroke: #2f80c9; stroke-width: 1.2; stroke-dasharray: 4 3; }
+.ma-o.chung rect { fill: #eaf3fb; stroke: #2f80c9; }
+.ma-o.chung text { fill: #2f80c9; }

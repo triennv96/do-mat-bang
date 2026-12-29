@@ -2,7 +2,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hinhPhong, vePhongTinh } from './banve.ts';
-import { dienTich, dinh, gocTrong, tenGoc, type Diem, type Phong } from './mohinh.ts';
+import { dienTich, dinh, gocTrong, oChung, tenGoc, type Diem, type Phong } from './mohinh.ts';
 
 interface Props {
   ds: Phong[];                 // phòng của tầng đang xem
@@ -150,7 +150,8 @@ export function SapXep(pr: Props) {
       const [x, y] = toaDo(e);
       setKeo({ id: p.id, tu: Wd(x, y), d: [0, 0] });
     };
-    const g: any[] = [...vePhongTinh(p, Sd, v.s, chon ? 'nen-phong' : 'nen-phong sx-mo')];
+    const ao = oChung(p, pr.ds);
+    const g: any[] = [...vePhongTinh(p, Sd, v.s, chon ? 'nen-phong' : 'nen-phong sx-mo', ao)];
     // Lớp bắt chạm: sàn + thân tường
     if (p.khep) g.push(html`<polygon points=${P(H.d.map(dd))} class="sx-bat" onPointerDown=${bam} onDblClick=${() => pr.onMo(p.id)} />`);
     for (const w of H.tuong) g.push(html`<polygon points=${P(([w.a, w.b, [w.b[0] + w.no[0] * p.day, w.b[1] + w.no[1] * p.day], [w.a[0] + w.no[0] * p.day, w.a[1] + w.no[1] * p.day]] as Diem[]).map(dd))} class="sx-bat" onPointerDown=${bam} onDblClick=${() => pr.onMo(p.id)} />`);
@@ -175,7 +176,7 @@ export function SapXep(pr: Props) {
           const B = S([ob[0] + w.no[0] * lech + w.u[0] * e1, ob[1] + w.no[1] * lech + w.u[1] * e1]);
           so.push(html`<line x1=${A[0]} y1=${A[1]} x2=${B[0]} y2=${B[1]} class="sx-dim" />${vach(A)}${vach(B)}${chu(A, B, 9, (w.t.daDo ? '' : '≈') + Math.round(w.t.dai + e0 + e1), 'ngoai')}`);
           // Trong: chuỗi cách góc → rộng cửa → … → cách góc cuối; tường không có cửa ghi chiều dài mặt trong
-          const os = p.o.filter(o => o.tuong === w.t.id).sort((x, y) => x.cach - y.cach);
+          const os = [...p.o, ...ao].filter(o => o.tuong === w.t.id).sort((x, y) => x.cach - y.cach);
           const moc = [0, ...os.flatMap(o => [o.cach, o.cach + o.rong]), w.t.dai].filter((x, k, arr) => k === 0 || x - arr[k - 1] > 0.5);
           const li = 16 / v.s;
           const T = (t: number) => S([a[0] - w.no[0] * li + w.u[0] * t, a[1] - w.no[1] * li + w.u[1] * t]);
