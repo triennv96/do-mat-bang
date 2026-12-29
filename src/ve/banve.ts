@@ -7,7 +7,7 @@ import { hinhThang, khungVe, layThang, vachBac } from './thang.ts';
 import { apSat, khoangCach, khungVat, quayTheoTuong, taoVat, trongKhung, type Khung } from './vat.ts';
 import { giaTriVat, trangThaiVat, type KhoaVat, type Vat, chieu, dinh, giaTriO, gocTrong, kieuMoO, maO, rongCanhO, soCanhO, trangThaiO, type KhoaO, MAC_DINH_O, nanHuong, phapNgoai, tenGoc, type Diem, type LoaiO, type O, type Phong } from './mohinh.ts';
 
-export type CongCu = 'chon' | 've' | 'dat' | 'do' | 'tong';
+export type CongCu = 'chon' | 've' | 'dat' | 'cot' | 'do' | 'tong';
 export type Chon = { kieu: 'tuong'; id: string } | { kieu: 'o'; id: string } | { kieu: 'vat'; id: string } | { kieu: 'phong' } | null;
 export interface Bong { tuong: string; cach: number; loai: LoaiO; daGo?: boolean }
 
@@ -42,6 +42,7 @@ interface Props {
   ghim?: { id: string; x: number; y: number; so: number }[];
   onChamGhim?: (id: string) => void;
   doDiem?: Diem[];
+  onChamCot?: (j: number) => void;     // công cụ Cột: chạm góc = đưa ra / thu cột góc
   gocSang?: number | null;             // góc đang hỏi cột góc                      // đổi số này để ép vừa khung
 }
 
@@ -394,6 +395,16 @@ export function BanVe(pr: Props) {
   p.tuong.forEach((_, j) => { const c = hinhCotGoc(p, j); if (c) el.push(html`<polygon key=${'cg' + j} points=${pts(c)} class=${'cot-goc dua' + (pr.gocSang === j ? ' sang' : '')} />`); });
   if (pr.gocSang != null && H.d[pr.gocSang]) { const [x, y] = S(H.d[pr.gocSang]); el.push(html`<circle key="gsang" cx=${x} cy=${y} r="14" class="goc-sang" />`); }
   const tren: any[] = [];
+  // Công cụ Cột: mỗi góc một nút vuông chạm được (cam đặc = đang có cột đưa ra)
+  if (congCu === 'cot' && p.khep && H.d.length >= 3) p.tuong.forEach((_, j) => {
+    const q = H.d[j]; if (!q) return;
+    const g = gocTrong(p, j); if (g === null || Math.abs(g - 180) < 1) return;   // điểm thẳng không có cột góc
+    const [x, y] = S(q), co = !!(p.cotGoc?.[j] && (p.cotGoc[j]![0] > 0 || p.cotGoc[j]![1] > 0));
+    tren.push(html`<g key=${'nc' + j} class=${'nut-cot' + (co ? ' co' : '') + (pr.gocSang === j ? ' sang' : '')} transform=${`translate(${x} ${y})`}
+      onPointerDown=${(e: PointerEvent) => { e.stopPropagation(); pr.onChamCot?.(j); }}>
+      <rect x="-13" y="-13" width="26" height="26" rx="3" class="nut-cot-vien" />
+      <rect x="-9" y="-9" width="8" height="8" /><rect x="1" y="-9" width="8" height="8" /><rect x="-9" y="1" width="8" height="8" /><rect x="1" y="1" width="8" height="8" /></g>`);
+  });
   if (p.khep && p.tran === 'giat' && H.tuong.length >= 3) {
     // Viền trần giật cấp: dời mỗi tường vào trong rồi cắt các đường liền kề
     const dv = pr.vienGiat || 600, n = H.tuong.length;
@@ -670,7 +681,7 @@ export function BanVe(pr: Props) {
   const laGocVuong = (g: number) => Math.abs(g - 90) < 0.05 || Math.abs(g - 270) < 0.05;
   const dsGoc = p.tuong.map((_, j) => gocTrong(p, j));
   const coXien = dsGoc.some(g => g !== null && !laGocVuong(g));
-  const nhanGoc = dim > 0 && p.tuong.length >= 2 && (coXien || pr.hienGoc || dim >= 2) ? H.d.map((q, j) => {
+  const nhanGoc = congCu !== 'cot' && dim > 0 && p.tuong.length >= 2 && (coXien || pr.hienGoc || dim >= 2) ? H.d.map((q, j) => {
     const g = dsGoc[j];
     if (g === null || j >= p.tuong.length) return null;
     const truoc = H.tuong[(j - 1 + H.tuong.length) % H.tuong.length], sau = H.tuong[j];

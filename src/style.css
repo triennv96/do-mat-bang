@@ -640,3 +640,10 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
   .cc.chon:active .ic { background: #fbe2cf; }
 }
 @media (hover: none) { .cc:hover:not(.chon) { background: none; } }
+
+/* Công cụ Cột: nút góc */
+.nut-cot { cursor: pointer; }
+.nut-cot rect { fill: #2b2f33; }
+.nut-cot .nut-cot-vien { fill: #fff; stroke: var(--cam); stroke-width: 2.5; }
+.nut-cot.co .nut-cot-vien { fill: var(--cam); }
+.nut-cot.sang .nut-cot-vien { stroke-width: 4; filter: drop-shadow(0 0 4px #e8742a99); }
