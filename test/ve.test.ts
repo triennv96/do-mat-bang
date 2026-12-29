@@ -224,3 +224,23 @@ test('phòng đã lật gương (góc giữ còn ngược dấu) sửa số tư�
   const y = dd(p).map((d: number[]) => d[1]);
   assert.ok(Math.min(...y) > -1, 'phòng vẫn nằm dưới đỉnh A như trước');
 });
+
+test('xoá một tường của phòng khép: mở ra đúng chỗ đó, vẽ tiếp được từ đầu hở', async () => {
+  const { xoaTuong, dinh: dd } = await import('../src/ve/mohinh.ts');
+  const p = phongChuNhat([0, 0], 4000, 3000, 'P');
+  const truoc = dd(p);
+  const id = p.tuong[2].id;   // tường C–D
+  p.o.push({ id: 'c', tuong: id, loai: 'cuaDi', cach: 500, rong: 900, cao: 2100, cachSan: 0 } as any);
+  assert.ok(xoaTuong(p, id));
+  assert.equal(p.khep, false);
+  assert.equal(p.tuong.length, 3);
+  assert.equal(p.o.length, 0);
+  const sau = dd(p);
+  // chuỗi mới: D → A → B → C (đỉnh không đổi chỗ, chỉ đổi điểm bắt đầu)
+  assert.deepEqual(sau.map(x => x.map(v => Math.round(v) + 0)), [truoc[3], truoc[0], truoc[1], truoc[2]].map(x => x.map(v => Math.round(v) + 0)));
+  assert.equal(p.tuong[0].khoaGoc, undefined);
+  // chuỗi hở: không xoá tường giữa, xoá được tường cuối
+  assert.equal(xoaTuong(p, p.tuong[1].id), false);
+  assert.ok(xoaTuong(p, p.tuong[2].id));
+  assert.equal(p.tuong.length, 2);
+});

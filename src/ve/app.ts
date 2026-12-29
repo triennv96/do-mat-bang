@@ -17,7 +17,7 @@ import { Xem3D } from './xem3d.ts';
 import {
   datDai, datGoc, dinh, gocTrong, khepPhong, MAC_DINH_O, maMoi, moGoc, phongChuL, phongChuNhat, phongMau, tenGoc, tenTuong, TEN_MAU, tongKet,
   type MauHinh, type KhoaO, type KieuMo, CHU_O, kieuMoO, maTuDong, datSoO, giaTriO, trangThaiO, maO, soCanhO, rongCanhO, boDoNgang, boSoO,
-  type CongTrinh, type LoaiO, type O, type Phong, type Vat, type KhoaVat, datSoVat, giaTriVat, trangThaiVat, tinhHoanThien, conThieu, CHU_THIEU, themDiem, xoaDiem,
+  type CongTrinh, type LoaiO, type O, type Phong, type Vat, type KhoaVat, datSoVat, giaTriVat, trangThaiVat, tinhHoanThien, conThieu, CHU_THIEU, themDiem, xoaDiem, xoaTuong,
 } from './mohinh.ts';
 
 const KHOA = 'dbg:ve';
@@ -509,6 +509,18 @@ export function App() {
     sua((_, ph) => { ph.tuong = []; ph.khep = false; ph.o = []; ph.vat = []; ph.goc = [0, 0]; });
     setChon(null); setCc('ve'); setVua(v => v + 1);
   };
+  /** Xoá một tường: phòng khép mở ra tại chỗ đó, chuyển sang Vẽ để vẽ tiếp từ đầu hở. */
+  const xoaTuongChon = (id: string) => {
+    const ph = hien(); const i = ph.tuong.findIndex(t => t.id === id);
+    if (i < 0) return;
+    const ten = tenTuong(ph, i), soO = ph.o.filter(o => o.tuong === id).length + (ph.vat || []).filter(v => v.tuong === id).length;
+    if (soO && !confirm(`Xoá tường ${ten} cùng ${soO} cửa/đồ gắn trên nó?`)) return;
+    let ok = false;
+    sua((_, p2) => { ok = xoaTuong(p2, id); });
+    if (!ok) { setNhac({ s: 'Chuỗi tường đang hở: chỉ xoá được tường đầu hoặc tường cuối.' }); return; }
+    setChon(null); setBan(null); setSangSo(null); setCc('ve');
+    setNhac({ s: `Đã xoá tường ${ten} — vẽ tiếp từ chấm cam, kéo về vòng xanh để khép phòng` });
+  };
   const xoaTuongCuoi = () => sua((_, ph) => { const t = ph.tuong.pop(); ph.o = ph.o.filter(o => o.tuong !== t?.id); ph.vat = (ph.vat || []).filter(v => v.tuong !== t?.id); ph.khep = false; });
 
   // ---------- Đặt ----------
@@ -877,6 +889,7 @@ export function App() {
       }
       else if (c === 'c') { if (s.cc !== 'dat') doiCc('dat'); setNhomDat('ketCau'); setTimDat(''); chonMon('cot'); }
       else if ((c === 'e' || e.key === 'Delete' || e.key === 'Backspace') && s.chon?.kieu === 'vat') xoaVat(s.chon.id);
+      else if ((c === 'e' || e.key === 'Delete' || e.key === 'Backspace') && s.chon?.kieu === 'tuong') xoaTuongChon(s.chon.id);
       else if (c === 'q' && s.chon?.kieu === 'vat') { const vt = (s.p.vat || []).find((x: Vat) => x.id === s.chon.id); if (vt && !vt.tuong) { if (e.shiftKey) suaV(vt.id, x => { x.lat = !x.lat; }); else xoayVat(vt.id, 90); } }
       else if (c === 'q' && s.cc === 'dat' && s.bongVat && !s.bongVat.tuong) doiBong(b => ({ ...b, goc: ((b.goc || 0) + 90) % 360 }));
       else if ((c === 'e' || e.key === 'Delete' || e.key === 'Backspace') && s.chon?.kieu === 'o') { sua((_, ph) => { ph.o = ph.o.filter(o => o.id !== s.chon.id); }); setChon(null); }
@@ -1135,7 +1148,7 @@ export function App() {
     const soO2 = p.o.filter(o => o.tuong === tuongChon.id).length;
     bang = html`<div class="bang-trong">
       <div class="bp-dau"><div><b>Tường ${tenTuong(p, i)}</b> <span class=${'huy-hieu' + (tuongChon.daDo ? ' xanh' : '')}>${tuongChon.daDo ? '✓ đã đo' : '≈ ước'}</span></div><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
-      ${the6({ sua: () => moSo(tuongChon.id), ghi: () => moDinhKem({ loai: 'tuong', id: tuongChon.id }), xoa: !p.khep && i === p.tuong.length - 1 ? () => { xoaTuongCuoi(); setChon(null); } : undefined })}
+      ${the6({ sua: () => moSo(tuongChon.id), ghi: () => moDinhKem({ loai: 'tuong', id: tuongChon.id }), xoa: p.khep || i === 0 || i === p.tuong.length - 1 ? () => xoaTuongChon(tuongChon.id) : undefined })}
       <div class="so-to">${Math.round(tuongChon.dai)}<small> mm</small></div>
       <div class="nhan">Thao tác</div>
       <button class="hang" onClick=${() => setMdT(i)}>▥ Mặt đứng</button>

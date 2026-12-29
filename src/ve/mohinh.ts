@@ -654,3 +654,34 @@ export function xoaDiem(p: Phong, i: number) {
   p.tuong.splice(i, 1);
   if (p.cotGoc) p.cotGoc.splice(i, 1);
 }
+
+// ---------- Xoá một tường ----------
+/**
+ * Xoá tường idT. Phòng khép thì mở ra ngay chỗ đó: chuỗi mới bắt đầu ở đỉnh cuối tường bị xoá và
+ * kết thúc ở đỉnh đầu của nó, để vẽ tiếp từ chỗ hở. Chuỗi hở chỉ xoá được tường đầu hoặc tường cuối.
+ * Cửa và đồ gắn trên tường đó bị bỏ. Trả về false nếu không xoá được.
+ */
+export function xoaTuong(p: Phong, idT: string): boolean {
+  const n = p.tuong.length, i = p.tuong.findIndex(t => t.id === idT);
+  if (i < 0) return false;
+  if (!p.khep && i !== 0 && i !== n - 1) return false;
+  const d = dinh(p);
+  const dau = (t: Tuong) => { delete t.khoaGoc; delete t.re; delete t.gocDo; delete t.diem; };
+  p.o = p.o.filter(o => o.tuong !== idT);
+  p.vat = (p.vat || []).filter(v => v.tuong !== idT);
+  if (p.khep) {
+    const k = (i + 1) % n;
+    p.goc = [...d[k]] as Diem;
+    p.tuong = [...p.tuong.slice(i + 1), ...p.tuong.slice(0, i)];
+    if (p.cotGoc) { const c = p.cotGoc; p.cotGoc = Array.from({ length: n }, (_, j) => c[(k + j) % n] ?? null); }
+    p.khep = false;
+  } else if (i === 0) {
+    p.goc = [...d[1]] as Diem;
+    p.tuong.shift();
+    p.cotGoc?.shift();
+  } else {
+    p.tuong.pop();
+  }
+  if (p.tuong[0]) dau(p.tuong[0]);
+  return true;
+}
