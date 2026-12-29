@@ -32,7 +32,7 @@ const m2 = (v: number) => v.toLocaleString('vi-VN', { minimumFractionDigits: 1, 
 const MON_SO = ['cuaDi', 'cuaSo', 'oThoang', 'oTrong'];
 type KhoaSoVat = KhoaVat | 'rong' | 'sau' | 'cao' | 'cachSan' | 'goc';
 
-interface BanPhim { tieuDe: string; phu: string; xong: (v: number) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
+interface BanPhim { tieuDe: string; phu: string; xong: (v: number, tiep?: boolean) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
 
 // Biểu tượng nét tự vẽ
 const I = (d: string) => html`<svg viewBox="0 0 24 24" class="ic"><path d=${d} /></svg>`;
@@ -72,7 +72,9 @@ export function App() {
   };
   const banR = useRef<BanPhim | null>(null);
   const setBan = (b: BanPhim | null) => { banR.current = b; datGt(''); setBanS(b); };
-  const xongSo = () => { const b = banR.current, v = +gtR.current; if (!b) return; if (gtR.current !== '' && v >= 0) b.xong(v); else if (b.ke) b.ke(); };
+  // ✓ Xong: lưu số (nếu có) rồi đóng bàn phím. › Kế: lưu số (nếu có) rồi sang số kế tiếp.
+  const xongSo = () => { const b = banR.current, v = +gtR.current; if (!b) return; if (gtR.current !== '' && v >= 0) b.xong(v, false); else { setBan(null); setSangSo(null); } };
+  const keSo = () => { const b = banR.current, v = +gtR.current; if (!b) return; if (gtR.current !== '' && v >= 0) b.xong(v, true); else if (b.ke) b.ke(); else xongSo(); };
   const [sangSo, setSangSo] = useState<string | null>(null);
   const [datMon, setDatMon] = useState('cuaDi');
   const [nhomDat, setNhomDat] = useState<NhomMon>('ketCau');
@@ -332,15 +334,15 @@ export function App() {
     setBan({
       tieuDe: 'Tường ' + tenTuong(ph, i), phu: ph.ten + ' · đo mặt trong',
       buoc: tuDo ? `Còn ${chuaDo} tường chưa đo` : undefined,
-      xong: v => {
+      xong: (v, tiep) => {
         if (v < 10) { setNhac({ s: 'Số đo tường phải lớn hơn 0.' }); return; }
         let lech = 0;
         sua((_, p2) => { lech = datDai(p2, idT, v); });
         if (lech > 5) setNhac({ s: `Các số đo chưa khép: lệch ${Math.round(lech)} mm. Kiểm lại một cạnh.` });
-        if (tuDo) keTiep(idT, true); else { setBan(null); setSangSo(null); }
+        if (tiep) keTiep(idT, tuDo);
+        else { setBan(null); setSangSo(null); setChon({ kieu: 'tuong', id: idT }); if (tuDo) setCc('chon'); }
       },
-      ke: () => keTiep(idT, tuDo),
-      boQua: tuDo ? () => keTiep(idT, true, true) : undefined,
+      ke: () => keTiep(idT, tuDo, tuDo),
     });
   };
   // Tường kế tiếp (Tab / › Kế). Khi đo lần lượt thì nhảy tới tường chưa đo kế tiếp.
@@ -857,8 +859,8 @@ export function App() {
         if (/^[0-9]$/.test(e.key)) { datGt(gtR.current + e.key); e.preventDefault(); return; }
         if ((e.key === '.' || e.key === ',') && banR.current?.donVi === '°') { datGt(gtR.current + '.'); e.preventDefault(); return; }
         if (e.key === 'Backspace') { datGt(gtR.current.slice(0, -1)); e.preventDefault(); return; }
-        if (e.key === 'Enter') { e.preventDefault(); xongSo(); return; }
-        if (e.key === 'Tab' && banR.current?.ke) { e.preventDefault(); banR.current.ke(); return; }
+        if (e.key === 'Enter') { e.preventDefault(); if (s.cc === 'do' || e.shiftKey) keSo(); else xongSo(); return; }
+        if (e.key === 'Tab') { e.preventDefault(); keSo(); return; }
         if (e.key === 'Escape') { setKhaoSat(null); setDoDiem([]); setBan(null); setSangSo(null); if (s.cc === 'do') setCc('chon'); return; }
         return;
       }
@@ -926,7 +928,7 @@ export function App() {
     <div class="bp-so-hang">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => html`<button onClick=${() => datGt(gtR.current + n)}>${n}</button>`)}</div>
     <div class="bp-hang">
       ${ban.donVi === '°' ? html`<button onClick=${() => datGt(gtR.current + '.')}>,</button>` : html`<button onClick=${() => datGt(gtR.current.slice(0, -1))}>⌫</button>`}
-      ${ban.boQua ? html`<button onClick=${ban.boQua}>Bỏ qua ›</button>` : ban.ke ? html`<button class="nhat" onClick=${ban.ke}>› Kế</button>` : null}
+      ${ban.ke ? html`<button class="nhat" onClick=${keSo}>› Kế</button>` : ban.boQua ? html`<button onClick=${ban.boQua}>Bỏ qua ›</button>` : null}
       <button class="chinh" onClick=${xongSo}>✓ Xong</button>
     </div>
     ${ban.donVi === '°' && html`<div class="bp-hang"><button onClick=${() => datGt(gtR.current.slice(0, -1))}>⌫</button>${ban.khac ? html`<button onClick=${ban.khac.lam}>${ban.khac.ten}</button>` : html`<span />`}<span /></div>`}
