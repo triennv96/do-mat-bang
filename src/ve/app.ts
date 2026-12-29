@@ -876,7 +876,7 @@ export function App() {
         if (e.key === 'Escape') { setKhaoSat(null); setDoDiem([]); setBan(null); setSangSo(null); if (s.cc === 'do') setCc('chon'); return; }
         return;
       }
-      if (e.key === 'Escape') { setBong(null); setBongVat(null); setChon(null); setMenu(null); return; }
+      if (e.key === 'Escape') { setBong(null); setBongVat(null); setChon(null); setMenu(null); if (s.cc === 'tong') setCc('chon'); return; }
       if (e.key === 'Enter') {
         if (s.cc === 'dat' && s.bong) { datBong(); return; }
         if (s.cc === 'dat' && s.bongVat) { datVat(); return; }
@@ -984,7 +984,7 @@ export function App() {
     <div class="chan-bang"><button class="do-chu" onClick=${xoaPhong}>${IC.xoa} Xoá phòng</button><button class="chinh rong" onClick=${() => setMenu(null)}>Xong</button></div>
   </div>`;
   else if (cc === 'tong') bang = html`<div class="bang-trong">
-    <div class="bp-dau"><b>Tổng kết · ${ct.ten}</b></div>
+    <div class="bp-dau"><b>Tổng kết · ${ct.ten}</b><button class="nut-x" title="Đóng (Esc)" onClick=${() => setCc('chon')}>✕</button></div>
     ${(() => {
       const soT = ct.phong.reduce((s, x) => s + x.tuong.length, 0), daDo = ct.phong.reduce((s, x) => s + x.tuong.filter(t => t.daDo).length, 0);
       const thieu = ct.phong.flatMap(x => conThieu(x).map(m => ({ ...m, ph: x })));
@@ -1322,7 +1322,7 @@ export function App() {
                 : tangXem === soTang - 1 && soTang > 1 && html`<button class="chip-nut" onClick=${() => { sua(c => { c.soTang = soTang - 1; }); setTangXem(soTang - 2); }}>✕ Bỏ tầng trống</button>`}</div>
             ${phongTang.some(x => x.id === p.id) && html`<div class="hang-nut-sx"><button class="chip-nut" onClick=${() => xoayPhong(90)}>⟳ 90°</button><button class="chip-nut" onClick=${latPhong}>⇋ Lật</button><button class="chip-nut" onClick=${latDoc}>⇵ Lật</button><button class="chip-nut" onClick=${() => { setSapXep(false); setCc('chon'); setVua(v => v + 1); }}>✎ Mở phòng</button></div>`}
           </div>` : html`<${BanVe} p=${p} oChung=${oChung(p, ct.phong)} congCu=${cc} veKieu=${veKieu} onNet=${onNet} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} vienGiat=${ct.giatVien} chamNen=${khaoSat ? chamNen : null} doDiem=${doDiem} ghim=${(ct.ghim || []).filter(g => g.phong === p.id).map((g, i) => ({ ...g, so: i + 1 }))} onChamGhim=${(id: string) => { const so = (ct.ghim || []).filter(g => g.phong === p.id).findIndex(g => g.id === id) + 1; setDichDK({ loai: 'ghim', id, phong: p.id, ten: `Ghim ${so} · ${p.ten}` }); setTrang('dinhKem'); }} gocSang=${cgJ} datMon=${datMon} bongVat=${bongVat} onBongVat=${setBongVat} onDoiVat=${doiVat} onChamKc=${chamKc} onChamSoVat=${soVat} bong=${bong} vuaKhung=${vua}
-          onBong=${setBong} onChon=${(c: Chon) => { setChon(c); setMenu(null); if (ban && !sangSo) setBan(null); }} onChamSo=${(id: string) => moSo(id)} onVe=${onVe}
+          onBong=${setBong} onChon=${(c: Chon) => { if (!c && cc === 'tong') setCc('chon'); setChon(c); setMenu(null); if (ban && !sangSo) setBan(null); }} onChamSo=${(id: string) => moSo(id)} onVe=${onVe}
           onDoiO=${keoO}
           onNhac=${(s: string) => setNhac({ s })} />`}
         ${hopBong}

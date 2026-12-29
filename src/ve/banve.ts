@@ -323,7 +323,7 @@ export function BanVe(pr: Props) {
       if (id !== '__bong') { const o = p.o.find(o => o.id === id); if (o) pr.onDoiO(id, o.cach, true); }
       keoO.current = null;
     }
-    if (pan.current && !daKeo.current && congCu !== 've' && congCu !== 'dat' && e.target === svg.current) pr.onChon(null);
+    if (pan.current && !daKeo.current && congCu !== 've' && congCu !== 'dat' && (e.target === svg.current || (e.target as Element).closest?.('.luoi-g'))) pr.onChon(null);
     pan.current = null;
   };
 
