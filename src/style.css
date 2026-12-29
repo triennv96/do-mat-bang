@@ -647,3 +647,26 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .nut-cot .nut-cot-vien { fill: #fff; stroke: var(--cam); stroke-width: 2.5; }
 .nut-cot.co .nut-cot-vien { fill: var(--cam); }
 .nut-cot.sang .nut-cot-vien { stroke-width: 4; filter: drop-shadow(0 0 4px #e8742a99); }
+
+/* ---------- Điện thoại gọn kiểu ảnh mẫu: thanh trên 1 hàng, nút tròn nổi bên phải ---------- */
+.chi-dt { display: none !important; }
+@media (max-width: 760px) {
+  .chi-dt { display: revert !important; }
+  .nut-noi .chi-dt { display: flex !important; }
+  .thanh-tren { flex-wrap: nowrap; }
+  .thanh-tren::after { display: none; }
+  .thanh-tren .phan-doan { display: none; }
+  .tieu-de b { font-size: 16px; }
+  .nut-noi { right: 10px; bottom: 12px; gap: 10px; align-items: center; }
+  .nut-noi > button { width: 48px; height: 48px; box-shadow: 0 3px 10px #0000001a; border-color: #eef0f2; }
+  .nut-tron { flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #1d5e8c; }
+  .nut-tron small { font-size: 9.5px; font-weight: 700; color: #1d5e8c; line-height: 1; }
+  .nut-tron .ic { width: 18px; height: 18px; }
+  .nut-tron.chu { font-weight: 800; font-size: 13px; color: var(--cam); }
+  .nut-tron.chu.dac { background: var(--cam) !important; color: #fff; border-color: var(--cam) !important; }
+  .khao-sat { right: 10px; bottom: 246px; }
+  .khao-sat > button.chinh { width: 52px; height: 52px; padding: 0; border-radius: 50%; background: #fff; color: #1d5e8c; border-color: #eef0f2; font-size: 9.5px; font-weight: 700; line-height: 1.1; white-space: normal; box-shadow: 0 3px 10px #0000001a; }
+  .thanh-duoi { right: 68px; bottom: 10px; }
+}
+.khao-sat > button.chinh { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 760px) { .khao-sat > button.chinh { flex-direction: column; justify-content: center; gap: 1px; } .khao-sat > button.chinh .ic { width: 18px; height: 18px; } }

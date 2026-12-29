@@ -1327,6 +1327,7 @@ export function App() {
       ${ct.phong.filter(ph => (ph.tang || 0) === tangXem).map(ph => html`<button class=${'chip' + (ph.id === p.id ? ' chon' : '')} onClick=${() => { if (ph.id === p.id) setMenu(menu === 'phong' ? null : 'phong'); else { setIdP(ph.id); setChon(null); setBan(null); setBong(null); setVua(v => v + 1); setCc(ph.tuong.length ? 'chon' : 've'); } }}>
         ${ph.ten}${ph.tuong.length && !ph.khep ? ' (hở)' : ''}${ph.id === p.id ? ' ⋯' : ''}</button>`)}
       <button class="chip vien" onClick=${themPhong}>+ Phòng</button>
+      ${!sapXep && html`<button class="chip vien chi-dt" onClick=${() => { setSapXep(true); setTangXem(p.tang || 0); setChon(null); setBan(null); setMdT(null); }}>🧩 Sắp xếp</button><button class="chip vien chi-dt" onClick=${moMatCat}>✂ Mặt cắt</button>`}
       ${sapXep && html`<button class="chip chon" onClick=${() => setSapXep(false)}>🧩 Sắp xếp</button>`}
       ${soTang > 1 && !sapXep && html`<span class="mo nho">· Tầng ${tangXem + 1}</span>`}
     </nav>
@@ -1352,12 +1353,16 @@ export function App() {
         ${hopBong}
         ${hopBongVat}
         ${nhac && html`<div class="nhac">${nhac.s}${nhac.nut && html`<button onClick=${() => { nhac.nut!.lam(); setNhac(null); }}>${nhac.nut.ten}</button>`}</div>`}
-        <div class="nut-noi"><button title="Vừa khung" onClick=${() => setVua(v => v + 1)}>${IC.khung}</button></div>
+        <div class="nut-noi">
+          ${!sapXep && p.khep && html`<button class="chi-dt nut-tron" onClick=${() => { setHtTab('san'); setMenu(menu === 'ht' ? null : 'ht'); }}><svg viewBox="0 0 24 24" class="ic"><path d="M5 4h11v5H5zM16 6.5h3v5h-7v3M12 14.5v6" /></svg><small>H.thiện</small></button>`}
+          <button class=${'chi-dt nut-tron chu' + (dim ? ' dac' : '')} onClick=${() => { const d = ((dim + 1) % 4) as 0; setDim(d); setNhac({ s: ['DIM 0 · ẩn kích thước', 'DIM 1 · kích thước lòng trong từng cạnh', 'DIM 2 · thêm chuỗi số quanh cửa', 'DIM 3 · thêm kích thước bên ngoài (phủ bì)'][d] }); }}>DIM ${dim}</button>
+          <button class="chi-dt nut-tron chu cam" onClick=${() => setXem3d(true)}>3D</button>
+          <button title="Vừa khung" onClick=${() => setVua(v => v + 1)}>${IC.khung}</button></div>
         ${!sapXep && html`<div class="khao-sat">
           ${moKS && html`<button onClick=${() => { setMoKS(false); moDinhKem({ loai: 'phong', id: p.id }); }}>📷 Chụp</button>
             <button class=${khaoSat === 'ghim' ? 'bat' : ''} onClick=${() => { setMoKS(false); setKhaoSat('ghim'); setNhac({ s: 'Chạm vào chỗ cần ghim trên mặt bằng' }); }}>📍 Ghim</button>
             <button class=${khaoSat === 'do2' ? 'bat' : ''} onClick=${() => { setMoKS(false); setKhaoSat('do2'); setDoDiem([]); setNhac({ s: 'Chạm 2 điểm để đo khoảng cách (bắt vào góc phòng)' }); }}>📐 Đo 2 điểm</button>`}
-          <button class=${khaoSat ? 'bat' : 'chinh'} onClick=${() => { if (khaoSat) { setKhaoSat(null); setDoDiem([]); } else setMoKS(!moKS); }}>${khaoSat ? '✕ Thoát ' + (khaoSat === 'ghim' ? 'ghim' : 'đo') : moKS ? '✕' : '◎ Khảo sát'}</button></div>`}
+          <button class=${khaoSat ? 'bat' : 'chinh'} onClick=${() => { if (khaoSat) { setKhaoSat(null); setDoDiem([]); } else setMoKS(!moKS); }}>${khaoSat ? '✕ Thoát ' + (khaoSat === 'ghim' ? 'ghim' : 'đo') : moKS ? '✕' : html`<svg viewBox="0 0 24 24" class="ic"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg><span>Khảo sát</span>`}</button></div>`}
         ${thanhDuoi}
       </main>
       <aside class=${'bang-phai' + (ban || chon || menu === 'phong' || menu === 'ht' || cc === 'tong' || cgJ !== null ? ' mo-dt' : '')}>${bang}</aside>
