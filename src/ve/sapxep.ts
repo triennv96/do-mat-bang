@@ -2,7 +2,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { hinhPhong, vePhongTinh } from './banve.ts';
-import { dienTich, dinh, tenGoc, type Diem, type Phong } from './mohinh.ts';
+import { dienTich, dinh, gocTrong, tenGoc, type Diem, type Phong } from './mohinh.ts';
 
 interface Props {
   ds: Phong[];                 // phòng của tầng đang xem
@@ -163,17 +163,30 @@ export function SapXep(pr: Props) {
         const a = dd(w.a), b = dd(w.b), rot = xoayChu(w.u);
         const oa: Diem = [a[0] + w.no[0] * p.day, a[1] + w.no[1] * p.day], ob: Diem = [b[0] + w.no[0] * p.day, b[1] + w.no[1] * p.day];
         if (pr.dim > 0) {
-          const m = S([(a[0] + b[0]) / 2 - w.no[0] * 14 / v.s, (a[1] + b[1]) / 2 - w.no[1] * 14 / v.s]);
-          so.push(html`<text transform=${`translate(${m[0]} ${m[1]}) rotate(${rot})`} text-anchor="middle" y="3.5" class="sx-so">${w.t.daDo ? '' : '≈'}${Math.round(w.t.dai)}</text>`);
-          // Đường kích thước ngoài: cách mặt ngoài 26 px, có vạch hai đầu
-          const lech = 26 / v.s;
-          const A = S([oa[0] + w.no[0] * lech, oa[1] + w.no[1] * lech]), B = S([ob[0] + w.no[0] * lech, ob[1] + w.no[1] * lech]);
           const [nx, ny] = [w.no[0] * 5, w.no[1] * 5], [ux, uy] = [w.u[0] * 5, w.u[1] * 5];
-          const ngoai = pr.dim > 1 ? Math.round(w.t.dai + 2 * p.day) : Math.round(w.t.dai);
-          so.push(html`<line x1=${A[0]} y1=${A[1]} x2=${B[0]} y2=${B[1]} class="sx-dim" />
-            <line x1=${A[0] - nx - ux} y1=${A[1] - ny - uy} x2=${A[0] + nx + ux} y2=${A[1] + ny + uy} class="sx-dim" />
-            <line x1=${B[0] - nx - ux} y1=${B[1] - ny - uy} x2=${B[0] + nx + ux} y2=${B[1] + ny + uy} class="sx-dim" />
-            <text transform=${`translate(${(A[0] + B[0]) / 2 + w.no[0] * 9} ${(A[1] + B[1]) / 2 + w.no[1] * 9}) rotate(${rot})`} text-anchor="middle" y="3.5" class="sx-so ngoai">${w.t.daDo ? '' : '≈'}${ngoai}</text>`);
+          const vach = (Q: Diem) => html`<line x1=${Q[0] - nx - ux} y1=${Q[1] - ny - uy} x2=${Q[0] + nx + ux} y2=${Q[1] + ny + uy} class="sx-dim" />`;
+          const chu = (A: Diem, B: Diem, lechPx: number, txt: string, cls: string) => html`<text transform=${`translate(${(A[0] + B[0]) / 2 + w.no[0] * lechPx} ${(A[1] + B[1]) / 2 + w.no[1] * lechPx}) rotate(${rot})`} text-anchor="middle" y="3.5" class=${'sx-so ' + cls}>${txt}</text>`;
+          // Ngoài: tổng chiều dài mặt ngoài của cả bức tường (tính tới góc ngoài, kể cả phần có cửa)
+          const i = p.tuong.findIndex(t => t.id === w.t.id), n = p.tuong.length;
+          const keo = (g: number | null) => (g === null || Math.abs(g - 180) < 0.5 ? 0 : p.day / Math.tan(g * Math.PI / 360));
+          const e0 = keo(gocTrong(p, i)), e1 = keo(p.khep || i < n - 1 ? gocTrong(p, (i + 1) % n) : null);
+          const lech = 26 / v.s;
+          const A = S([oa[0] + w.no[0] * lech - w.u[0] * e0, oa[1] + w.no[1] * lech - w.u[1] * e0]);
+          const B = S([ob[0] + w.no[0] * lech + w.u[0] * e1, ob[1] + w.no[1] * lech + w.u[1] * e1]);
+          so.push(html`<line x1=${A[0]} y1=${A[1]} x2=${B[0]} y2=${B[1]} class="sx-dim" />${vach(A)}${vach(B)}${chu(A, B, 9, (w.t.daDo ? '' : '≈') + Math.round(w.t.dai + e0 + e1), 'ngoai')}`);
+          // Trong: chuỗi cách góc → rộng cửa → … → cách góc cuối; tường không có cửa ghi chiều dài mặt trong
+          const os = p.o.filter(o => o.tuong === w.t.id).sort((x, y) => x.cach - y.cach);
+          const moc = [0, ...os.flatMap(o => [o.cach, o.cach + o.rong]), w.t.dai].filter((x, k, arr) => k === 0 || x - arr[k - 1] > 0.5);
+          const li = 16 / v.s;
+          const T = (t: number) => S([a[0] - w.no[0] * li + w.u[0] * t, a[1] - w.no[1] * li + w.u[1] * t]);
+          if (os.length) so.push(html`<line x1=${T(0)[0]} y1=${T(0)[1]} x2=${T(w.t.dai)[0]} y2=${T(w.t.dai)[1]} class="sx-dim" />`);
+          moc.forEach((t, k) => {
+            if (os.length) so.push(vach(T(t)));
+            if (k === 0) return;
+            const doan = t - moc[k - 1], laCua = os.some(o => Math.abs(o.cach - moc[k - 1]) < 1 && Math.abs(o.cach + o.rong - t) < 1);
+            if (doan * v.s < 16) return;
+            so.push(chu(T(moc[k - 1]), T(t), os.length ? -8 : 0, (os.length ? '' : (w.t.daDo ? '' : '≈')) + Math.round(doan), laCua ? 'cua' : ''));
+          });
         }
         // Chữ góc
         const goc = S(dd(H.d[j] || w.a));

@@ -444,7 +444,8 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .sx-ten.mo { font: 600 12px sans-serif; fill: #9aa0a7; }
 .sx-dim { stroke: #8a9099; stroke-width: .8; pointer-events: none; }
 .sx-so { font: 500 10px sans-serif; fill: #6b7178; }
-.sx-so.ngoai { fill: #6b7178; }
+.sx-so.ngoai { fill: #3a3f45; font-weight: 600; }
+.sx-so.cua { fill: #2f80c9; font-weight: 600; }
 .sx-goc { font: 700 11px sans-serif; fill: #1f2328; pointer-events: none; }
 .sx-hit { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; pointer-events: none; z-index: 5; }
 .sx-trong { font: 500 13px sans-serif; fill: #8a9099; }
