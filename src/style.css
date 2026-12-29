@@ -17,7 +17,8 @@ small { display: block; color: var(--mo); font-size: 12px; }
 .xanh-chu { color: var(--xanh) !important; }
 .do-chu { color: var(--do) !important; }
 
-.khung-app { display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; }
+.khung-app { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; height: 100dvh; }
+.khung-app > * { min-width: 0; }
 
 /* Thanh trên */
 .thanh-tren { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--vien); position: relative; background: #fff; }
@@ -573,3 +574,56 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .lo-chung .vien-chung { fill: none; stroke: #2f80c9; stroke-width: 1.2; stroke-dasharray: 4 3; }
 .ma-o.chung rect { fill: #eaf3fb; stroke: #2f80c9; }
 .ma-o.chung text { fill: #2f80c9; }
+
+.net-tay { fill: none; stroke: var(--cam); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .85; pointer-events: none; }
+
+/* ---------- Máy tính bảng: cột công cụ chỉ còn biểu tượng + chữ nhỏ, bảng phải hẹp hơn ---------- */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .than { grid-template-columns: 68px minmax(0, 1fr) 250px; }
+  .than.rong { grid-template-columns: 68px minmax(0, 1fr) 340px; }
+  .cot-cc { padding: 6px 4px; }
+  .cc { flex-direction: column; gap: 3px; padding: 9px 2px; font-size: 10.5px; text-align: center; }
+  .cc span { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cc kbd { display: none; }
+  .chan .phim-tat { display: none; }
+  .tieu-de small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thanh-tren { gap: 6px; }
+  .nhom-tren { gap: 5px; }
+  .phan-doan button { padding: 5px 8px; }
+}
+
+/* ---------- Điện thoại: thanh trên 2 hàng, mọi thứ nằm gọn trong bề ngang màn hình ---------- */
+@media (max-width: 760px) {
+  .thanh-tren { flex-wrap: wrap; row-gap: 6px; padding: 6px 8px calc(6px); padding-top: max(6px, env(safe-area-inset-top)); }
+  .nhom-tren { display: contents; }
+  .thanh-tren::after { content: ''; flex-basis: 100%; order: 4; }
+  .thanh-tren .phan-doan { order: 5; }
+  .thanh-tren .phan-doan.dim { order: 6; margin-left: auto; }
+  .phan-doan button { padding: 5px 8px; font-size: 12.5px; }
+  .phan-doan.dim button { padding: 5px 8px; font-size: 12px; }
+  .tieu-de b { font-size: 15px; }
+  .tieu-de small { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nut-may { padding: 0 8px; }
+  .nut-may span { display: none; }
+  .nut-ic { width: 32px; height: 32px; }
+  .chip-phong { padding: 6px 8px; gap: 6px; }
+  .chip { padding: 6px 12px; }
+  .cot-cc { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  .chan { padding: 4px 10px; }
+  .goi-y { top: 6px; }
+}
+@media (max-width: 380px) {
+  .phan-doan button, .phan-doan.dim button { padding: 5px 6px; font-size: 12px; }
+  .phan-doan.dim::before { display: none; }
+}
+@media (max-width: 760px) {
+  .nhac { width: calc(100% - 20px); max-width: none; top: 52px; padding: 9px 12px; font-size: 12.5px; }
+  .nhac button { flex: none; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .phan-doan.dim .an-dt { display: none; }
+  .phan-doan.dim::before { content: 'DIM'; font-size: 10px; font-weight: 650; color: var(--mo); align-self: center; padding: 0 4px; }
+  .tieu-de { min-width: 110px; }
+}
+.phan-doan button, .nut-may { white-space: nowrap; }
+@media (min-width: 761px) and (max-width: 1100px) { .nut-may span { display: none; } }

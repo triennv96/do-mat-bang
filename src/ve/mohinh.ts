@@ -728,3 +728,54 @@ export function oChung(p: Phong, ds: Phong[]): O[] {
 }
 /** Mọi ô trên tường của p: ô của chính nó cộng lỗ cửa phòng bên cạnh đục qua vách chung. */
 export const moiO = (p: Phong, ds?: Phong[]): O[] => (ds ? [...p.o, ...oChung(p, ds)] : p.o);
+
+// ---------- Vẽ phác (nét tay) ----------
+/** Rút gọn đường gấp khúc (Ramer–Douglas–Peucker). */
+function rutGon(d: Diem[], eps: number): Diem[] {
+  if (d.length < 3) return d.slice();
+  const [a, b] = [d[0], d[d.length - 1]];
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  let xa = -1, kcMax = 0;
+  for (let i = 1; i < d.length - 1; i++) {
+    const k = L < 1e-9 ? Math.hypot(d[i][0] - a[0], d[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - d[i][1]) - (a[0] - d[i][0]) * (b[1] - a[1])) / L;
+    if (k > kcMax) { kcMax = k; xa = i; }
+  }
+  if (kcMax <= eps) return [a, b];
+  return [...rutGon(d.slice(0, xa + 1), eps).slice(0, -1), ...rutGon(d.slice(xa), eps)];
+}
+
+/**
+ * Nắn một nét vẽ tay thành chuỗi tường: rút gọn thành các đoạn thẳng, nắn hướng về 90°/45°, gộp đoạn cùng
+ * hướng, bỏ đoạn quá ngắn, làm tròn 10 mm. Đầu cuối gần đầu đầu (dưới `khepTu` mm) thì coi là phòng khép.
+ */
+export function nanNet(net: Diem[], khepTu: number): { goc: Diem; tuong: { huong: number; dai: number }[]; khep: boolean } | null {
+  const sach: Diem[] = [];
+  for (const q of net) if (!sach.length || Math.hypot(q[0] - sach[sach.length - 1][0], q[1] - sach[sach.length - 1][1]) > 5) sach.push(q);
+  if (sach.length < 2) return null;
+  const xs = sach.map(q => q[0]), ys = sach.map(q => q[1]);
+  const cheo = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  if (cheo < 300) return null;
+  const dau = sach[0], cuoi = sach[sach.length - 1];
+  const khep = sach.length > 3 && Math.hypot(cuoi[0] - dau[0], cuoi[1] - dau[1]) < Math.max(khepTu, cheo * 0.12);
+  let d = rutGon(sach, Math.max(120, cheo * 0.045));
+  if (khep) d = d.slice(0, -1);
+  const ngan = Math.max(200, cheo * 0.06);
+  let ds = d.slice(1).map((q, i) => { const dx = q[0] - d[i][0], dy = q[1] - d[i][1]; return { huong: nanHuong(Math.atan2(dy, dx), 30, 12), dx, dy }; });
+  // độ dài = hình chiếu lên hướng đã nắn; bỏ đoạn ngắn, gộp đoạn liền nhau cùng hướng
+  let tuong: { huong: number; dai: number }[] = [];
+  for (const s of ds) {
+    const dai = s.dx * Math.cos(s.huong) + s.dy * Math.sin(s.huong);
+    if (dai < ngan) continue;
+    const truoc = tuong[tuong.length - 1];
+    if (truoc && Math.abs(Math.atan2(Math.sin(truoc.huong - s.huong), Math.cos(truoc.huong - s.huong))) < 1e-6) truoc.dai += dai;
+    else tuong.push({ huong: s.huong, dai });
+  }
+  if (khep && tuong.length >= 2) {   // đoạn cuối trùng hướng đoạn đầu thì gộp
+    const a = tuong[0], b = tuong[tuong.length - 1];
+    if (Math.abs(Math.atan2(Math.sin(a.huong - b.huong), Math.cos(a.huong - b.huong))) < 1e-6) { a.dai += b.dai; tuong.pop(); }
+  }
+  tuong = tuong.map(t => ({ huong: t.huong, dai: Math.round(t.dai / 10) * 10 }));
+  void ds; ds = [];
+  if (!tuong.length) return null;
+  return { goc: [Math.round(d[0][0] / 10) * 10, Math.round(d[0][1] / 10) * 10], tuong, khep: khep && tuong.length >= 2 };
+}

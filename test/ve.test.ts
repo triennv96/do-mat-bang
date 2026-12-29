@@ -263,3 +263,24 @@ test('hai phòng sát vách: cửa phòng này đục lỗ sang tường phòng 
   assert.equal(oChung(B, [A, B]).length, 0);
   assert.equal(oChung(A, [A, B]).length, 0);   // cửa của chính A không nhân đôi
 });
+
+test('vẽ phác: nét tay run run hình chữ L khép lại thành 6 tường vuông góc', async () => {
+  const { nanNet, khepPhong, dinh: dd, maMoi } = await import('../src/ve/mohinh.ts');
+  // chữ L: (0,0)→(5000,0)→(5000,2000)→(2000,2000)→(2000,4000)→(0,4000)→về gần (0,0); thêm rung ±60 mm
+  const goc = [[0, 0], [5000, 0], [5000, 2000], [2000, 2000], [2000, 4000], [0, 4000], [80, 150]];
+  const net: [number, number][] = [];
+  let s = 1;
+  const rung = () => { s = (s * 9301 + 49297) % 233280; return (s / 233280 - 0.5) * 120; };
+  for (let i = 0; i < goc.length - 1; i++) for (let k = 0; k < 30; k++) {
+    const t = k / 30;
+    net.push([goc[i][0] + (goc[i + 1][0] - goc[i][0]) * t + rung(), goc[i][1] + (goc[i + 1][1] - goc[i][1]) * t + rung()]);
+  }
+  const r = nanNet(net, 400)!;
+  assert.ok(r && r.khep);
+  const p: any = { id: 'p', ten: 'P', goc: r.goc, khep: false, caoTran: 2700, day: 100, o: [], tuong: r.tuong.map(t => ({ id: maMoi(), ...t, daDo: false })) };
+  khepPhong(p, true);
+  assert.equal(p.tuong.length, 6);
+  for (const t of p.tuong) assert.ok(Math.abs(Math.sin(2 * t.huong)) < 1e-6, 'mọi tường ngang/dọc');
+  const xs = dd(p).map((q: number[]) => q[0]);
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 5000) < 250);
+});

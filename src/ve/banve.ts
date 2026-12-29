@@ -15,7 +15,8 @@ interface Props {
   p: Phong;
   oChung?: O[];      // lỗ cửa phòng bên cạnh đục qua vách chung
   congCu: CongCu;
-  veKieu: 'tuong' | 'daGiac';
+  veKieu: 'tuong' | 'daGiac' | 'net';
+  onNet?: (net: Diem[], khepTu: number) => void;   // vẽ phác: nét tay xong thì nắn thành tường
   hienGoc: boolean;
   onChamGoc: (i: number) => void;
   onChamSoO: (id: string, k: KhoaO) => void;
@@ -84,6 +85,8 @@ export function BanVe(pr: Props) {
   const [kt, setKt] = useState<[number, number]>([0, 0]);
   const [v, setV] = useState<View>({ s: 0.12, tx: 100, ty: 100 });
   const [ve, setVe] = useState<{ tu: Diem; den: Diem; khep: boolean; moi: boolean } | null>(null);
+  const [net, setNet] = useState<Diem[] | null>(null);   // nét tay đang vẽ (vẽ phác)
+  const netR = useRef<Diem[] | null>(null);
   const keoO = useRef<{ id: string; lech: number } | null>(null);
   const keoV = useRef<{ id: string; lech: Diem; dau: Vat; xoay?: { tam: Diem; g0: number; a0: number } } | null>(null);
   const tro = useRef(new Map<number, { x: number; y: number }>());
@@ -194,12 +197,13 @@ export function BanVe(pr: Props) {
   };
 
   const xuong = (e: PointerEvent) => {
-    (e.target as Element).setPointerCapture?.(e.pointerId);
+    try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch { /* con trỏ đã nhả */ }
     const [x, y] = toaDo(e);
+    if (e.isPrimary) tro.current.clear();   // ngón/chuột đầu tiên: bỏ các con trỏ kẹt (mất pointerup)
     tro.current.set(e.pointerId, { x, y });
     daKeo.current = false;
     if (tro.current.size === 2) {           // hai ngón: kéo + thu phóng
-      setVe(null);
+      setVe(null); setNet(null); netR.current = null;
       const [a, b] = [...tro.current.values()];
       pan.current = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, v, kc: Math.hypot(a.x - b.x, a.y - b.y) };
       return;
@@ -210,6 +214,10 @@ export function BanVe(pr: Props) {
       if (p.khep) pr.onNhac('Phòng đã khép. Bấm + Phòng để vẽ phòng khác, hoặc Xoá trắng để vẽ lại.');
       pan.current = { x, y, v };
       return;
+    }
+    if (congCu === 've' && pr.veKieu === 'net') {
+      if (p.tuong.length) { pr.onNhac('Phòng đã có tường. Bấm + Phòng để phác phòng khác, hoặc Xoá trắng để phác lại.'); pan.current = { x, y, v }; return; }
+      netR.current = [q]; setNet([q]); return;
     }
     if (congCu === 've') {
       if (!p.tuong.length) { setVe({ tu: q, den: q, khep: false, moi: true }); return; }
@@ -253,6 +261,7 @@ export function BanVe(pr: Props) {
       return;
     }
     const q = W(x, y);
+    if (netR.current) { netR.current.push(q); setNet(netR.current.slice()); return; }
     if (ve) {
       let den = q, khep = false;
       const [sx, sy] = S(dau);
@@ -295,6 +304,7 @@ export function BanVe(pr: Props) {
       return;
     }
     if (tro.current.size === 1) { const [a] = [...tro.current.values()]; pan.current = { x: a.x, y: a.y, v }; return; }
+    if (netR.current) { const n = netR.current; netR.current = null; setNet(null); if (n.length > 3) pr.onNet?.(n, 40 / v.s); }
     if (ve) {
       const dx = ve.den[0] - ve.tu[0], dy = ve.den[1] - ve.tu[1];
       const L = Math.hypot(dx, dy);
@@ -694,6 +704,7 @@ export function BanVe(pr: Props) {
     veDo.push(html`<circle cx=${cx} cy=${cy} r="7" class="cham-cam" />`);
     if (p.tuong.length >= 2) { const [sx, sy] = S(dau); veDo.push(html`<circle cx=${sx} cy=${sy} r="13" class="vong-xanh" />`); }
   }
+  if (net && net.length > 1) veDo.push(html`<polyline points=${pts(net)} class="net-tay" />`);
   if (ve) {
     const [a, b] = [S(ve.tu), S(ve.den)];
     const L = Math.hypot(ve.den[0] - ve.tu[0], ve.den[1] - ve.tu[1]);
