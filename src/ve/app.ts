@@ -753,7 +753,8 @@ export function App() {
     });
   });
   const latDoc = () => sua((_, ph) => {
-    ph.tuong.forEach(t => { t.huong = Math.atan2(-Math.sin(t.huong), Math.cos(t.huong)); });
+    // Lật gương thì góc rẽ đổi dấu: đảo luôn góc đang giữ, kẻo lần giải sau ép phòng lật ngược lại
+    ph.tuong.forEach(t => { t.huong = Math.atan2(-Math.sin(t.huong), Math.cos(t.huong)); if (t.re !== undefined) t.re = -t.re; });
     (ph.vat || []).forEach(v => {
       if (v.tuong || v.y === undefined) return;
       v.y = 2 * ph.goc[1] - v.y; v.goc = (360 - (v.goc || 0)) % 360; v.lat = !v.lat;
@@ -761,7 +762,7 @@ export function App() {
   });
   const latPhong = () => sua((_, ph) => {
     // Lật trái ↔ phải: đảo hướng ngang, rồi đảo thứ tự để giữ chiều đi
-    ph.tuong.forEach(t => { t.huong = Math.atan2(Math.sin(t.huong), -Math.cos(t.huong)); });
+    ph.tuong.forEach(t => { t.huong = Math.atan2(Math.sin(t.huong), -Math.cos(t.huong)); if (t.re !== undefined) t.re = -t.re; });
     // Lật gương quanh đỉnh A: cửa và đồ gắn tường giữ khoảng cách tới góc đầu; đồ tự do lật toạ độ và hướng
     (ph.vat || []).forEach(v => {
       if (v.tuong || v.x === undefined) return;

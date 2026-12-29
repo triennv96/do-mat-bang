@@ -209,3 +209,18 @@ test('thước laser: đọc số dạng chữ và tự dò cách mã hoá số 
   const b3 = new Uint8Array([0x55, 0x00, 0x30, 0x39]); // 12345 → 1234.5 mm
   assert.ok(doCachDoc(b3, 1235).some(c => c.kieu === 'u16' && c.be && c.heSo === 0.1));
 });
+
+test('phòng đã lật gương (góc giữ còn ngược dấu) sửa số tường không bị lật lại', async () => {
+  const { datDai, khoaGocChan, dinh: dd } = await import('../src/ve/mohinh.ts');
+  const P = Math.PI;
+  const ds: [number, number][] = [[0, 3000], [P / 2, 1500], [0, 2000], [P / 2, 2500], [P, 5000], [-P / 2, 4000]];
+  const p: any = { id: 'p', ten: 'P', goc: [0, 0], khep: true, caoTran: 2700, day: 100, o: [], tuong: ds.map(([h, d], i) => ({ id: 't' + i, huong: h, dai: d, daDo: false })) };
+  khoaGocChan(p);
+  // Lật trái ↔ phải kiểu bản cũ: đổi hướng nhưng KHÔNG đổi góc giữ
+  p.tuong.forEach((t: any) => { t.huong = Math.atan2(Math.sin(t.huong), -Math.cos(t.huong)); });
+  datDai(p, 't2', 1880);
+  gan(p.tuong[1].dai, 1500, 1); gan(p.tuong[3].dai, 2500, 1); gan(p.tuong[5].dai, 4000, 1);
+  gan(p.tuong[0].dai + 1880, p.tuong[4].dai, 1);
+  const y = dd(p).map((d: number[]) => d[1]);
+  assert.ok(Math.min(...y) > -1, 'phòng vẫn nằm dưới đỉnh A như trước');
+});

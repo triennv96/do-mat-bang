@@ -223,8 +223,21 @@ function giaiHe(A: number[][], b: number[]): number[] {
  * (trừ tường đầu làm mốc). Mỗi bước Gauss–Newton lấy thay đổi nhỏ nhất (dài tính mm, hướng quy ra mm).
  * Nếu số đo mâu thuẫn thì giữ góc là chính, trả về số mm còn hở.
  */
+/**
+ * Sửa dữ liệu cũ: phòng đã bị lật gương bằng bản trước, các góc giữ còn ngược dấu với hình đang thấy.
+ * Chỉ sửa khi MỌI góc giữ (không thẳng) đều đúng bằng góc hiện tại nhưng ngược dấu.
+ */
+export function suaGocLat(p: Phong): boolean {
+  const ds = p.tuong.map((t, i) => ({ t, r: goRe(p, i) })).filter(x => x.t.khoaGoc && x.t.re !== undefined && x.r !== null && Math.abs(Math.sin(x.t.re!)) > 1e-3);
+  if (!ds.length) return false;
+  const nguoc = ds.every(x => Math.abs(chuanGoc(x.r! + x.t.re!)) < 0.02 && Math.abs(chuanGoc(x.r! - x.t.re!)) > 0.1);
+  if (nguoc) for (const x of ds) x.t.re = -x.t.re!;
+  return nguoc;
+}
+
 export function giaiKhep(p: Phong, giu?: string): number {
   if (!p.khep || p.tuong.length < 3) return 0;
+  suaGocLat(p);
   const T = p.tuong, n = T.length;
   const L = Math.max(500, T.reduce((s, t) => s + t.dai, 0) / n);
   const KG = 30 * L;                                   // trọng số ràng buộc góc
