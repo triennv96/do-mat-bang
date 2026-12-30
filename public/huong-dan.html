@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hướng dẫn · Đo mặt bằng</title>
+<link rel="icon" href="./icons/icon-192.png">
+<style>
+:root{--cam:#e8742a;--cam-nhat:#fdf0e6;--chu:#1f2328;--mo:#6b7179;--vien:#e6e8eb;--nen:#f6f7f9;--xanh:#1d5e8c}
+*{box-sizing:border-box}
+body{margin:0;font:15.5px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--chu);background:var(--nen)}
+a{color:var(--cam)}
+.khung{max-width:920px;margin:0 auto;padding:22px 16px 70px}
+.dau{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.logo{width:48px;height:48px;border-radius:12px;background:var(--cam);display:grid;place-items:center;flex:none}
+.dau h1{font-size:24px;margin:0 0 2px;line-height:1.25}
+.dau p{margin:0;color:var(--mo);font-size:14.5px}
+.dau .nut{margin-left:auto;flex:none}
+.nut{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--vien);background:#fff;border-radius:999px;padding:6px 14px;font:600 13px inherit;color:var(--chu);cursor:pointer;text-decoration:none}
+.nut.cam{background:var(--cam);border-color:var(--cam);color:#fff}
+.tab{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--chu);margin:10px 0 16px;scrollbar-width:none}
+.tab button{border:0;background:none;padding:8px 14px;font:600 14px inherit;color:var(--mo);border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap}
+.tab button.chon{background:var(--chu);color:#fff}
+.trang{display:none}.trang.chon{display:block}
+.the{background:#fff;border:1px solid var(--vien);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 8px;padding-left:10px;border-left:3px solid var(--cam)}
+h3{font-size:15px;margin:14px 0 4px}
+ul{padding-left:20px;margin:6px 0}li{margin:2px 0}
+.k{display:inline-block;border:1px solid #d8dbe0;border-bottom-width:2px;border-radius:6px;padding:0 6px;font:600 12.5px ui-monospace,Menlo,monospace;background:#fafbfc;white-space:nowrap}
+.n{display:inline-block;background:var(--cam-nhat);color:#b5531a;border-radius:6px;padding:0 6px;font-weight:650;white-space:nowrap}
+.luoi4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.luoi4 div{background:var(--nen);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.luoi4 b{display:block;margin-bottom:2px}
+.minh{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;padding:10px 0}
+.chu-giai{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:12.5px;color:var(--mo)}
+.chu-giai span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--m)}
+.buoc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.buoc>div{background:#fff;border:1px solid var(--vien);border-radius:14px;overflow:hidden}
+.buoc svg{display:block;width:100%;height:auto;background:#eef3f8}
+.buoc .nd{padding:10px 14px 14px;font-size:14px}
+.buoc .so{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--chu);color:#fff;font-size:12px;font-weight:700;margin-right:6px}
+.buoc h3{margin:0 0 4px;display:flex;align-items:center}
+details{border-bottom:1px solid var(--vien);padding:4px 0}
+details:last-child{border-bottom:0}
+summary{cursor:pointer;font-weight:650;padding:8px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::after{content:'+';color:var(--cam);font-weight:800}
+details[open] summary::after{content:'–'}
+details .nd{padding:0 0 10px;font-size:14.5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 8px;border-bottom:1px solid var(--vien);vertical-align:top;text-align:left}
+td:first-child{width:36%;font-weight:600}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mo);background:var(--nen)}
+.meo{background:#eef7ee;border-left:3px solid #3a9d4b;border-radius:8px;padding:10px 14px;margin:8px 0}
+.luu-y{background:#fff6e8;border-left:3px solid var(--cam);border-radius:8px;padding:10px 14px;margin:8px 0}
+.chan{margin-top:26px;font-size:13px;color:var(--mo);text-align:center}
+@media (max-width:760px){.minh .mui{transform:rotate(90deg)}.minh{flex-direction:column;gap:8px}.luoi4{grid-template-columns:1fr 1fr}.buoc{grid-template-columns:1fr}.dau h1{font-size:20px}.dau .nut span{display:none}td:first-child{width:42%}}
+@media print{body{background:#fff}.tab,.dau .nut,.chan{display:none}.trang{display:block!important;page-break-before:always}.trang:first-of-type{page-break-before:auto}details{display:block}details .nd{display:block}summary::after{content:''}.the{border:0;padding:0}}
+</style></head><body><div class="khung">
+
+<div class="dau">
+  <div class="logo"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 12h8v8M12 4v4"/></svg></div>
+  <div><h1>Đo mặt bằng — hướng dẫn sử dụng</h1>
+  <p>Đi khảo sát bằng điện thoại: vẽ phòng, gõ số đo, đặt cửa, cột, cầu thang, ổ điện… rồi xem 3D, mặt đứng, tổng kết vật tư và dự toán ngay tại công trình.</p></div>
+  <button class="nut" onclick="window.print()">🖨 <span>In</span></button>
+</div>
+<a class="nut cam" href="./">← Mở app Đo mặt bằng</a>
+
+<nav class="tab" role="tablist">
+  <button class="chon" data-t="tq">Tổng quan</button>
+  <button data-t="cd">Cách dùng</button>
+  <button data-t="nut">Nút &amp; bảng</button>
+  <button data-t="phim">Phím &amp; mẹo</button>
+  <button data-t="hd">Hỏi đáp</button>
+</nav>
+
+<!-- ============ TỔNG QUAN ============ -->
+<section class="trang chon" id="tq">
+<div class="the">
+<h2>App này dùng để làm gì?</h2>
+<ul>
+<li>Thay cho tờ giấy ghi số khi đi đo nhà: vẽ phòng và gõ số <b>ngay tại chỗ</b>, tường tự vuông góc, số nào chưa đo app tự đánh dấu.</li>
+<li>Đặt cửa, cửa sổ, cột, cầu thang, ổ điện, thiết bị vệ sinh, nội thất… đúng vị trí trên tường.</li>
+<li>Từ số đo, app tự tính diện tích sàn, chu vi, chân tường (đã trừ cửa), diện tích tường cần ốp/sơn và lập dự toán theo bảng giá của bạn.</li>
+<li>Xem 3D, mặt đứng từng tường, ghép nhiều phòng thành cả tầng, nhiều tầng.</li>
+<li><b>Không cần đăng nhập</b> vẫn dùng được, mất mạng vẫn đo. Đăng nhập Google thì công trình lưu theo tài khoản, mở máy nào cũng thấy và gửi được cho người khác.</li>
+</ul>
+<div class="luoi4">
+  <div><b>✏️ Vẽ nhanh</b>Chạm từng góc, vẽ tay một nét, hoặc chọn sẵn chữ nhật, chữ L.</div>
+  <div><b>📏 Không sót số</b>Đo lần lượt dẫn từng chỗ còn thiếu, báo lệch khi phòng chưa khép.</div>
+  <div><b>🚪 Đủ món</b>Cửa, cột, cầu thang, điện, nước, nội thất… chia theo nhóm.</div>
+  <div><b>🧊 3D &amp; dự toán</b>Xem 3D cả tầng theo sắp xếp, tổng kết vật tư, ra tiền.</div>
+</div>
+</div>
+
+<div class="the">
+<div class="minh">
+  <svg viewBox="0 0 220 170" width="240"><rect x="0" y="0" width="220" height="170" rx="10" fill="#f6f7f9"/>
+    <path d="M30 30h150v70h-60v45H30z" fill="#fffdf8" stroke="#1f2328" stroke-width="5" stroke-linejoin="round"/>
+    <text x="105" y="22" font-size="11" text-anchor="middle" fill="#1d7a3a" font-weight="700">4200</text>
+    <text x="18" y="90" font-size="11" text-anchor="middle" fill="#1d7a3a" font-weight="700" transform="rotate(-90 18 90)">3600</text>
+    <rect x="45" y="142" width="34" height="6" fill="#e8742a"/><path d="M45 145a34 34 0 0 1 34-34" fill="none" stroke="#e8742a" stroke-width="1.5"/>
+    <rect x="120" y="26" width="40" height="8" fill="#9ec9e6"/>
+  </svg>
+  <svg class="mui" viewBox="0 0 40 20" width="40"><path d="M2 10h32M28 4l6 6-6 6" fill="none" stroke="#6b7179" stroke-width="2.5"/></svg>
+  <svg viewBox="0 0 220 170" width="240"><rect x="0" y="0" width="220" height="170" rx="10" fill="#f6f7f9"/>
+    <path d="M40 110l70 35 70-35-70-35z" fill="#d9bf98"/>
+    <path d="M40 110V60l70-35v50z" fill="#e9e7e3" stroke="#c9c6c0"/><path d="M110 75V25l70 35v50z" fill="#dcdad5" stroke="#c9c6c0"/>
+    <path d="M60 100V75l18-9v25z" fill="#a77b52"/><path d="M130 72l25 12v-18l-25-12z" fill="#9ec9e6"/>
+  </svg>
+</div>
+<div class="chu-giai"><span style="--m:#1f2328">Tường vẽ trên mặt bằng</span><span style="--m:#1d7a3a">Số đo (mm)</span><span style="--m:#e8742a">Cửa đi</span><span style="--m:#9ec9e6">Cửa sổ</span><span style="--m:#d9bf98">Phòng dựng 3D</span></div>
+</div>
+
+<div class="the"><h2>6 bước cơ bản</h2>
+<div class="buoc">
+ <div><svg viewBox="0 0 240 120"><rect x="20" y="18" width="200" height="86" rx="10" fill="#fff" stroke="#c9ced6"/><rect x="34" y="32" width="90" height="12" rx="6" fill="#e8742a"/><rect x="34" y="54" width="172" height="10" rx="5" fill="#e6e8eb"/><rect x="34" y="72" width="120" height="10" rx="5" fill="#e6e8eb"/><text x="79" y="42" font-size="9" fill="#fff" text-anchor="middle" font-weight="700">+ Công trình mới</text></svg>
+  <div class="nd"><h3><span class="so">1</span>Tạo công trình</h3>Mở app, bấm <span class="n">☰</span> › <span class="n">＋ Công trình mới</span>. Chạm tên công trình ở đầu trang để sửa tên, tên khách, <b>cao trần</b>, <b>dày tường</b>.</div></div>
+ <div><svg viewBox="0 0 240 120"><path d="M50 25h140v75H50z" fill="#fffdf8" stroke="#1f2328" stroke-width="5"/><circle cx="50" cy="25" r="7" fill="#3a9d4b"/><circle cx="190" cy="25" r="5" fill="#1f2328"/><circle cx="190" cy="100" r="5" fill="#1f2328"/><circle cx="50" cy="100" r="5" fill="#1f2328"/><path d="M112 62l8 8 14-16" fill="none" stroke="#3a9d4b" stroke-width="4"/></svg>
+  <div class="nd"><h3><span class="so">2</span>Vẽ tường</h3>Chọn <span class="n">Vẽ</span> ở thanh dưới, chạm lần lượt từng góc — tường tự vuông. Chạm lại góc đầu để khép phòng. Phòng vuông vức thì chọn <span class="n">Chữ nhật</span> / <span class="n">Chữ L</span>; muốn nhanh nữa thì <span class="n">✎ Nét</span> vẽ tay một vòng.</div></div>
+ <div><svg viewBox="0 0 240 120"><path d="M30 30h110v60H30z" fill="#fffdf8" stroke="#1f2328" stroke-width="4"/><path d="M30 30h110" stroke="#e8742a" stroke-width="6"/><text x="85" y="22" font-size="11" text-anchor="middle" font-weight="700" fill="#e8742a">3600</text><rect x="156" y="22" width="70" height="80" rx="8" fill="#fff" stroke="#c9ced6"/><g fill="#e6e8eb"><rect x="164" y="40" width="16" height="12" rx="3"/><rect x="183" y="40" width="16" height="12" rx="3"/><rect x="202" y="40" width="16" height="12" rx="3"/><rect x="164" y="56" width="16" height="12" rx="3"/><rect x="183" y="56" width="16" height="12" rx="3"/><rect x="202" y="56" width="16" height="12" rx="3"/></g><rect x="164" y="76" width="54" height="16" rx="4" fill="#e8742a"/><text x="191" y="33" font-size="9" text-anchor="middle" font-weight="700">3600</text></svg>
+  <div class="nd"><h3><span class="so">3</span>Gõ số đo</h3>Chạm vào con số của một tường để mở bàn phím, gõ mm rồi <span class="n">› Kế</span> sang tường tiếp, <span class="n">✓ Xong</span> để dừng. Số chưa đo có dấu <b>≈</b> (ước theo hình).</div></div>
+ <div><svg viewBox="0 0 240 120"><path d="M30 25h180v75H30z" fill="#fffdf8" stroke="#1f2328" stroke-width="4"/><rect x="70" y="96" width="44" height="8" fill="#e8742a"/><path d="M70 100a44 44 0 0 1 44-44" fill="none" stroke="#e8742a" stroke-width="1.5"/><rect x="140" y="21" width="50" height="8" fill="#9ec9e6"/><rect x="30" y="25" width="14" height="14" fill="#2b2f33"/><circle cx="205" cy="62" r="6" fill="#fff3c4" stroke="#b58a00"/></svg>
+  <div class="nd"><h3><span class="so">4</span>Đặt cửa, cột, đồ</h3>Chọn <span class="n">Đặt</span>, chọn nhóm (Điện, Nước, Kết cấu, Nội thất…) và món. Chạm lên tường, kéo dọc tường hoặc gõ khoảng cách, rồi <span class="n">✓</span>. Cột ở góc dùng công cụ <span class="n">Cột</span>.</div></div>
+ <div><svg viewBox="0 0 240 120"><rect x="20" y="16" width="200" height="90" rx="10" fill="#fff" stroke="#c9ced6"/><g font-weight="800" text-anchor="middle"><text x="60" y="52" font-size="18">92%</text><text x="120" y="52" font-size="18" fill="#e8742a">2</text><text x="180" y="52" font-size="18">0</text></g><g font-size="8" fill="#6b7179" text-anchor="middle"><text x="60" y="64">đã có số</text><text x="120" y="64">còn thiếu</text><text x="180" y="64">mâu thuẫn</text></g><rect x="36" y="78" width="168" height="16" rx="8" fill="#e8742a"/><text x="120" y="89" font-size="9" fill="#fff" text-anchor="middle" font-weight="700">Đo lần lượt chỗ còn thiếu</text></svg>
+  <div class="nd"><h3><span class="so">5</span>Soát số đo</h3>Bấm <span class="n">Tổng kết</span> xem bao nhiêu tường đã có số, chỗ còn thiếu, chỗ lệch. Bấm <span class="n">Đo lần lượt</span>: app dẫn đi từng chỗ cần đo, chỗ nào chưa cần thì <span class="n">Bỏ qua</span>.</div></div>
+ <div><svg viewBox="0 0 240 120"><path d="M60 80l60 28 60-28-60-28z" fill="#d9bf98"/><path d="M60 80V40l60-28v40z" fill="#e9e7e3" stroke="#c9c6c0"/><path d="M120 52V12l60 28v40z" fill="#dcdad5" stroke="#c9c6c0"/><rect x="190" y="70" width="40" height="34" rx="6" fill="#fff" stroke="#c9ced6"/><text x="210" y="91" font-size="10" text-anchor="middle" font-weight="700" fill="#e8742a">₫</text></svg>
+  <div class="nd"><h3><span class="so">6</span>Xem 3D, xuất, dự toán</h3>Bấm <span class="n">3D</span> để xem phòng (hoặc cả tầng khi đang <span class="n">Sắp xếp</span>). Trong <span class="n">☰</span> có Dự toán, Bảng giá, Lưu ảnh mặt bằng, Xuất file và Gửi cho người khác.</div></div>
+</div></div>
+</section>
+
+<!-- ============ CÁCH DÙNG ============ -->
+<section class="trang" id="cd"><div class="the">
+<details open><summary>Bắt đầu một công trình</summary><div class="nd">
+<ul><li><span class="n">☰</span> › <span class="n">＋ Công trình mới</span>. Công trình cũ nằm trong danh sách <b>Công trình đã đo</b> ở cuối menu, chạm để mở lại.</li>
+<li>Chạm tên công trình ở đầu trang để sửa tên, khách hàng, cao trần, dày tường mặc định. Phòng mới sẽ lấy theo các số này.</li>
+<li>Mọi thay đổi tự lưu trên máy. Nút <span class="n">↶</span> hoàn tác, <span class="n">↷</span> làm lại.</li></ul></div></details>
+
+<details><summary>Đăng nhập để lưu theo tài khoản</summary><div class="nd">
+<ul><li><span class="n">☰</span> › <span class="n">Đăng nhập Google</span>. App chỉ lấy email, tên và ảnh đại diện.</li>
+<li>Đã đăng nhập thì công trình được đẩy lên tài khoản; mở app trên máy khác cùng tài khoản là thấy. Biểu tượng ☁ ở đầu trang cho biết đã lưu hay đang lưu.</li>
+<li>Không đăng nhập vẫn đo bình thường, dữ liệu chỉ nằm trên máy đó — nhớ <b>Xuất file công trình</b> để giữ bản sao.</li></ul></div></details>
+
+<details><summary>Vẽ tường một phòng</summary><div class="nd">
+<ul><li>Chọn <span class="n">Vẽ</span> (phím <span class="k">W</span>), kiểu <span class="n">Tường</span>: chạm từng góc theo chiều đi quanh phòng. Tường bắt về hướng ngang/dọc nên luôn vuông.</li>
+<li>Chạm lại góc đầu để khép phòng — khép rồi mới có diện tích, sàn và 3D.</li>
+<li><span class="n">Đa giác</span>: chạm từng đỉnh tự do, dùng cho phòng méo nhiều.</li>
+<li><span class="n">Chữ nhật</span>, <span class="n">Chữ L</span>, <span class="n">Mẫu ▾</span>: tạo sẵn khung rồi chỉ việc gõ số.</li>
+<li><span class="n">Xoá trắng</span>: xoá hết tường của phòng để vẽ lại. Bấm vào một tường đơn rồi <span class="n">Xoá</span> để bỏ riêng cạnh đó và vẽ tiếp từ chỗ hở.</li></ul></div></details>
+
+<details><summary>Vẽ phác bằng tay (Nét)</summary><div class="nd">
+<ul><li>Trong <span class="n">Vẽ</span> chọn <span class="n">✎ Nét</span>, vẽ một vòng quanh phòng bằng ngón tay. Nhấc tay là app nắn thành các tường thẳng, ngang/dọc; điểm cuối gần điểm đầu thì tự khép.</li>
+<li>Hình nắn ra chỉ là khung — số đo vẫn là ước (≈), gõ số thật sau.</li>
+<li>Dùng hai ngón để kéo, phóng bản vẽ trong khi phác.</li></ul></div></details>
+
+<details><summary>Nhập số đo từng tường</summary><div class="nd">
+<ul><li>Chạm con số của tường (hoặc chọn tường rồi <span class="n">Sửa số</span>) để mở bàn phím. Số đo là <b>mặt trong</b> tường, tính bằng mm.</li>
+<li><span class="n">› Kế</span> lưu rồi chuyển sang tường tiếp; <span class="n">✓ Xong</span> lưu và quay về tường vừa sửa.</li>
+<li>Số đen đậm là đã đo, số xám có <b>≈</b> là ước theo hình. Khi đủ số, app tự tính cạnh còn lại; nếu các số không khép được, app báo lệch bao nhiêu mm.</li>
+<li>Gõ nhầm thì chọn tường › <span class="n">⋯</span> › <span class="n">Bỏ số đo</span> để cho app tự tính lại.</li></ul></div></details>
+
+<details><summary>Tường không thẳng, phòng không vuông</summary><div class="nd">
+<ul><li><b>Điểm đo</b>: chọn tường › <span class="n">⋯</span> › <span class="n">＋ Điểm đo</span>, gõ khoảng cách từ góc. Tường được chia đôi, nhập góc ở điểm này cho tường gãy.</li>
+<li><b>Góc xiên</b>: chạm nhãn góc (90°…) trên bản vẽ để gõ góc thật, hoặc dùng <span class="n">Chỉnh góc / tường xiên</span> trong bảng phòng.</li>
+<li><b>Đo chéo</b>: phòng 4 cạnh trở lên đã khép thì đo thêm đường chéo, app tự nắn lại góc cho khớp.</li></ul></div></details>
+
+<details><summary>Đo lần lượt</summary><div class="nd">
+<ul><li>Bấm <span class="n">Đo lần lượt</span> (phím <span class="k">N</span>): app mở bàn phím cho từng chỗ còn thiếu — tường trước, rồi đến cửa, đồ vật. Chỗ đang hỏi được tô sáng trên bản vẽ.</li>
+<li>Chỗ chưa cần đo thì <span class="n">Bỏ qua ›</span>. Hết chỗ thiếu, app báo đã đủ.</li></ul></div></details>
+
+<details><summary>Đo bằng thước laser Bluetooth</summary><div class="nd">
+<ul><li>Bấm biểu tượng <span class="n">Bluetooth</span> ở đầu trang, chọn thước. Cần trình duyệt hỗ trợ Web Bluetooth (Chrome trên Android, máy tính; trên iPhone dùng app trình duyệt có hỗ trợ Bluetooth).</li>
+<li>Khi bàn phím số đang mở, bấm đo trên thước là số tự điền vào ô đang hỏi.</li></ul></div></details>
+
+<details><summary>Đặt cửa, cửa sổ, ổ điện, đồ đạc</summary><div class="nd">
+<ul><li>Chọn <span class="n">Đặt</span> (phím <span class="k">1</span>–<span class="k">7</span>). Hàng trên là nhóm: <b>Điện, Nước, Kết cấu, Nội thất, Thiết bị, Trang trí</b>; ô <span class="n">Tìm món…</span> để gõ tên.</li>
+<li>Chọn món ở hàng dưới, chạm lên tường: món bám tường, kéo dọc để dời. Gõ khoảng cách từ góc rồi <span class="n">✓</span> (<span class="k">Enter</span>) để đặt.</li>
+<li>Món đứng tự do (giường, tủ…) kéo đến đâu đặt đến đó, gần tường tự áp sát.</li></ul></div></details>
+
+<details><summary>Thông tin cửa và phiếu cửa</summary><div class="nd">
+<ul><li>Chạm vào cửa để mở bảng: cách góc đầu, rộng, cách góc cuối, cao, cách sàn — mỗi số có màu cho biết đã đo, tự tính hay ước.</li>
+<li>Chọn kiểu mở (quay, trượt, cố định), số cánh, chất liệu, mã cửa, ghi chú. <span class="k">Q</span> đổi chiều mở, <span class="k">⇧Q</span> lật bản lề.</li>
+<li>Tổng kết có <b>Phiếu cửa</b>: mỗi cửa một trang để in hoặc gửi thợ.</li></ul></div></details>
+
+<details><summary>Cột ở góc và giữa tường</summary><div class="nd">
+<ul><li>Chọn <span class="n">Cột</span> (phím <span class="k">C</span>) khi phòng đã khép. Mỗi góc hiện một nút vuông — chạm để bật/tắt cột ở góc đó.</li>
+<li><span class="n">Đưa ra mọi góc</span> / <span class="n">Thu mọi góc</span> làm một lần cho cả phòng; <span class="n">Hỏi từng góc</span> đi qua từng góc để gõ kích thước cột.</li>
+<li><span class="n">＋ Cột rời</span> đặt cột giữa tường hoặc giữa phòng. Cột và Đặt là hai chế độ riêng, chuyển qua lại bình thường.</li></ul></div></details>
+
+<details><summary>Cầu thang</summary><div class="nd">
+<ul><li>Đặt › nhóm Kết cấu › Cầu thang. Chạm cầu thang để chỉnh số bậc, bề rộng, chiếu nghỉ, chiều lên và lan can (kính, song hoặc không).</li>
+<li>Nút <span class="n">Mặt cắt</span> vẽ mặt cắt cầu thang để xem gầm.</li>
+<li>Trong 3D, cầu thang hiện bậc nổi, cốn răng cưa, lan can và tay vịn.</li></ul></div></details>
+
+<details><summary>Sửa, xoay, nhân bản, xoá</summary><div class="nd">
+<ul><li>Chạm một món (cửa, đồ, phòng) để chọn. Trên điện thoại hiện thẻ gọn ở dưới: Sửa số, Xoay, Lật, Nhân bản, Ghi chú/Ảnh, Xoá. Bấm <span class="n">⋯</span> để mở bảng đầy đủ.</li>
+<li>Kéo trên bản vẽ để dời; chạm các số khoảng cách quanh món để dời đúng số.</li></ul></div></details>
+
+<details><summary>Nhà nhiều phòng: Sắp xếp</summary><div class="nd">
+<ul><li><span class="n">＋ Phòng</span> để thêm phòng; các phòng hiện thành chip ở đầu trang. Chạm chip đang chọn (<span class="n">Phòng 1 ⋯</span>) để mở bảng phòng: tên, màu, trần, dày tường, nhân bản, xoay, lật, xoá.</li>
+<li><span class="n">🧩 Sắp xếp</span>: kéo các phòng ghép vào nhau, chạm vách là tự hít chung vách. Cửa trên vách chung dùng chung cho hai phòng.</li>
+<li>Đang Sắp xếp mà bấm <span class="n">3D</span> thì app dựng cả tầng đúng như đã ghép.</li></ul></div></details>
+
+<details><summary>Nhà nhiều tầng</summary><div class="nd">
+<ul><li>Trong Sắp xếp có hàng <span class="n">Tầng 1</span> · <span class="n">＋ Tầng</span> · <span class="n">Lên tầng</span> / <span class="n">Xuống tầng</span>. Mỗi tầng có phòng riêng, sắp xếp riêng.</li></ul></div></details>
+
+<details><summary>Mặt đứng</summary><div class="nd">
+<ul><li>Chọn tường › <span class="n">Mặt đứng</span>: xem tường như nhìn thẳng vào, có cửa, ổ điện, đồ gắn tường và kích thước cao/ngang. Chạm số để sửa, chuyển sang tường kế ngay trong mặt đứng.</li></ul></div></details>
+
+<details><summary>Hoàn thiện: trần, tường, sàn</summary><div class="nd">
+<ul><li>Nút <span class="n">H.thiện</span> (điện thoại) bung ra <b>Trần · Tường · Sàn</b>; trên máy tính có trong bảng phòng.</li>
+<li>Chọn vật liệu sàn, ốp tường trong/ngoài, kiểu trần. App tính diện tích sàn, tường đã trừ cửa, chân tường đã trừ cửa đi để ra vật tư.</li></ul></div></details>
+
+<details><summary>Mức hiện kích thước DIM 0–3</summary><div class="nd">
+<ul><li><b>DIM 0</b>: chỉ ghi số lòng trong sát mép tường, không kẻ đường.</li>
+<li><b>DIM 1</b>: đường kích thước lòng trong mỗi cạnh, ghi ngoài tường.</li>
+<li><b>DIM 2</b>: thêm chuỗi chia đoạn theo cửa, đồ gắn tường.</li>
+<li><b>DIM 3</b>: thêm kích thước phủ bì (mép ngoài) và cao trần. Chạm số phủ bì để gõ — app trừ bề dày tường rồi ghi vào lòng trong.</li>
+<li>Đổi mức bằng nút <span class="n">DIM</span> tròn (điện thoại), thanh DIM 0·1·2·3 (máy tính) hoặc phím <span class="k">D</span>.</li></ul></div></details>
+
+<details><summary>Xem 3D</summary><div class="nd">
+<ul><li>Bấm <span class="n">3D</span>. Một ngón xoay, hai ngón kéo/phóng; nút bên phải để xoay, phóng, nhìn từ trên, về mặc định. Tường gần mắt tự mờ để nhìn vào trong.</li>
+<li>Nút <span class="n">🧩 Sắp xếp</span> trong 3D: bật để dựng cả tầng, tắt để chỉ xem phòng đang mở.</li>
+<li><span class="n">2D</span> hoặc <span class="n">✕</span> để quay lại mặt bằng.</li></ul></div></details>
+
+<details><summary>Khảo sát: chụp ảnh, ghim, đo 2 điểm</summary><div class="nd">
+<ul><li>Nút <span class="n">Khảo sát</span> bung ra <b>Chụp · Ghim · Đo 2 điểm</b>.</li>
+<li><b>Chụp</b>: ảnh, ghi âm, bản vẽ tay gắn vào phòng. <b>Ghim</b>: chạm một chỗ trên mặt bằng để đánh dấu kèm ảnh/ghi chú. <b>Đo 2 điểm</b>: chạm hai điểm để biết khoảng cách.</li>
+<li>Mọi tệp đính kèm xem lại ở <span class="n">☰</span> › <span class="n">Đính kèm</span>.</li></ul></div></details>
+
+<details><summary>Tổng kết, dự toán, bảng giá</summary><div class="nd">
+<ul><li><span class="n">Tổng kết</span> (phím <span class="k">G</span>): % tường đã có số, chỗ còn thiếu, mâu thuẫn, đính kèm; từng phòng có diện tích, chu vi, chân tường, tường, vật liệu, đồ đã đặt.</li>
+<li><span class="n">☰</span> › <span class="n">Bảng giá</span>: nhập đơn giá vật liệu, nhân công của bạn. <span class="n">Dự toán</span> tự nhân khối lượng với đơn giá.</li></ul></div></details>
+
+<details><summary>Gửi công trình, người đo &amp; người vẽ</summary><div class="nd">
+<ul><li>Cần đăng nhập. <span class="n">☰</span> › <span class="n">Gửi người vẽ/đo</span>: nhập email người nhận, chọn cho xem hoặc cho sửa.</li>
+<li>Người nhận mở <span class="n">Hộp nhận</span> để nhận công trình. <span class="n">Đã gửi cho ai</span> để xem và thu hồi.</li></ul></div></details>
+
+<details><summary>Lưu ảnh, xuất và mở file</summary><div class="nd">
+<ul><li><span class="n">Lưu ảnh mặt bằng (PNG)</span> để gửi Zalo, in.</li>
+<li><span class="n">Xuất file công trình (.json)</span> giữ toàn bộ số đo kèm ảnh, ghi âm; <span class="n">Mở file công trình…</span> để nạp lại trên máy khác.</li></ul></div></details>
+</div></section>
+
+<!-- ============ NÚT & BẢNG ============ -->
+<section class="trang" id="nut">
+<div class="the"><h2>Đầu trang</h2><table>
+<tr><td>☰</td><td>Menu công trình: đăng nhập, công trình mới, cài đặt, dự toán, bảng giá, hoàn thiện, đính kèm, gửi, lưu ảnh, xuất/mở file, danh sách công trình, hướng dẫn.</td></tr>
+<tr><td>Tên công trình</td><td>Chạm để sửa tên, khách, cao trần, dày tường.</td></tr>
+<tr><td>☁</td><td>Trạng thái lưu lên tài khoản; chưa đăng nhập thì bấm để đăng nhập.</td></tr>
+<tr><td>Bluetooth</td><td>Nối thước laser.</td></tr>
+<tr><td>↶ · ↷</td><td>Hoàn tác · làm lại.</td></tr>
+<tr><td>⚙</td><td>Cài đặt công trình.</td></tr>
+<tr><td>2D · 3D · Sắp xếp · Mặt cắt</td><td>(Máy tính) Đổi cách xem. Trên điện thoại: 3D ở cột nút tròn, Sắp xếp và Mặt cắt ở hàng chip phòng.</td></tr>
+<tr><td>DIM 0 · 1 · 2 · 3</td><td>Mức hiện kích thước.</td></tr>
+<tr><td>Chip phòng · ＋ Phòng</td><td>Chuyển phòng; chạm phòng đang chọn để mở bảng phòng.</td></tr>
+</table></div>
+<div class="the"><h2>Thanh chế độ (dưới cùng trên điện thoại, bên trái trên máy tính)</h2><table>
+<tr><td>Chọn</td><td>Chạm để chọn tường, phòng, cửa, đồ; chạm số để sửa nhanh; kéo nền để dời, chụm để phóng.</td></tr>
+<tr><td>Vẽ</td><td>Tường · Nét · Đa giác · Chữ nhật · Chữ L · Mẫu · Xoá trắng · Đo 2 điểm.</td></tr>
+<tr><td>Đặt</td><td>Đặt cửa và các món theo nhóm.</td></tr>
+<tr><td>Cột</td><td>Cột ở góc, cột rời.</td></tr>
+<tr><td>Đo lần lượt</td><td>Đi qua từng chỗ còn thiếu số.</td></tr>
+<tr><td>Tổng kết</td><td>Bảng tổng hợp, chỗ thiếu, phiếu cửa, dự toán.</td></tr>
+</table></div>
+<div class="the"><h2>Cột nút tròn bên phải (điện thoại)</h2><table>
+<tr><td>Khảo sát</td><td>Bung Chụp · Ghim · Đo 2 điểm.</td></tr>
+<tr><td>H.thiện</td><td>Bung Trần · Tường · Sàn.</td></tr>
+<tr><td>DIM</td><td>Bấm lần lượt DIM 0 → 1 → 2 → 3.</td></tr>
+<tr><td>3D</td><td>Xem 3D phòng (cả tầng nếu đang Sắp xếp).</td></tr>
+<tr><td>⛶</td><td>Thu bản vẽ vừa màn hình.</td></tr>
+</table></div>
+<div class="the"><h2>Thẻ khi chọn</h2><table>
+<tr><td>Tường</td><td>Số đo (chạm để sửa) · Tường kế · Đặt cửa · Sửa số · Mặt đứng · Ghi chú/Ảnh · ⋯ thêm: điểm đo, góc, bỏ số đo, xoá.</td></tr>
+<tr><td>Phòng</td><td>Diện tích · Cột góc đưa ra · Sửa số · Xoay · Lật · Nhân bản · Ghi chú/Ảnh · Xoá.</td></tr>
+<tr><td>Cửa</td><td>5 số đo · kiểu mở · số cánh · chất liệu · mã · ghi chú.</td></tr>
+<tr><td>Đồ vật</td><td>Khoảng cách, kích thước, cỡ nhanh, ghi chú.</td></tr>
+<tr><td>Bàn phím số</td><td>Số đo mm · ⌫ · › Kế (lưu, sang chỗ tiếp) · ✓ Xong · ✕ đóng.</td></tr>
+</table></div>
+<div class="the"><h2>Màu số đo</h2><table>
+<tr><td>Đen đậm</td><td>Số đã đo.</td></tr>
+<tr><td>Xanh</td><td>Tự tính từ các số khác.</td></tr>
+<tr><td>Xám, có ≈</td><td>Ước theo hình vẽ — còn cần đo.</td></tr>
+</table></div>
+</section>
+
+<!-- ============ PHÍM & MẸO ============ -->
+<section class="trang" id="phim">
+<div class="the"><h2>Phím tắt (máy tính, bàn phím rời)</h2><table>
+<tr><th>Phím</th><th>Việc</th></tr>
+<tr><td><span class="k">Space</span></td><td>Chế độ Chọn</td></tr>
+<tr><td><span class="k">W</span></td><td>Vẽ</td></tr>
+<tr><td><span class="k">1</span>–<span class="k">7</span></td><td>Đặt (chọn nhóm món)</td></tr>
+<tr><td><span class="k">C</span></td><td>Cột</td></tr>
+<tr><td><span class="k">N</span></td><td>Đo lần lượt</td></tr>
+<tr><td><span class="k">G</span></td><td>Tổng kết</td></tr>
+<tr><td><span class="k">D</span></td><td>Đổi mức DIM</td></tr>
+<tr><td><span class="k">Enter</span></td><td>Sửa số tường đang chọn · ✓ khi đang đặt</td></tr>
+<tr><td><span class="k">Tab</span></td><td>Sang tường kế</td></tr>
+<tr><td><span class="k">Q</span> · <span class="k">⇧Q</span></td><td>Xoay · lật (phòng, cửa, đồ)</td></tr>
+<tr><td><span class="k">Ctrl</span>+<span class="k">D</span></td><td>Nhân bản</td></tr>
+<tr><td><span class="k">E</span> / <span class="k">Delete</span></td><td>Xoá món đang chọn</td></tr>
+<tr><td><span class="k">Ctrl</span>+<span class="k">Z</span> · <span class="k">Ctrl</span>+<span class="k">⇧</span>+<span class="k">Z</span></td><td>Hoàn tác · làm lại</td></tr>
+<tr><td><span class="k">Esc</span></td><td>Huỷ / đóng bảng đang mở</td></tr>
+</table></div>
+<div class="the"><h2>💡 Mẹo</h2>
+<div class="meo">Đo theo một chiều cố định (thuận kim đồng hồ) và vẽ cùng chiều đó — <span class="n">› Kế</span> sẽ đi đúng thứ tự bạn đo.</div>
+<div class="meo">Phòng vuông chỉ cần đo đủ các cạnh trừ một; cạnh cuối app tự tính (số xanh). Đo thêm cạnh đó để kiểm: lệch nhiều là có góc không vuông.</div>
+<div class="meo">Chưa biết kích thước chính xác thì cứ vẽ và đặt món trước, rồi dùng <span class="n">Đo lần lượt</span> để đi đo một lượt cho hết.</div>
+<div class="meo">Đặt cửa xong mới đo khoảng cách: chạm các số quanh cửa trên bản vẽ để gõ, không cần mở bảng.</div>
+<div class="meo">Nhà nhiều phòng: vẽ từng phòng riêng, đo xong mới vào <span class="n">Sắp xếp</span> ghép lại — vách chung tự hít.</div>
+</div>
+<div class="the"><h2>⚠ Lưu ý</h2>
+<div class="luu-y">Số đo là <b>lòng trong</b> (mặt trong tường). Muốn ghi theo mép ngoài thì bật DIM 3 và gõ vào số phủ bì.</div>
+<div class="luu-y">Chưa đăng nhập thì xoá dữ liệu trình duyệt là mất công trình — đăng nhập hoặc xuất file .json để giữ.</div>
+<div class="luu-y">Trên iPhone, thước laser Bluetooth cần trình duyệt có hỗ trợ Web Bluetooth; Safari chưa hỗ trợ.</div>
+</div>
+</section>
+
+<!-- ============ HỎI ĐÁP ============ -->
+<section class="trang" id="hd"><div class="the">
+<details open><summary>Có mất phí không?</summary><div class="nd">Không. App dùng miễn phí trên điện thoại và máy tính, không cần cài đặt — mở link là dùng.</div></details>
+<details><summary>Mất mạng có đo được không?</summary><div class="nd">Được. Mọi thứ lưu trên máy; khi có mạng lại và đã đăng nhập, app tự đẩy lên tài khoản.</div></details>
+<details><summary>Cài app vào màn hình chính thế nào?</summary><div class="nd">Trên Android (Chrome): menu ⋮ › <b>Thêm vào màn hình chính</b>. Trên iPhone (Safari): nút Chia sẻ › <b>Thêm vào MH chính</b>. Sau đó mở như một app bình thường.</div></details>
+<details><summary>Tường vẽ bị lộn ngược hoặc méo sau khi gõ số?</summary><div class="nd">Thường do một góc không phải 90° hoặc số gõ nhầm làm phòng không khép. Mở <span class="n">Tổng kết</span> xem chỗ mâu thuẫn, kiểm lại góc (chạm nhãn góc) hoặc chọn tường › <span class="n">Bỏ số đo</span> cạnh đáng ngờ.</div></details>
+<details><summary>Làm sao biết còn thiếu số nào?</summary><div class="nd">Số xám có ≈ là chưa đo. <span class="n">Tổng kết</span> liệt kê từng chỗ thiếu, <span class="n">Đo lần lượt</span> dẫn đi từng chỗ.</div></details>
+<details><summary>Hai phòng chung vách thì cửa đặt ở phòng nào?</summary><div class="nd">Đặt ở một phòng là đủ. Khi đã ghép hai phòng trong <span class="n">Sắp xếp</span>, cửa trên vách chung hiện ở cả hai phòng và chân tường của cả hai đều trừ cửa đó.</div></details>
+<details><summary>Lỡ xoá công trình hoặc phòng?</summary><div class="nd">Bấm <span class="n">↶</span> hoàn tác ngay. Công trình đã xoá khỏi danh sách thì chỉ lấy lại được từ file .json đã xuất.</div></details>
+<details><summary>Người khác xem công trình của tôi được không?</summary><div class="nd">Chỉ người bạn gửi tới (theo email) mới xem/sửa được, và bạn thu hồi được bất cứ lúc nào. Xem thêm <a href="./bao-mat.html">Chính sách bảo mật</a>.</div></details>
+<details><summary>Góp ý, báo lỗi ở đâu?</summary><div class="nd">Gửi tại <a href="https://github.com/triennv96/do-mat-bang/issues">github.com/triennv96/do-mat-bang/issues</a>.</div></details>
+</div></section>
+
+<p class="chan"><a href="./">Về app</a> · <a href="./bao-mat.html">Chính sách bảo mật</a> · <a href="./dieu-khoan.html">Điều khoản sử dụng</a></p>
+</div>
+<script>
+const tabs=document.querySelectorAll('.tab button');
+function mo(t){tabs.forEach(b=>b.classList.toggle('chon',b.dataset.t===t));document.querySelectorAll('.trang').forEach(s=>s.classList.toggle('chon',s.id===t));}
+tabs.forEach(b=>b.addEventListener('click',()=>{mo(b.dataset.t);history.replaceState(null,'','#'+b.dataset.t);}));
+if(location.hash&&document.getElementById(location.hash.slice(1)))mo(location.hash.slice(1));
+addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));
+</script>
+</body></html>

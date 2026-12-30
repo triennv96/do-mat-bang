@@ -1384,7 +1384,8 @@ export function App() {
         <button onClick=${guiCho}>↗ Gửi cho…</button>
         <button onClick=${xuatAnh}>🖼 Lưu ảnh mặt bằng (PNG)</button>
         <button onClick=${xuatJson}>⤓ Xuất file công trình (.json)</button>
-        <button onClick=${nhapJson}>⤒ Mở file công trình…</button></div>
+        <button onClick=${nhapJson}>⤒ Mở file công trình…</button>
+        <button onClick=${() => { window.open('./huong-dan.html', '_blank'); setMenu(null); }}>📘 Hướng dẫn</button></div>
         ${(() => { const kho = Object.values(docKho()); return kho.length ? html`<div class="nhan">Công trình đã đo</div>${kho.sort((a, b) => b.suaLuc.localeCompare(a.suaLuc)).map(c => html`<div class="dong-ct"><button onClick=${() => doiCT(c.id)}><b>${c.ten}</b><small>${c.khach ? c.khach + ' · ' : ''}${c.phong.length} phòng · ${c.suaLuc}</small></button><button class="nut-x nho" onClick=${() => xoaCT(c.id)}>✕</button></div>`)}` : null; })()}
         <small>${nguoi ? 'Lưu trên máy này và trong tài khoản ' + nguoi.email + '.' : 'Dữ liệu chỉ lưu trên máy này — đăng nhập để lưu theo tài khoản.'}</small>
       </div>`}
