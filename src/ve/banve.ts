@@ -393,6 +393,8 @@ export function BanVe(pr: Props) {
   }
   // Cột góc
   H.goc.forEach((g, j) => { if (g) el.push(html`<polygon key=${'g' + j} points=${pts([g.v, g.p1, g.m, g.p2])} class="cot-goc" />`); });
+  // Đang chọn cả phòng: viền cam theo mép trong tường
+  if (pr.chon?.kieu === 'phong' && H.d.length >= 3 && p.khep) el.push(html`<polygon key="vien-chon" points=${pts(H.d)} class="vien-phong-chon" />`);
   p.tuong.forEach((_, j) => { const c = hinhCotGoc(p, j); if (c) el.push(html`<polygon key=${'cg' + j} points=${pts(c)} class=${'cot-goc dua' + (pr.gocSang === j ? ' sang' : '')} />`); });
   if (pr.gocSang != null && H.d[pr.gocSang]) { const [x, y] = S(H.d[pr.gocSang]); el.push(html`<circle key="gsang" cx=${x} cy=${y} r="14" class="goc-sang" />`); }
   const tren: any[] = [];

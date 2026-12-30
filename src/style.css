@@ -756,3 +756,17 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
   .khung-app:has(.bang-phai.gon) .khao-sat { bottom: 370px; }
   .khung-app:has(.bang-phai.mo-dt:not(.gon)) .nut-noi, .khung-app:has(.bang-phai.mo-dt:not(.gon)) .khao-sat { visibility: hidden; }
 }
+
+/* Bảng khi chọn cả phòng (máy tính) */
+.bang-chon-phong { padding-top: 4px; }
+.bcp-dau { display: flex; align-items: center; gap: 8px; }
+.bcp-dau b { font-size: 16px; }
+.bcp-dau .nut-x { margin-left: auto; }
+.huy-hieu.lam { background: #e8f1fa; color: #2f6fa8; }
+.bcp-so { font-size: 26px; font-weight: 800; margin: 2px 0 10px; letter-spacing: -.01em; }
+.bang-chon-phong .nhan { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--vien); }
+.bang-chon-phong .nhan:first-of-type { border-top: 0; padding-top: 0; }
+.bang-chon-phong .hang { width: 100%; padding: 8px 6px; font-size: 14.5px; }
+.bang-chon-phong .hang .ic { width: 17px; height: 17px; flex: none; stroke: currentColor; }
+.bang-chon-phong .hang.do-chu { color: #d33; }
+.vien-phong-chon { fill: none; stroke: var(--cam); stroke-width: 3; stroke-linejoin: round; pointer-events: none; }

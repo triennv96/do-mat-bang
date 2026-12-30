@@ -41,6 +41,11 @@ const IC_KS = {
   chup: icKS('M4 8h3l2-2.5h6L17 8h3v11H4zM12 9.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7'),
   ghim: icKS('M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5'),
   sua: icKS('M4 6h16M4 12h10M4 18h7'),
+  cot: icKS('M7 3h10v18H7zM7 8h10M7 16h10'),
+  son: icKS('M4 4h13v5H4zM17 6.5h3v5h-8v3M11 14.5h2v6h-2z'),
+  duToan: icKS('M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7'),
+  thongTin: icKS('M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'),
+  latDoc: icKS('M3 12h18M7 9l5-5 5 5zM7 15l5 5 5-5z'),
   matDung: icKS('M4 4h16v16H4zM9 9h6v11H9z'),
   ghi: icKS('M4 20l4-1 11-11-3-3L5 16zM14 6l3 3'),
   xoay: icKS('M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5'),
@@ -939,6 +944,7 @@ export function App() {
         if (s.cc === 'dat' && s.bongVat) { datVat(); return; }
         if (s.chon?.kieu === 'vat') { const vt = (s.p.vat || []).find((x: Vat) => x.id === s.chon.id); if (vt && MON[vt.mon].hinh === 'cauThang') setThangBan('sua', vt.id); else if (vt) soVat(vt.id, dsKhoaVat(vt)[0]); return; }
         if (s.chon?.kieu === 'tuong') { moSo(s.chon.id); return; }
+        if (s.chon?.kieu === 'phong') { suaSoPhong(); return; }
       }
       if (e.key === 'Tab' && s.chon?.kieu === 'tuong') {
         e.preventDefault();
@@ -965,12 +971,16 @@ export function App() {
       else if (c === 'q' && s.cc === 'dat' && s.bongVat && !s.bongVat.tuong) doiBong(b => ({ ...b, goc: ((b.goc || 0) + 90) % 360 }));
       else if ((c === 'e' || e.key === 'Delete' || e.key === 'Backspace') && s.chon?.kieu === 'o') { sua((_, ph) => { ph.o = ph.o.filter(o => o.id !== s.chon.id); }); setChon(null); }
       else if (c === 'q' && s.chon?.kieu === 'o') { const o = s.p.o.find((o: O) => o.id === s.chon.id); if (o) suaO(o, x => { if (e.shiftKey) x.lat = !x.lat; else x.vao = !x.vao; }); }
+      else if ((c === 'e' || e.key === 'Delete') && s.chon?.kieu === 'phong') xoaPhong();
       else if (c === 'q' && s.chon?.kieu === 'phong') { if (e.shiftKey) latPhong(); else xoayPhong(90); }
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   });
 
+  /** Chọn phòng › Sửa số: mở bàn phím từ tường chưa đo đầu tiên, Kế đi lần lượt các tường. */
+  const suaSoPhong = () => { const ph = hien(); const t = ph.tuong.find(t => !t.daDo) || ph.tuong[0]; if (t) moSo(t.id, true); };
+  const hoiCotGoc = () => { const ph = hien(); const j0 = ph.tuong.findIndex((_, j) => { const g = gocTrong(ph, j); return g !== null && Math.abs(g - 180) >= 1; }); if (j0 < 0) return; setChon(null); setCgJ(j0); setCgSo(cotGoc(ph, j0) || [ct.cotGocMacDinh || 100, ct.cotGocMacDinh || 100]); };
   // ---------- Các phần giao diện ----------
   const tk = tongKet(p);
   const goiY = {
@@ -1282,13 +1292,24 @@ export function App() {
         <button onClick=${nhanBan}>${IC_KS.nhan}<small>Nhân bản</small></button>
         <button onClick=${() => moDinhKem({ loai: 'phong', id: p.id })}>${IC_KS.ghi}<small>Ghi chú/Ảnh</small></button>
         <button class="do-chu" onClick=${xoaPhong}>${IC_KS.xoa}<small>Xoá</small></button></div>
-    </div><div class="bang-trong day-du">
-    <div class="bp-dau"><div><b>${p.ten}</b><small>đang chọn cả phòng</small></div><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
-    <div class="so-to">${m2(tk.dienTich)}<small> m²</small></div>
-    <div class="luoi3"><button class="o-vuong chinh" onClick=${nhanBan}>Nhân bản</button><button class="o-vuong" onClick=${() => xoayPhong(90)}>↻ Xoay <kbd>Q</kbd></button><button class="o-vuong" onClick=${latPhong}>⇋ Lật <kbd>⇧Q</kbd></button></div>
-    <button class="hang" onClick=${() => setMenu('phong')}>⋯ Bảng phòng (tên, trần, dày tường)</button>
-    <button class="hang" onClick=${() => { setHtTab('san'); setMenu('ht'); }}>▦ Hoàn thiện (sàn · trần · ốp)</button>
-    <button class="hang do-chu" onClick=${xoaPhong}>${IC.xoa} Xoá phòng</button>
+    </div><div class="bang-trong day-du bang-chon-phong">
+    <div class="bcp-dau"><b>${p.ten}</b><span class=${'huy-hieu' + (p.tuong.length && p.tuong.every(t => t.daDo) ? ' xanh' : ' lam')}>${p.tuong.length && p.tuong.every(t => t.daDo) ? '✓ đã đo' : 'tự tính'}</span><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
+    <div class="bcp-so">${p.khep ? m2(tk.dienTich) + ' m²' : 'chưa khép'}</div>
+    <div class="nhan">Thao tác</div>
+    <button class="hang" onClick=${suaSoPhong}>${IC_KS.sua} Sửa số <kbd>Enter</kbd></button>
+    <button class="hang" onClick=${() => xoayPhong(90)}>${IC_KS.xoay} Xoay <kbd>Q</kbd></button>
+    <button class="hang" onClick=${latPhong}>${IC_KS.lat} Lật <kbd>⇧Q</kbd></button>
+    <button class="hang" onClick=${nhanBan}>${IC_KS.nhan} Nhân bản <kbd>Ctrl+D</kbd></button>
+    <button class="hang" onClick=${() => moDinhKem({ loai: 'phong', id: p.id })}>${IC_KS.ghi} Ghi chú/Ảnh</button>
+    <button class="hang do-chu" onClick=${xoaPhong}>${IC_KS.xoa} Xoá <kbd>E</kbd></button>
+    <div class="nhan">Thêm</div>
+    ${p.khep && html`<button class="hang" onClick=${hoiCotGoc}>${IC_KS.cot} Cột góc đưa ra (hỏi lần lượt)</button>`}
+    <button class="hang" onClick=${() => { setHtTab('san'); setMenu('ht'); }}>${IC_KS.son} Hoàn thiện (sàn · trần · ốp)</button>
+    <button class="hang" onClick=${() => setTrang('duToan')}>${IC_KS.duToan} Dự toán</button>
+    <button class="hang" onClick=${() => setMenu('phong')}>${IC_KS.thongTin} Thông tin phòng (tên, màu, trần…)</button>
+    <button class="hang" onClick=${latDoc}>${IC_KS.latDoc} Lật trên ↔ dưới</button>
+    <button class="hang" onClick=${xoaTrang}>${IC_KS.ghi} Xoá trắng — vẽ lại</button>
+    ${p.khep && html`<button class="hang" onClick=${() => datMoiCot(true)}>${IC_KS.cot} Cột góc nhanh (mọi góc)</button>`}
   </div>`;
 
   const thanhDuoi = cc === 've' ? html`<div class="thanh-duoi">
