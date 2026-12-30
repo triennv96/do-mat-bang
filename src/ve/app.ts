@@ -32,8 +32,8 @@ const m2 = (v: number) => v.toLocaleString('vi-VN', { minimumFractionDigits: 1, 
 const MON_SO = ['cuaDi', 'cuaSo', 'oThoang', 'oTrong'];
 type KhoaSoVat = KhoaVat | 'rong' | 'sau' | 'cao' | 'cachSan' | 'goc';
 
-// Đọc tên cạnh: chữ cái đọc kiểu bảng chữ cái tiếng Anh (A = ây, B = bi…), số đọc tiếng Việt
-const CHU_ANH: Record<string, string> = { A: 'ây', B: 'bi', C: 'xi', D: 'đi', E: 'i', F: 'ép', G: 'gi', H: 'ết', I: 'ai', J: 'giây', K: 'cây', L: 'eo', M: 'em', N: 'en', O: 'âu', P: 'pi', Q: 'kiu', R: 'a', S: 'ét', T: 'ti', U: 'diu', V: 'vi', W: 'đắp bờ liu', X: 'ếch', Y: 'oai', Z: 'di' };
+// Đọc tên cạnh: chữ cái đọc theo tên chữ tiếng Việt (A = a, B = bê, C = xê…), số đọc tiếng Việt
+const CHU_ANH: Record<string, string> = { A: 'a', B: 'bê', C: 'xê', D: 'đê', E: 'e', F: 'ép', G: 'gờ', H: 'hát', I: 'i', J: 'gi', K: 'ca', L: 'lờ', M: 'mờ', N: 'nờ', O: 'o', P: 'pê', Q: 'cu', R: 'rờ', S: 'ét', T: 'tê', U: 'u', V: 'vê', W: 'vê kép', X: 'ích', Y: 'i dài', Z: 'dét' };
 const docTen = (ten: string) => ten.replace(/[A-Z]/g, c => ' ' + (CHU_ANH[c] || c) + ' ').replace(/[–-]/g, ' ').replace(/\s+/g, ' ').trim();
 const noiChu = (chu: string) => {
   if (!('speechSynthesis' in window)) return;
