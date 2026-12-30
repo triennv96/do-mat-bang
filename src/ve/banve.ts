@@ -807,7 +807,7 @@ export function BanVe(pr: Props) {
       }}
       onPointerDown=${xuong} onPointerMove=${di} onPointerUp=${len} onPointerCancel=${len}
       onContextMenu=${(e: Event) => e.preventDefault()}>
-    <defs><filter id="sang" filterUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="m" /><feFlood flood-color="#ff8a3d" flood-opacity="0.9" /><feComposite in2="m" operator="in" result="v" /><feMerge><feMergeNode in="v" /><feMergeNode in="v" /><feMergeNode in="SourceGraphic" /></feMerge></filter><filter id="mo-sang" filterUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000"><feGaussianBlur stdDeviation="5" /></filter><pattern id="gach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="gach" /></pattern></defs>
+    <defs><filter id="sang" filterUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="m" /><feFlood flood-color="#ff8a3d" flood-opacity="0.45" /><feComposite in2="m" operator="in" result="v" /><feMerge><feMergeNode in="v" /><feMergeNode in="v" /><feMergeNode in="SourceGraphic" /></feMerge></filter><filter id="mo-sang" filterUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000"><feGaussianBlur stdDeviation="2.5" /></filter><pattern id="gach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="gach" /></pattern></defs>
     <g class="luoi-g">${luoi}</g>
     ${nen}
     ${el}

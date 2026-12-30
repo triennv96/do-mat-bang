@@ -772,8 +772,8 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .vien-phong-chon { fill: none; stroke: var(--cam); stroke-width: 3; stroke-linejoin: round; pointer-events: none; }
 
 /* Hiệu ứng sáng tỏa khi chọn */
-.hao-quang { fill: none; stroke: #ff8a3d; stroke-width: 14; stroke-linejoin: round; stroke-linecap: round; opacity: .55; pointer-events: none; animation: tho-sang 1.6s ease-in-out infinite; }
-@keyframes tho-sang { 0%, 100% { opacity: .35; } 50% { opacity: .75; } }
+.hao-quang { fill: none; stroke: #ff8a3d; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; opacity: .28; pointer-events: none; animation: tho-sang 1.6s ease-in-out infinite; }
+@keyframes tho-sang { 0%, 100% { opacity: .18; } 50% { opacity: .38; } }
 .vien-phong-chon, .mat-trong.chon { stroke: #ff7a1f; filter: url(#sang); }
 .o.chon, .vat.chon { filter: url(#sang); }
 @media (prefers-reduced-motion: reduce) { .hao-quang { animation: none; } }
