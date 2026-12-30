@@ -34,10 +34,12 @@ type KhoaSoVat = KhoaVat | 'rong' | 'sau' | 'cao' | 'cachSan' | 'goc';
 
 // Đọc tên cạnh: chữ cái đọc theo tên chữ tiếng Việt (A = a, B = bê, C = xê…), số đọc tiếng Việt
 const CHU_ANH: Record<string, string> = { A: 'a', B: 'bê', C: 'xê', D: 'đê', E: 'e', F: 'ép', G: 'gờ', H: 'hát', I: 'i', J: 'gi', K: 'ca', L: 'lờ', M: 'mờ', N: 'nờ', O: 'o', P: 'pê', Q: 'cu', R: 'rờ', S: 'ét', T: 'tê', U: 'u', V: 'vê', W: 'vê kép', X: 'ích', Y: 'i dài', Z: 'dét' };
+// Đọc mọi tên tường trong câu (VD "Cửa đi (tường A1–B)")
+const docCau = (cau: string) => cau.replace(/\b[A-Z]\d*–[A-Z]\d*\b/g, m => docTen(m));
 const docTen = (ten: string) => ten.replace(/[A-Z]/g, c => ' ' + (CHU_ANH[c] || c) + ' ').replace(/[–-]/g, ' ').replace(/\s+/g, ' ').trim();
 const noiChu = (chu: string) => {
   if (!('speechSynthesis' in window)) return;
-  const u = new SpeechSynthesisUtterance(chu.replace(/[()·]/g, ',').replace(/≈/g, ''));
+  const u = new SpeechSynthesisUtterance(chu.replace(/\s*\(\s*/g, ', ').replace(/\)/g, '').replace(/·/g, ',').replace(/≈/g, '').replace(/\s*,(\s*,)+/g, ',').replace(/\s*,\s*/g, ', '));
   u.lang = 'vi-VN'; u.rate = 1.05;
   const giong = speechSynthesis.getVoices().find(g => g.lang.toLowerCase().startsWith('vi'));
   if (giong) u.voice = giong;
@@ -413,8 +415,8 @@ export function App() {
     setBan({
       noi: tuDo ? 'Tường ' + docTen(tenTuong(ph, i)) : undefined,
       tieuDe: 'Tường ' + tenTuong(ph, i), phu: ph.ten + ' · đo mặt trong',
-      buoc: tuDo ? `Phần 1/2 · Đo nhanh · ${chuaDo ? `còn ${chuaDo} tường chưa đo` : 'sửa lại tường này'}` : undefined,
-      boPhan: tuDo ? () => { setBan(null); setSangSo(null); setChon(null); setPhanDo(3); } : undefined,
+      buoc: tuDo ? `Phần 1/3 · Đo nhanh · ${chuaDo ? `còn ${chuaDo} tường chưa đo` : 'sửa lại tường này'}` : undefined,
+      boPhan: tuDo ? () => sangChiTiet() : undefined,
       xong: (v, tiep) => {
         if (v < 10) { setNhac({ s: 'Số đo tường phải lớn hơn 0.' }); return; }
         let lech = 0;
@@ -440,19 +442,24 @@ export function App() {
     } else moSo(ph.tuong[j].id, tuDo);
   };
   /** Đo lần lượt mọi số còn ước của cả công trình, bỏ qua được từng số. */
-  const doThieu = (bo: Set<string> = new Set()) => {
-    for (const ph of ctR.current.phong) for (const m of conThieu(ph)) for (const k of m.khoa) {
+  // Đo lần lượt các số còn thiếu. tuy.phong: chỉ một phòng; tuy.sau: gọi khi hết (thay cho thông báo)
+  type TuyThieu = { phong?: string; boTuong?: boolean; nhan?: string; sau?: () => void };
+  const doThieu = (bo: Set<string> = new Set(), tuy: TuyThieu = {}) => {
+    const dsPhong = ctR.current.phong.filter(x => !tuy.phong || x.id === tuy.phong);
+    const dsThieu = (x: Phong) => conThieu(x).filter(m => !(tuy.boTuong && m.loai === 'tuong'));
+    for (const ph of dsPhong) for (const m of dsThieu(ph)) for (const k of m.khoa) {
       const khoa = m.id + ':' + k;
       if (bo.has(khoa)) continue;
-      const tongSo = ctR.current.phong.reduce((s, x) => s + conThieu(x).reduce((a, y) => a + y.khoa.filter(z => !bo.has(y.id + ':' + z)).length, 0), 0);
+      const tongSo = dsPhong.reduce((s, x) => s + dsThieu(x).reduce((a, y) => a + y.khoa.filter(z => !bo.has(y.id + ':' + z)).length, 0), 0);
       if (ph.id !== idR.current) { setIdP(ph.id); setVua(v => v + 1); }
       setChon(m.loai === 'tuong' ? { kieu: 'tuong', id: m.id } : { kieu: m.loai, id: m.id } as any);
       const o = ph.o.find(x => x.id === m.id), vt = (ph.vat || []).find(x => x.id === m.id), t = ph.tuong.find(x => x.id === m.id);
       const diem = vt ? MON[vt.mon]?.kieu === 'tuongDiem' : false;
       const hienTai = t ? t.dai : o ? giaTriO(ph, o, k as KhoaO) : vt ? giaTriVat(ph, vt, 'cachDau', !diem) : 0;
       setBan({
-        noi: m.loai === 'tuong' ? m.ten : `${m.ten}, ${CHU_THIEU[k]}`,
-        tieuDe: `${m.ten} · ${CHU_THIEU[k]}`, phu: `${ph.ten} · hiện ≈${Math.round(hienTai)}`, buoc: `còn ${tongSo}`,
+        noi: docCau(m.loai === 'tuong' ? m.ten : `${m.ten}, ${CHU_THIEU[k]}`),
+        tieuDe: `${m.ten} · ${CHU_THIEU[k]}`, phu: `${ph.ten} · hiện ≈${Math.round(hienTai)}`, buoc: tuy.nhan ? `${tuy.nhan} · còn ${tongSo} số` : `còn ${tongSo}`,
+        boPhan: tuy.sau,
         xong: v => {
           sua(c => {
             const p2 = c.phong.find(x => x.id === ph.id)!;
@@ -460,13 +467,14 @@ export function App() {
             else if (m.loai === 'o') { const x = p2.o.find(q => q.id === m.id); if (x) datSoO(p2, x, k as KhoaO, v); }
             else { const x = (p2.vat || []).find(q => q.id === m.id); if (x) datSoVat(p2, x, 'cachDau', v, diem); }
           });
-          doThieu(bo);
+          doThieu(bo, tuy);
         },
-        ke: () => { bo.add(khoa); doThieu(bo); }, boQua: () => { bo.add(khoa); doThieu(bo); },
+        ke: () => { bo.add(khoa); doThieu(bo, tuy); }, boQua: () => { bo.add(khoa); doThieu(bo, tuy); },
       });
       return;
     }
     setBan(null); setChon(null);
+    if (tuy.sau) { tuy.sau(); return; }
     setNhac({ s: bo.size ? `Đã đi hết — còn ${bo.size} số bỏ qua` : '✓ Đã đo đủ mọi số' });
   };
   const chamNen = (q: [number, number]) => {
@@ -542,13 +550,21 @@ export function App() {
     if (s) setNhac({ s });
     if (tieng) noiChu('Đã đo xong các cạnh ' + ph.tuong.map((_, k) => docTen(tenGoc(k, ph))).join(', '));
   };
+  // Phần 2/3: cửa, ô, đồ còn số ước trên bản vẽ của phòng này; hết thì sang Phần 3/3
+  const sangChiTiet = () => {
+    const ph = hien();
+    setBan(null); setSangSo(null);
+    const tiep = () => { setBan(null); setSangSo(null); setChon(null); setPhanDo(3); };
+    if (conThieu(ph).some(m => m.loai !== 'tuong')) doThieu(new Set(), { phong: ph.id, boTuong: true, nhan: 'Phần 2/3 · Đo chi tiết', sau: tiep });
+    else tiep();
+  };
   // Đo nhanh: hỏi cao trần ngay sau tường cuối, cùng bàn phím
   const doTran = (idTruoc?: string) => {
     const ph = hien();
     setSangSo(null); setChon(null);
-    const sangKiem = () => { setBan(null); setPhanDo(3); };
+    const sangKiem = sangChiTiet;
     setBan({
-      noi: 'Cao trần', tieuDe: ph.ten + ' · Cao trần', phu: 'Đo đứng giữa phòng · từ sàn lên trần · hiện ' + ph.caoTran, buoc: 'Phần 1/2 · Đo nhanh',
+      noi: 'Cao trần', tieuDe: ph.ten + ' · Cao trần', phu: 'Đo đứng giữa phòng · từ sàn lên trần · hiện ' + ph.caoTran, buoc: 'Phần 1/3 · Đo nhanh',
       truoc: idTruoc ? () => moSo(idTruoc, true) : undefined,
       nut2: { ten: '⊓ Có giật cấp', bat: ph.tran === 'giat', lam: () => { sua((_, p2) => { p2.tran = p2.tran === 'giat' ? 'phang' : 'giat'; }); doTran(idTruoc); } },
       xong: v => {
@@ -565,7 +581,7 @@ export function App() {
     const i = Math.floor(Math.random() * ph.tuong.length), t = ph.tuong[i], ten = tenTuong(ph, i), cu = Math.round(t.dai);
     setChon({ kieu: 'tuong', id: t.id }); setSangSo(t.id);
     setBan({
-      noi: 'Đo kiểm, tường ' + docTen(ten), tieuDe: '🔍 Tường ' + ten, phu: ph.ten + ' · đo kiểm, không đổi hình', buoc: 'Phần 2/2 · Kiểm chéo số tự tính',
+      noi: 'Đo kiểm, tường ' + docTen(ten), tieuDe: '🔍 Tường ' + ten, phu: ph.ten + ' · đo kiểm, không đổi hình', buoc: 'Phần 3/3 · Kiểm chéo số tự tính',
       xong: v => {
         const d = Math.round(v - cu), sd = (d > 0 ? '+' : '') + d, ad = Math.abs(d);
         sua(c => { (c.kiemCheo ||= []).push({ phong: ph.id, tuong: t.id, ten, do: Math.round(v), cu, luc: Date.now() }); });
@@ -1079,7 +1095,7 @@ export function App() {
       <button class="chinh" onClick=${xongSo}>✓ Xong</button>
     </div>
     ${ban.donVi === '°' && html`<div class="bp-hang"><button onClick=${() => datGt(gtR.current.slice(0, -1))}>⌫</button>${ban.khac ? html`<button onClick=${ban.khac.lam}>${ban.khac.ten}</button>` : html`<span />`}<span /></div>`}
-    ${(ban.buoc || ban.boPhan) && html`<div class="bp-chan"><div class="bp-buoc">⚡ ${ban.buoc}${ban.ke ? ' · Enter = lưu và sang tường kế' : ''}</div>${ban.boPhan && html`<button class="bo-phan" onClick=${ban.boPhan}>⏭ Bỏ qua phần này</button>`}</div>`}
+    ${(ban.buoc || ban.boPhan) && html`<div class="bp-chan"><div class="bp-buoc">⚡ ${ban.buoc}${ban.ke ? ` · Enter = lưu và sang ${ban.tieuDe.startsWith('Tường') ? 'tường' : 'số'} kế` : ''}</div>${ban.boPhan && html`<button class="bo-phan" onClick=${ban.boPhan}>⏭ Bỏ qua phần này</button>`}</div>`}
     ${ban.donVi === '°' && html`<div class="bp-buoc">Góc đang giữ thì không đổi khi sửa số đo. Góc tự do (≈) thì tự xoay để phòng khép.</div>`}
   </div>`;
 
@@ -1106,7 +1122,7 @@ export function App() {
   let bang: any;
   if (ban) bang = banPhim;
   else if (phanDo && cc === 'do') bang = html`<div class="bang-trong the-phan">
-    <div class="tp-dau"><b>✓ Đo nhanh xong · Phần 2/2: Kiểm chéo số tự tính?</b><button class="nut-x" onClick=${() => ketThucDo()}>✕</button></div>
+    <div class="tp-dau"><b>✓ Đã đo đủ số · Phần 3/3: Kiểm chéo số tự tính?</b><button class="nut-x" onClick=${() => ketThucDo()}>✕</button></div>
     <p class="tp-mo">Máy chọn ngẫu nhiên một tường để đo lại, so với số đang có để biết lệch nhiều hay ít. Số đo kiểm <b>không</b> làm đổi hình đã dựng.</p>
     <div class="tp-nut"><button onClick=${() => xongDo()}>Bỏ qua</button><button class="chinh" onClick=${doKiem}>🔍 Đo kiểm 1 số</button></div>
   </div>`;
