@@ -680,3 +680,21 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .so.ngoai.do text { fill: #1f2328; font-weight: 700; }
 .so.trong text { font-size: 11.5px; }
 .chu-tran { font: 500 11px sans-serif; fill: #8f959c; pointer-events: none; }
+.nut-sx3d { white-space: nowrap; }
+.nut-sx3d.bat { background: var(--cam-nhat); border-color: #f5c9a8; color: var(--cam); }
+@media (max-width: 760px) { .man3d .thanh-tren .tieu-de small { display: none; } .man3d .thanh-tren .an-dt { display: none; } }
+
+/* Điện thoại: Khảo sát / H.thiện bung hàng nút tròn sang trái */
+@media (max-width: 760px) {
+  .nut-noi .hang-noi { display: flex !important; position: absolute; right: 58px; top: 0; height: 48px; align-items: center; gap: 10px; pointer-events: none; }
+  .nut-noi { position: absolute; }
+  .nut-tron.con { pointer-events: auto; width: 52px; height: 52px; border-radius: 50%; background: #fff; border: 1px solid #eef0f2; box-shadow: 0 3px 10px #0000001a; display: flex; flex: none; }
+  .nut-tron.con.bat, .nut-noi > .nut-tron.dac-xanh { background: #1d5e8c !important; border-color: #1d5e8c !important; }
+  .nut-tron.con.bat small, .nut-tron.dac-xanh small { color: #fff; }
+  .nut-tron.con.bat .ic, .nut-tron.dac-xanh .ic { stroke: #fff; }
+  .khao-sat { flex-direction: row; align-items: center; gap: 10px; }
+  .khao-sat > button:not(.chinh) { width: 52px; height: 52px; padding: 0; border-radius: 50%; background: #fff; color: #1d5e8c; border-color: #eef0f2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 9.5px; font-weight: 700; line-height: 1.05; white-space: normal; text-align: center; box-shadow: 0 3px 10px #0000001a; }
+  .khao-sat > button:not(.chinh) .ic { width: 18px; height: 18px; }
+  .khao-sat > button.bat:not(.chinh) { background: #1d5e8c; color: #fff; }
+  .khao-sat > button.chinh.mo { background: #1d5e8c; color: #fff; border-color: #1d5e8c; }
+}

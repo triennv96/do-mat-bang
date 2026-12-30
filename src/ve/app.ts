@@ -36,6 +36,15 @@ interface BanPhim { tieuDe: string; phu: string; xong: (v: number, tiep?: boolea
 
 // Biểu tượng nét tự vẽ
 const I = (d: string) => html`<svg viewBox="0 0 24 24" class="ic"><path d=${d} /></svg>`;
+const icKS = (d: string) => html`<svg viewBox="0 0 24 24" class="ic"><path d=${d} /></svg>`;
+const IC_KS = {
+  chup: icKS('M4 8h3l2-2.5h6L17 8h3v11H4zM12 9.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7'),
+  ghim: icKS('M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5'),
+  do2: icKS('M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2'),
+  tran: icKS('M4 5h16M6 5v3h12V5M9 12h.01M15 12h.01M8 16h8'),
+  tuong: icKS('M3 5h18v14H3zM3 10h18M3 14.5h18M9 5v5M15 10v4.5M9 14.5V19'),
+  san: icKS('M6 7h14l-2 10H4zM10 7l-2 10M15 7l-2 10M5 12h14'),
+};
 const TB_DIM = [
   'Ẩn bớt kích thước · chỉ ghi số lòng trong sát tường',
   'DIM 1 · kích thước LÒNG TRONG từng cạnh (ghi ngoài tường) — chạm số để sửa',
@@ -103,6 +112,7 @@ export function App() {
   const kRef = useRef<Thuoc | null>(null);
   const [khaoSat, setKhaoSat] = useState<'ghim' | 'do2' | null>(null);
   const [moKS, setMoKS] = useState(false);
+  const [moHT, setMoHT] = useState(false);   // điện thoại: H.thiện bung Trần/Tường/Sàn
   const [doDiem, setDoDiem] = useState<[number, number][]>([]);
   const [trang, setTrang] = useState<'caiDat' | 'duToan' | 'bangGia' | 'hoanThien' | 'dinhKem' | null>(null);
   const [dichDK, setDichDK] = useState<DichDK | null>(null);
@@ -1378,15 +1388,16 @@ export function App() {
         ${hopBongVat}
         ${nhac && html`<div class="nhac">${nhac.s}${nhac.nut && html`<button onClick=${() => { nhac.nut!.lam(); setNhac(null); }}>${nhac.nut.ten}</button>`}</div>`}
         <div class="nut-noi">
-          ${!sapXep && p.khep && html`<button class="chi-dt nut-tron" onClick=${() => { setHtTab('san'); setMenu(menu === 'ht' ? null : 'ht'); }}><svg viewBox="0 0 24 24" class="ic"><path d="M5 4h11v5H5zM16 6.5h3v5h-7v3M12 14.5v6" /></svg><small>H.thiện</small></button>`}
+          ${!sapXep && p.khep && html`<div class="chi-dt hang-noi">${moHT && (['tran', 'tuong', 'san'] as const).map(k => html`<button class=${'nut-tron con' + (menu === 'ht' && htTab === k ? ' bat' : '')} onClick=${() => { setHtTab(k); setMenu('ht'); setMoHT(false); }}>${IC_KS[k]}<small>${{ tran: 'Trần', tuong: 'Tường', san: 'Sàn' }[k]}</small></button>`)}</div>`}
+          ${!sapXep && p.khep && html`<button class=${'chi-dt nut-tron' + (moHT ? ' dac-xanh' : '')} onClick=${() => { setMoHT(!moHT); setMoKS(false); }}><svg viewBox="0 0 24 24" class="ic"><path d="M5 4h11v5H5zM16 6.5h3v5h-7v3M12 14.5v6" /></svg><small>H.thiện</small></button>`}
           <button class=${'chi-dt nut-tron chu' + (dim ? ' dac' : '')} onClick=${() => { const d = ((dim + 1) % 4) as 0; setDim(d); setNhac({ s: TB_DIM[d] }); }}>${dim ? 'DIM ' + dim : 'DIM'}</button>
           <button class="chi-dt nut-tron chu cam" onClick=${() => setXem3d(true)}>3D</button>
           <button title="Vừa khung" onClick=${() => setVua(v => v + 1)}>${IC.khung}</button></div>
         ${!sapXep && html`<div class="khao-sat">
-          ${moKS && html`<button onClick=${() => { setMoKS(false); moDinhKem({ loai: 'phong', id: p.id }); }}>📷 Chụp</button>
-            <button class=${khaoSat === 'ghim' ? 'bat' : ''} onClick=${() => { setMoKS(false); setKhaoSat('ghim'); setNhac({ s: 'Chạm vào chỗ cần ghim trên mặt bằng' }); }}>📍 Ghim</button>
-            <button class=${khaoSat === 'do2' ? 'bat' : ''} onClick=${() => { setMoKS(false); setKhaoSat('do2'); setDoDiem([]); setNhac({ s: 'Chạm 2 điểm để đo khoảng cách (bắt vào góc phòng)' }); }}>📐 Đo 2 điểm</button>`}
-          <button class=${khaoSat ? 'bat' : 'chinh'} onClick=${() => { if (khaoSat) { setKhaoSat(null); setDoDiem([]); } else setMoKS(!moKS); }}>${khaoSat ? '✕ Thoát ' + (khaoSat === 'ghim' ? 'ghim' : 'đo') : moKS ? '✕' : html`<svg viewBox="0 0 24 24" class="ic"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg><span>Khảo sát</span>`}</button></div>`}
+          ${moKS && html`<button onClick=${() => { setMoKS(false); moDinhKem({ loai: 'phong', id: p.id }); }}>${IC_KS.chup}<span>Chụp</span></button>
+            <button class=${khaoSat === 'ghim' ? 'bat' : ''} onClick=${() => { setMoKS(false); setKhaoSat('ghim'); setNhac({ s: 'Chạm vào chỗ cần ghim trên mặt bằng' }); }}>${IC_KS.ghim}<span>Ghim</span></button>
+            <button class=${khaoSat === 'do2' ? 'bat' : ''} onClick=${() => { setMoKS(false); setKhaoSat('do2'); setDoDiem([]); setNhac({ s: 'Chạm 2 điểm để đo khoảng cách (bắt vào góc phòng)' }); }}>${IC_KS.do2}<span>Đo 2 điểm</span></button>`}
+          <button class=${khaoSat ? 'bat' : 'chinh' + (moKS ? ' mo' : '')} onClick=${() => { if (khaoSat) { setKhaoSat(null); setDoDiem([]); } else { setMoKS(!moKS); setMoHT(false); } }}>${khaoSat ? '✕ Thoát ' + (khaoSat === 'ghim' ? 'ghim' : 'đo') : html`<svg viewBox="0 0 24 24" class="ic"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg><span>Khảo sát</span>`}</button></div>`}
         ${thanhDuoi}
       </main>
       <aside class=${'bang-phai' + (ban || chon || menu === 'phong' || menu === 'ht' || cc === 'tong' || cgJ !== null ? ' mo-dt' : '')}>${bang}</aside>
@@ -1410,7 +1421,7 @@ export function App() {
     </div></div>`}
     ${trang === 'dinhKem' && html`<${DinhKemBang} ct=${ct} sua=${sua} dich=${dichDK} onXoaDich=${dichDK?.loai === 'ghim' ? () => { if (!confirm('Xoá ghim này cùng ảnh/ghi chú của nó?')) return; sua(c => { c.ghim = (c.ghim || []).filter(g => g.id !== dichDK!.id); for (const d of (c.dinhKem || []).filter(x => x.dich === dichDK!.id)) if (d.noiDung.startsWith('ref:')) xoaMedia(d.noiDung.slice(4)); c.dinhKem = (c.dinhKem || []).filter(x => x.dich !== dichDK!.id); }); setTrang(null); } : undefined} onNhac=${(s: string) => setNhac({ s })} onDong=${() => setTrang(null)}
       onChonDich=${(d: any) => { const ph = ct.phong.find(x => x.id === (d.phong || d.dich)); if (ph) { setIdP(ph.id); setTrang(null); if (d.loai === 'tuong' || d.loai === 'o' || d.loai === 'vat') setChon({ kieu: d.loai, id: d.dich } as any); setVua(v => v + 1); } }} />`}
-    ${xem3d && html`<${Xem3D} p=${p} ten=${ct.ten} dong=${() => setXem3d(false)} />`}
+    ${xem3d && html`<${Xem3D} p=${p} ds=${ct.phong.filter(x => (x.tang || 0) === (p.tang || 0))} caTang=${sapXep} ten=${ct.ten} dong=${() => setXem3d(false)} />`}
   </div>`;
 }
 

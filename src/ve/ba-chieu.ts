@@ -27,10 +27,12 @@ function catO(L: number, H: number, lo: { a: number; b: number; d: number; t: nu
   return out;
 }
 
-export function dungCanh(el: HTMLElement, p: Phong): Canh {
-  const H = hinhPhong(p);
-  const C = M(p.caoTran), D = M(p.day);
-  const xs = H.d.map(v => v[0]), ys = H.d.map(v => v[1]);
+/** Dựng một phòng, hoặc cả tầng (nhiều phòng theo vị trí đã sắp xếp) trong cùng một cảnh. */
+export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
+  const dsP = Array.isArray(dsVao) ? dsVao : [dsVao];
+  const C = M(Math.max(...dsP.map(x => x.caoTran)));
+  const tatCa = dsP.flatMap(x => hinhPhong(x).d);
+  const xs = tatCa.map(v => v[0]), ys = tatCa.map(v => v[1]);
   const cx = M((Math.min(...xs) + Math.max(...xs)) / 2), cz = M((Math.min(...ys) + Math.max(...ys)) / 2);
   const co = Math.max(M(Math.max(...xs) - Math.min(...xs)), M(Math.max(...ys) - Math.min(...ys)), 2);
 
@@ -54,6 +56,10 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
   nen.rotation.x = -Math.PI / 2; nen.position.set(cx, -0.003, cz);
   scene.add(nen);
 
+  const nhom: { g: THREE.Group; no: THREE.Vector3; vat: THREE.MeshStandardMaterial[] }[] = [];
+  const dungPhong = (p: Phong) => {
+  const H = hinhPhong(p);
+  const C = M(p.caoTran), D = M(p.day);
   if (p.khep && H.d.length >= 3) {
     const shape = new THREE.Shape(H.d.map(([x, y]) => new THREE.Vector2(M(x), -M(y))));
     const san = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: p.san ? mauSan(p.san) : '#d9bf98', roughness: 0.8 }));
@@ -62,7 +68,7 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
   }
 
   const vatTuong = () => new THREE.MeshStandardMaterial({ color: '#e9e7e3', roughness: 0.95 });
-  const nhom: { g: THREE.Group; no: THREE.Vector3; vat: THREE.MeshStandardMaterial[] }[] = [];
+  const dau = nhom.length;
   for (const w of H.tuong) {
     const g = new THREE.Group();
     const L = M(w.t.dai);
@@ -110,11 +116,11 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
 
   // Khối góc nối hai tường, lấy đúng hình góc trên mặt bằng nên góc xiên cũng kín
   H.goc.forEach((gc, j) => {
-    if (!gc || !nhom[j]) return;
+    if (!gc || !nhom[dau + j]) return;
     const pts = [gc.v, gc.p1, gc.m, gc.p2].map(([x, y]) => new THREE.Vector2(M(x), -M(y)));
     if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();   // mặt hướng ra ngoài, không bị khuất
     const sh = new THREE.Shape(pts);
-    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: C, bevelEnabled: false }), nhom[j].vat[0]);
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: C, bevelEnabled: false }), nhom[dau + j].vat[0]);
     m.rotation.x = -Math.PI / 2;
     scene.add(m);
   });
@@ -198,6 +204,8 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
     add(M(vt.cachSan), M(vt.cao) || 0.01);
   };
   for (const vt of p.vat || []) { const m = MON[vt.mon]; if (m) khoi(vt, m); }
+  };
+  for (const ph of dsP) dungPhong(ph);
 
   const ctr = new OrbitControls(cam, renderer.domElement);
   ctr.enableDamping = true;
@@ -205,7 +213,10 @@ export function dungCanh(el: HTMLElement, p: Phong): Canh {
   ctr.minDistance = 0.5; ctr.maxDistance = co * 8;
   const macDinh = () => {
     ctr.target.set(cx, C * 0.35, cz);
-    cam.position.set(cx + co * 0.9, co * 1.15 + C, cz + co * 1.2);
+    // màn dọc (điện thoại) thì lùi xa hơn để thấy trọn bề ngang
+    const tl = el.clientWidth && el.clientHeight ? el.clientWidth / el.clientHeight : 1.5;
+    const k = Math.max(1, Math.min(3, 1.5 / tl));
+    cam.position.set(cx + co * 0.9 * k, (co * 1.15 + C) * k, cz + co * 1.2 * k);
     ctr.update();
   };
   macDinh();
