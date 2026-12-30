@@ -777,3 +777,12 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .vien-phong-chon, .mat-trong.chon { stroke: #ff7a1f; filter: url(#sang); }
 .o.chon, .vat.chon { filter: url(#sang); }
 @media (prefers-reduced-motion: reduce) { .hao-quang { animation: none; } }
+
+/* Đo lần lượt: chỗ đang hỏi nhấp nháy rõ */
+.cc-do .hao-quang { stroke: #ff3b1f; stroke-width: 10; animation: nhay-do .8s ease-in-out infinite; }
+.cc-do .mat-trong.chon { stroke: #ff3b1f; animation: nhay-net .8s ease-in-out infinite; }
+.cc-do .o.chon, .cc-do .vat.chon { animation: nhay-net .8s ease-in-out infinite; }
+@keyframes nhay-do { 0%, 100% { opacity: .08; } 50% { opacity: .7; } }
+@keyframes nhay-net { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .cc-do .hao-quang, .cc-do .mat-trong.chon, .cc-do .o.chon, .cc-do .vat.chon { animation: none; } }
+.nut-tieng { font-size: 15px; margin-right: 4px; }

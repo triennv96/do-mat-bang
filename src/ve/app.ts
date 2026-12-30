@@ -32,7 +32,7 @@ const m2 = (v: number) => v.toLocaleString('vi-VN', { minimumFractionDigits: 1, 
 const MON_SO = ['cuaDi', 'cuaSo', 'oThoang', 'oTrong'];
 type KhoaSoVat = KhoaVat | 'rong' | 'sau' | 'cao' | 'cachSan' | 'goc';
 
-interface BanPhim { tieuDe: string; phu: string; xong: (v: number, tiep?: boolean) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
+interface BanPhim { noi?: string; tieuDe: string; phu: string; xong: (v: number, tiep?: boolean) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
 
 // Biểu tượng nét tự vẽ
 const I = (d: string) => html`<svg viewBox="0 0 24 24" class="ic"><path d=${d} /></svg>`;
@@ -114,7 +114,8 @@ export function App() {
   const [nhac, setNhac] = useState<{ s: string; nut?: { ten: string; lam: () => void } } | null>(null);
   const [xem3d, setXem3d] = useState(false);
   const [menu, setMenu] = useState<'ct' | 'phong' | 'ht' | null>(null);
-  const [moRong, setMoRong] = useState(false);   // điện thoại: thẻ chọn gọn ⇄ bảng đầy đủ
+  const [moRong, setMoRong] = useState(false);
+  const [tieng, setTieng] = useState(() => localStorage.getItem('dbg:tieng') !== '0');   // đọc tên cạnh khi đo lần lượt   // điện thoại: thẻ chọn gọn ⇄ bảng đầy đủ
   const [vua, setVua] = useState(0);
   const [thangBanS, setThangBanS] = useState<{ id: string; k: 'sua' | 'mc' } | null>(null);
   const thangBan = thangBanS && chon?.kieu === 'vat' && chon.id === thangBanS.id ? thangBanS.k : null;
@@ -368,6 +369,16 @@ export function App() {
     if (k === 'do') batDauDo();
   };
 
+  // Đo lần lượt: đọc to tên chỗ đang hỏi ("Tường A B")
+  useEffect(() => {
+    if (!ban?.noi || !tieng || !('speechSynthesis' in window)) return;
+    const chu = ban.noi.replace(/[–-]/g, ' ').replace(/[()·]/g, ',').replace(/≈/g, '');
+    const u = new SpeechSynthesisUtterance(chu);
+    u.lang = 'vi-VN'; u.rate = 1.05;
+    const giong = speechSynthesis.getVoices().find(g => g.lang.toLowerCase().startsWith('vi'));
+    if (giong) u.voice = giong;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }, [ban?.noi, ban?.tieuDe, tieng]);
   // ---------- Nhập số ----------
   /** DIM 3: gõ kích thước phủ bì của một tường — trừ phần dày tường ở hai góc rồi ghi vào lòng trong. */
   const moSoNgoai = (idT: string, ngoai: number) => {
@@ -394,6 +405,7 @@ export function App() {
     setSangSo(idT); setChon({ kieu: 'tuong', id: idT });
     const chuaDo = ph.tuong.filter(t => !t.daDo).length;
     setBan({
+      noi: tuDo ? 'Tường ' + tenTuong(ph, i) : undefined,
       tieuDe: 'Tường ' + tenTuong(ph, i), phu: ph.ten + ' · đo mặt trong',
       buoc: tuDo ? `Còn ${chuaDo} tường chưa đo` : undefined,
       xong: (v, tiep) => {
@@ -431,6 +443,7 @@ export function App() {
       const diem = vt ? MON[vt.mon]?.kieu === 'tuongDiem' : false;
       const hienTai = t ? t.dai : o ? giaTriO(ph, o, k as KhoaO) : vt ? giaTriVat(ph, vt, 'cachDau', !diem) : 0;
       setBan({
+        noi: m.loai === 'tuong' ? m.ten : `${m.ten}, ${CHU_THIEU[k]}`,
         tieuDe: `${m.ten} · ${CHU_THIEU[k]}`, phu: `${ph.ten} · hiện ≈${Math.round(hienTai)}`, buoc: `còn ${tongSo}`,
         xong: v => {
           sua(c => {
@@ -1003,7 +1016,8 @@ export function App() {
     <div class="bp-dau">
       <div><b class="cam">${ban.tieuDe}</b><small>${ban.phu}</small></div>
       <div class="bp-so"><span class=${gt ? '' : 'mo'}>${gt ? gt.replace('.', ',') : '0'}</span><small>${ban.donVi || 'mm'}</small></div>
-      <button class="nut-x" onClick=${() => { setBan(null); setSangSo(null); if (cc === 'do') setCc('chon'); }}>✕</button>
+      ${ban.noi && html`<button class="nut-x nut-tieng" title=${tieng ? 'Tắt tiếng đọc tên cạnh' : 'Bật tiếng đọc tên cạnh'} onClick=${() => { const t = !tieng; setTieng(t); localStorage.setItem('dbg:tieng', t ? '1' : '0'); if (!t) speechSynthesis?.cancel(); }}>${tieng ? '🔊' : '🔇'}</button>`}
+      <button class="nut-x" onClick=${() => { setBan(null); setSangSo(null); speechSynthesis?.cancel(); if (cc === 'do') setCc('chon'); }}>✕</button>
     </div>
     <div class="bp-so-hang">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => html`<button onClick=${() => datGt(gtR.current + n)}>${n}</button>`)}</div>
     <div class="bp-hang">
