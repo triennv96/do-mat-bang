@@ -322,9 +322,8 @@ export function App() {
   const [mdT, setMdT] = useState<number | null>(null);      // tường đang xem mặt đứng
   const [cgJ, setCgJ] = useState<number | null>(null);      // góc đang hỏi cột góc
   const [cgSo, setCgSo] = useState<[number, number]>([100, 100]);
-  const [veKieu, setVeKieu] = useState<'tuong' | 'daGiac' | 'net'>('tuong');
+  const [veKieu, setVeKieu] = useState<'tuong' | 'daGiac' | 'net'>('net');
   const [hienGoc, setHienGoc] = useState(false);
-  const [moMau, setMoMau] = useState(false);
   const lich = useRef<{ lui: string[]; toi: string[] }>({ lui: [], toi: [] });
 
   const p = ct.phong.find(x => x.id === idP) || ct.phong[0];
@@ -616,7 +615,6 @@ export function App() {
   };
   const mau = (loai: 'cn' | 'l' | MauHinh) => {
     const ten = loai === 'cn' ? 'chữ nhật' : loai === 'l' ? 'chữ L' : TEN_MAU[loai].toLowerCase();
-    setMoMau(false);
     if (p.tuong.length && !confirm(`Thay ${p.ten} bằng phòng ${ten} mới?`)) return;
     sua((_, ph) => {
       const m = loai === 'cn' ? phongChuNhat([0, 0], 4000, 3000, ph.ten) : loai === 'l' ? phongChuL([0, 0], 5000, 4000, 2000, 1500, ph.ten) : phongMau(loai, ph.ten);
@@ -1398,17 +1396,13 @@ export function App() {
   </div>`;
 
   const thanhDuoi = cc === 've' ? html`<div class="thanh-duoi">
-      <button class=${'chip-nut' + (veKieu === 'tuong' ? ' chon' : '')} onClick=${() => setVeKieu('tuong')}>${IC.ve} Tường</button>
-      <button class=${'chip-nut' + (veKieu === 'net' ? ' chon' : '')} onClick=${() => { setVeKieu('net'); setNhac({ s: 'Vẽ phác: vẽ tay một nét quanh phòng, nhấc tay là tự nắn thành tường vuông góc.' }); }}>✎ Nét</button>
+      <button class=${'chip-nut' + (veKieu !== 'daGiac' ? ' chon' : '')} onClick=${() => { setVeKieu('net'); setNhac({ s: 'Vẽ tường: vẽ tay một nét quanh phòng, nhấc tay là tự nắn thành tường vuông góc.' }); }}>${IC.ve} Vẽ tường</button>
       <button class=${'chip-nut' + (veKieu === 'daGiac' ? ' chon' : '')} onClick=${() => { setVeKieu('daGiac'); setNhac({ s: 'Đa giác: chạm từng đỉnh, chạm lại đỉnh đầu để khép. Kéo nền để dời.' }); }}>⬠ Đa giác</button>
       <button class="chip-nut" onClick=${() => mau('cn')}>▭ Chữ nhật</button>
       <button class="chip-nut" onClick=${() => mau('l')}>⌐ Chữ L</button>
-      <span class="boc-mau"><button class=${'chip-nut' + (moMau ? ' mo-mau' : '')} onClick=${() => setMoMau(!moMau)}>△ Mẫu ▾</button>
-        ${moMau && html`<div class="menu-mau">${(Object.keys(TEN_MAU) as MauHinh[]).map(m => html`<button onClick=${() => mau(m)}>${TEN_MAU[m]}</button>`)}</div>`}</span>
       ${!p.khep && p.tuong.length >= 2 && html`<button class="chip-nut" onClick=${khepVaBao}>◯ Khép phòng</button>`}
       ${!p.khep && p.tuong.length > 0 && html`<button class="chip-nut" onClick=${xoaTuongCuoi}>↶ Bỏ tường cuối</button>`}
       ${p.tuong.length > 0 && html`<button class="chip-nut" onClick=${xoaTrang}>🧹 Xoá trắng</button>`}
-      <button class=${'chip-nut' + (khaoSat === 'do2' ? ' chon' : '')} onClick=${() => { setKhaoSat(khaoSat === 'do2' ? null : 'do2'); setDoDiem([]); }}>📐 Đo 2 điểm</button>
     </div>`
     : cc === 'cot' && p.khep && cgJ === null ? html`<div class="thanh-duoi">
       <button class="chip-nut" onClick=${() => datMoiCot(true)}>⇱ Đưa ra mọi góc</button>
