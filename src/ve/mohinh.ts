@@ -39,6 +39,8 @@ export interface Vat {
   do?: KhoaVat;      // số vị trí đã đo (chỉ một, số kia tự tính)
   soDo?: number;
   thang?: import('./thang.ts').Thang;  // riêng cầu thang
+  /** Số đã đo thật: kcU/kcV (đồ tự do cách tường theo 2 chiều), r1/d1/r2/d2/khe (cầu thang). */
+  daDo?: string[];
 }
 
 export interface O {

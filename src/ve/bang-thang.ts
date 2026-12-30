@@ -16,8 +16,9 @@ const nut = (chon: boolean, ten: any, lam: () => void, cls = 'o-chon') => html`<
 export function BangThang({ p, vt, suaV, onMatCat, onXoa, onXong }: PropsThang) {
   const t = layThang(vt);
   const h = hinhThang(t, vt.rong / 2, vt.sau / 2, p.caoTran);
-  const doi = (f: (t: Thang) => void) => suaV(vt.id, x => { const t2: Thang = JSON.parse(JSON.stringify(layThang(x))); f(t2); apThang(x, t2); });
-  const o = (nhan: string, k: keyof Thang) => html`<label class="dong-nhap doc"><span>${nhan}</span><input type="number" value=${t[k] as number} onChange=${(e: any) => { const v = Math.max(0, Math.round(+e.target.value || 0)); doi(t2 => { (t2 as any)[k] = v; }); }} /></label>`;
+  // daDo: đánh dấu số kích thước vừa nhập là số đo thật (để Đo lần lượt không hỏi lại)
+  const doi = (f: (t: Thang) => void, daDo?: string) => suaV(vt.id, x => { const t2: Thang = JSON.parse(JSON.stringify(layThang(x))); f(t2); apThang(x, t2); if (daDo) x.daDo = [...new Set([...(x.daDo || []), daDo])]; });
+  const o = (nhan: string, k: keyof Thang) => html`<label class="dong-nhap doc"><span>${nhan}</span><input type="number" value=${t[k] as number} onChange=${(e: any) => { const v = Math.max(0, Math.round(+e.target.value || 0)); doi(t2 => { (t2 as any)[k] = v; }, k as string); }} /></label>`;
   const g = vt.goc || 0;
   return html`<div class="bang-trong bang-cua">
     <div class="bp-dau"><b>Cầu thang · ${p.ten}</b><button class="nut-x" onClick=${onXong}>✕</button></div>
@@ -26,7 +27,7 @@ export function BangThang({ p, vt, suaV, onMatCat, onXoa, onXong }: PropsThang) 
     <div class="luoi-chon c3">${nut(t.lanCan === 'kinh', 'Kính + tay vịn', () => doi(t2 => { t2.lanCan = 'kinh'; }))}${nut(t.lanCan === 'song', 'Song đứng', () => doi(t2 => { t2.lanCan = 'song'; }))}${nut(t.lanCan === 'khong', 'Không lan can', () => doi(t2 => { t2.lanCan = 'khong'; }))}</div>
     ${t.kieu === 'thang' && html`<div class="luoi2">${o('Rộng', 'r1')}${o('Dài', 'd1')}</div>`}
     ${t.kieu === 'L' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng (theo vế 1)', 'd1')}${o('Dài tổng (theo vế 2)', 'd2')}</div>`}
-    ${t.kieu === 'U' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng', 'd1')}<label class="dong-nhap doc"><span>Rộng tổng (2 vế + khe)</span><input type="number" value=${t.r1 + t.r2 + t.khe} onChange=${(e: any) => { const v = Math.round(+e.target.value || 0); doi(t2 => { t2.khe = Math.max(0, v - t2.r1 - t2.r2); }); }} /></label>${o('Khe giữa 2 vế', 'khe')}</div>`}
+    ${t.kieu === 'U' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng', 'd1')}<label class="dong-nhap doc"><span>Rộng tổng (2 vế + khe)</span><input type="number" value=${t.r1 + t.r2 + t.khe} onChange=${(e: any) => { const v = Math.round(+e.target.value || 0); doi(t2 => { t2.khe = Math.max(0, v - t2.r1 - t2.r2); }, 'khe'); }} /></label>${o('Khe giữa 2 vế', 'khe')}</div>`}
     <p class="mo nho">Ước tính (theo cao trần ${p.caoTran}): ${soBac(p.caoTran)} bậc · cao bậc ≈${Math.round(h.caoBac)} · sâu bậc ≈${Math.round(h.sauBac)}. Số làm tủ gầm: đo ở ✂ Mặt cắt gầm.</p>
     <button class="hang" onClick=${onMatCat}>✂ Mặt cắt gầm — số làm tủ gầm thang</button>
     <div class="hang-huong">

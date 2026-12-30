@@ -10,7 +10,7 @@ import { cotGoc } from './cotgoc.ts';
 import { SapXep } from './sapxep.ts';
 import { coBluetooth, ketNoiLaser, laIOS, type Thuoc } from './laser.ts';
 import { BangGia, CaiDat, DinhKemBang, DuToan, HoanThienCT, apMacDinh, apVatLieuThem, inPhieuCua, docKho, duToan, ghiKho, type DichDK } from './trang.ts';
-import { hinhThang, layThang } from './thang.ts';
+import { apThang, hinhThang, layThang, type Thang } from './thang.ts';
 import { chuyenMediaCu, datDayXa, datTaiXa, ghiMedia, layMediaCho, ngheMedia, xoaHetMedia, xoaMedia } from './kho-media.ts';
 import { boChiaSe, dangNhapGoogle, dangXuat, daChiaCho, dayCT, dayMedia, guiCongTrinh, hopNhan, keoCuaToi, keoMot, mocSua, ngheDangNhap, nguoiHienTai, sb, taiMedia, xoaCTXa, type NguoiDung, type ThuNhan } from './dongbo.ts';
 import { Xem3D } from './xem3d.ts';
@@ -45,6 +45,40 @@ const noiChu = (chu: string) => {
   if (giong) u.voice = giong;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 };
+// Số còn thiếu ngoài conThieu: đồ đặt tự do (cách tường theo 2 chiều) và cầu thang (rộng, dài các vế)
+type MucThieu = { loai: 'tuong' | 'o' | 'vat'; id: string; ten: string; khoa: string[]; chu?: Record<string, string> };
+const KHOA_THANG: Record<string, string> = { r1: 'rộng vế 1', d1: 'dài', r2: 'rộng vế 2', d2: 'dài theo vế 2', khe: 'khe giữa 2 vế' };
+const danhDau = (v: Vat, k: string) => { v.daDo = [...new Set([...(v.daDo || []), k])]; };
+// Khoảng cách gần nhất tới tường theo mỗi trục của đồ: kcV (trước/sau), kcU (hai bên)
+const kcTrucVat = (ph: Phong, vt: Vat) => {
+  const ds = khoangCach(hinhPhong(ph).tuong, vt);
+  const gan = (is: number[]) => ds.filter(x => is.includes(x.i)).sort((a, b) => a.kc - b.kc)[0];
+  return { kcV: gan([0, 1]), kcU: gan([2, 3]) };
+};
+const conThieuDu = (ph: Phong): MucThieu[] => {
+  const ds: MucThieu[] = conThieu(ph);
+  for (const v of ph.vat || []) {
+    const mon = MON[v.mon];
+    if (v.tuong || !mon || mon.tran || mon.nhom === 'trangTri') continue;
+    const da = v.daDo || [], khoa: string[] = [], chu: Record<string, string> = {};
+    if (ph.khep) {
+      const kc = kcTrucVat(ph, v);
+      for (const k of ['kcU', 'kcV'] as const) {
+        const x = kc[k];
+        // dưới 5 mm = đang áp sát tường, không cần đo
+        if (x && x.kc >= 5 && !da.includes(k)) { khoa.push(k); chu[k] = 'cách tường ' + tenTuong(ph, ph.tuong.findIndex(t => t.id === x.tuong)); }
+      }
+    }
+    if (v.mon === 'cauThang') {
+      const t = layThang(v);
+      const ks = t.kieu === 'thang' ? ['r1', 'd1'] : t.kieu === 'L' ? ['r1', 'r2', 'd1', 'd2'] : ['r1', 'r2', 'd1', 'khe'];
+      for (const k of ks) if (!da.includes(k)) { khoa.push(k); chu[k] = t.kieu === 'thang' ? (k === 'r1' ? 'rộng' : 'dài') : KHOA_THANG[k]; }
+    }
+    if (khoa.length) ds.push({ loai: 'vat', id: v.id, ten: mon.ten, khoa, chu });
+  }
+  return ds;
+};
+const chuKhoa = (m: MucThieu, k: string) => m.chu?.[k] || CHU_THIEU[k] || k;
 interface BanPhim { truoc?: () => void; nut2?: { ten: string; lam: () => void; bat?: boolean }; boPhan?: () => void; noi?: string; tieuDe: string; phu: string; xong: (v: number, tiep?: boolean) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
 
 // Biểu tượng nét tự vẽ
@@ -446,7 +480,7 @@ export function App() {
   type TuyThieu = { phong?: string; boTuong?: boolean; nhan?: string; sau?: () => void };
   const doThieu = (bo: Set<string> = new Set(), tuy: TuyThieu = {}) => {
     const dsPhong = ctR.current.phong.filter(x => !tuy.phong || x.id === tuy.phong);
-    const dsThieu = (x: Phong) => conThieu(x).filter(m => !(tuy.boTuong && m.loai === 'tuong'));
+    const dsThieu = (x: Phong) => conThieuDu(x).filter(m => !(tuy.boTuong && m.loai === 'tuong'));
     for (const ph of dsPhong) for (const m of dsThieu(ph)) for (const k of m.khoa) {
       const khoa = m.id + ':' + k;
       if (bo.has(khoa)) continue;
@@ -455,17 +489,23 @@ export function App() {
       setChon(m.loai === 'tuong' ? { kieu: 'tuong', id: m.id } : { kieu: m.loai, id: m.id } as any);
       const o = ph.o.find(x => x.id === m.id), vt = (ph.vat || []).find(x => x.id === m.id), t = ph.tuong.find(x => x.id === m.id);
       const diem = vt ? MON[vt.mon]?.kieu === 'tuongDiem' : false;
-      const hienTai = t ? t.dai : o ? giaTriO(ph, o, k as KhoaO) : vt ? giaTriVat(ph, vt, 'cachDau', !diem) : 0;
+      const laKc = k === 'kcU' || k === 'kcV', laThang = k in KHOA_THANG;
+      const hienTai = t ? t.dai : o ? giaTriO(ph, o, k as KhoaO) : vt && laKc ? kcTrucVat(ph, vt)[k]?.kc ?? 0 : vt && laThang ? layThang(vt)[k as keyof Thang] as number : vt ? giaTriVat(ph, vt, 'cachDau', !diem) : 0;
       setBan({
-        noi: docCau(m.loai === 'tuong' ? m.ten : `${m.ten}, ${CHU_THIEU[k]}`),
-        tieuDe: `${m.ten} · ${CHU_THIEU[k]}`, phu: `${ph.ten} · hiện ≈${Math.round(hienTai)}`, buoc: tuy.nhan ? `${tuy.nhan} · còn ${tongSo} số` : `còn ${tongSo}`,
+        noi: docCau(m.loai === 'tuong' ? m.ten : `${m.ten}, ${chuKhoa(m, k)}`),
+        tieuDe: `${m.ten} · ${chuKhoa(m, k)}`, phu: `${ph.ten} · hiện ≈${Math.round(hienTai)}`, buoc: tuy.nhan ? `${tuy.nhan} · còn ${tongSo} số` : `còn ${tongSo}`,
         boPhan: tuy.sau,
         xong: v => {
           sua(c => {
             const p2 = c.phong.find(x => x.id === ph.id)!;
             if (m.loai === 'tuong') datDai(p2, m.id, v);
             else if (m.loai === 'o') { const x = p2.o.find(q => q.id === m.id); if (x) datSoO(p2, x, k as KhoaO, v); }
-            else { const x = (p2.vat || []).find(q => q.id === m.id); if (x) datSoVat(p2, x, 'cachDau', v, diem); }
+            else {
+              const x = (p2.vat || []).find(q => q.id === m.id); if (!x) return;
+              if (laKc) { const kc = kcTrucVat(p2, x)[k as 'kcU' | 'kcV']; if (kc) { x.x = Math.round(x.x! + kc.d[0] * (kc.kc - v)); x.y = Math.round(x.y! + kc.d[1] * (kc.kc - v)); } danhDau(x, k); }
+              else if (laThang) { const t2: Thang = JSON.parse(JSON.stringify(layThang(x))); (t2 as any)[k] = Math.round(v); apThang(x, t2); danhDau(x, k); }
+              else datSoVat(p2, x, 'cachDau', v, diem);
+            }
           });
           doThieu(bo, tuy);
         },
@@ -555,7 +595,7 @@ export function App() {
     const ph = hien();
     setBan(null); setSangSo(null);
     const tiep = () => { setBan(null); setSangSo(null); setChon(null); setPhanDo(3); };
-    if (conThieu(ph).some(m => m.loai !== 'tuong')) doThieu(new Set(), { phong: ph.id, boTuong: true, nhan: 'Phần 2/3 · Đo chi tiết', sau: tiep });
+    if (conThieuDu(ph).some(m => m.loai !== 'tuong')) doThieu(new Set(), { phong: ph.id, boTuong: true, nhan: 'Phần 2/3 · Đo chi tiết', sau: tiep });
     else tiep();
   };
   // Đo nhanh: hỏi cao trần ngay sau tường cuối, cùng bàn phím
@@ -780,7 +820,7 @@ export function App() {
     const c2 = JSON.parse(JSON.stringify(ctR.current)) as CongTrinh;
     const ph = c2.phong.find(x => x.id === idR.current)!;
     const k = (ph.vat || []).findIndex(x => x.id === id);
-    if (k >= 0) ph.vat![k] = { ...vt, id };
+    if (k >= 0) ph.vat![k] = { ...vt, id, daDo: vt.daDo?.filter(x => !x.startsWith('kc')) };   // kéo đi thì số cách tường không còn đúng
     setCtRaw(c2);
   };
   const dsKhoaVat = (vt: Vat): KhoaSoVat[] => {
@@ -822,7 +862,11 @@ export function App() {
     const vt = (hien().vat || []).find(x => x.id === id); if (!vt) return;
     setBan({
       tieuDe: MON[vt.mon].ten + ' · cách tường', phu: `dời theo hướng này · hiện ${Math.round(kc)}`,
-      xong: v => { suaV(id, x => { x.x = Math.round(x.x! + huong[0] * (kc - v)); x.y = Math.round(x.y! + huong[1] * (kc - v)); }); setBan(null); },
+      xong: v => {
+        const e = khoangCach(hinhPhong(hien()).tuong, vt).find(q => q.d[0] * huong[0] + q.d[1] * huong[1] > 0.99);
+        suaV(id, x => { x.x = Math.round(x.x! + huong[0] * (kc - v)); x.y = Math.round(x.y! + huong[1] * (kc - v)); if (e) danhDau(x, e.i < 2 ? 'kcV' : 'kcU'); });
+        setBan(null);
+      },
     });
   };
   const nhanBanVat = (vt: Vat) => {
@@ -1144,7 +1188,7 @@ export function App() {
     <div class="bp-dau"><b>Tổng kết · ${ct.ten}</b><button class="nut-x" title="Đóng (Esc)" onClick=${() => setCc('chon')}>✕</button></div>
     ${(() => {
       const soT = ct.phong.reduce((s, x) => s + x.tuong.length, 0), daDo = ct.phong.reduce((s, x) => s + x.tuong.filter(t => t.daDo).length, 0);
-      const thieu = ct.phong.flatMap(x => conThieu(x).map(m => ({ ...m, ph: x })));
+      const thieu = ct.phong.flatMap(x => conThieuDu(x).map(m => ({ ...m, ph: x })));
       const mauThuan = ct.phong.reduce((s, x) => { const t = tongKet(x); return s + (t.lech > 5 ? 1 : 0) + t.loi.length; }, 0);
       const dt = duToan(ct).filter(h => !(ct.duToan?.bo || []).includes(h.k + '|' + h.ten)).reduce((s, h) => s + h.kl * h.gia, 0);
       const pt = soT ? Math.round(daDo / soT * 100) : 0;
@@ -1168,7 +1212,7 @@ export function App() {
         })()}
         ${thieu.length > 0 && html`<div class="nhan">Còn thiếu</div>
           <div class="ds-thieu">${thieu.slice(0, 30).map(m => html`<button onClick=${() => { setIdP(m.ph.id); setChon(m.loai === 'tuong' ? { kieu: 'tuong', id: m.id } : { kieu: m.loai, id: m.id } as any); setVua(v => v + 1); }}>
-            <b>${m.ph.ten}</b> · ${m.ten}: ${m.khoa.map(k => CHU_THIEU[k]).join(', ')}</button>`)}
+            <b>${m.ph.ten}</b> · ${m.ten}: ${m.khoa.map(k => chuKhoa(m, k)).join(', ')}</button>`)}
             ${thieu.length > 30 && html`<small class="mo">… và ${thieu.length - 30} mục nữa</small>`}</div>
           <button class="hang-chinh" onClick=${() => doThieu()}>📏 Đo lần lượt các chỗ còn thiếu</button>`}
         <div class="luoi2"><button class="o-vuong" onClick=${() => { setDichDK(null); setTrang('dinhKem'); }}>📎 Đính kèm</button><button class="o-vuong" onClick=${guiCho}>↗ Gửi cho</button></div>
