@@ -43,7 +43,7 @@ const noiChu = (chu: string) => {
   if (giong) u.voice = giong;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 };
-interface BanPhim { noi?: string; tieuDe: string; phu: string; xong: (v: number, tiep?: boolean) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
+interface BanPhim { truoc?: () => void; nut2?: { ten: string; lam: () => void; bat?: boolean }; boPhan?: () => void; noi?: string; tieuDe: string; phu: string; xong: (v: number, tiep?: boolean) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
 
 // Biểu tượng nét tự vẽ
 const I = (d: string) => html`<svg viewBox="0 0 24 24" class="ic"><path d=${d} /></svg>`;
@@ -126,7 +126,7 @@ export function App() {
   const [xem3d, setXem3d] = useState(false);
   const [menu, setMenu] = useState<'ct' | 'phong' | 'ht' | null>(null);
   const [moRong, setMoRong] = useState(false);
-  const [phanDo, setPhanDo] = useState<2 | 3 | null>(null);   // Đo lần lượt: phần 2 = cao trần, phần 3 = đo kiểm
+  const [phanDo, setPhanDo] = useState<3 | null>(null);   // Đo lần lượt: 3 = đang hỏi có kiểm chéo không
   const [tieng, setTieng] = useState(() => localStorage.getItem('dbg:tieng') !== '0');   // đọc tên cạnh khi đo lần lượt   // điện thoại: thẻ chọn gọn ⇄ bảng đầy đủ
   const [vua, setVua] = useState(0);
   const [thangBanS, setThangBanS] = useState<{ id: string; k: 'sua' | 'mc' } | null>(null);
@@ -414,13 +414,15 @@ export function App() {
     setBan({
       noi: tuDo ? 'Tường ' + docTen(tenTuong(ph, i)) : undefined,
       tieuDe: 'Tường ' + tenTuong(ph, i), phu: ph.ten + ' · đo mặt trong',
-      buoc: tuDo ? `Phần 1/3 · Đo tường · còn ${chuaDo} tường chưa đo` : undefined,
+      buoc: tuDo ? `Phần 1/2 · Đo nhanh · ${chuaDo ? `còn ${chuaDo} tường chưa đo` : 'sửa lại tường này'}` : undefined,
+      boPhan: tuDo ? () => { setBan(null); setSangSo(null); setChon(null); setPhanDo(3); } : undefined,
       xong: (v, tiep) => {
         if (v < 10) { setNhac({ s: 'Số đo tường phải lớn hơn 0.' }); return; }
         let lech = 0;
         sua((_, p2) => { lech = datDai(p2, idT, v); });
         if (lech > 5) setNhac({ s: `Các số đo chưa khép: lệch ${Math.round(lech)} mm. Kiểm lại một cạnh.` });
         if (tiep) keTiep(idT, tuDo);
+        else if (tuDo && !ph.tuong.some(t => !t.daDo && t.id !== idT)) doTran(idT);   // tường cuối → hỏi cao trần
         else { setBan(null); setSangSo(null); setChon({ kieu: 'tuong', id: idT }); if (tuDo) setCc('chon'); }
       },
       ke: () => keTiep(idT, tuDo, tuDo),
@@ -435,7 +437,7 @@ export function App() {
     for (let k = 1; k <= n; k++) { const t = ph.tuong[(i + k) % n]; if ((!tuDo || !t.daDo) && !(boQua && t.id === idT)) { j = (i + k) % n; break; } }
     if (j < 0) {
       setBan(null); setSangSo(null);
-      if (tuDo) { setChon(null); setPhanDo(2); }
+      if (tuDo) doTran(idT);
     } else moSo(ph.tuong[j].id, tuDo);
   };
   /** Đo lần lượt mọi số còn ước của cả công trình, bỏ qua được từng số. */
@@ -541,16 +543,21 @@ export function App() {
     if (s) setNhac({ s });
     if (tieng) noiChu('Đã đo xong các cạnh ' + ph.tuong.map((_, k) => docTen(tenGoc(k, ph))).join(', '));
   };
-  const doTran = () => {
+  // Đo nhanh: hỏi cao trần ngay sau tường cuối, cùng bàn phím
+  const doTran = (idTruoc?: string) => {
     const ph = hien();
+    setSangSo(null); setChon(null);
+    const sangKiem = () => { setBan(null); setPhanDo(3); };
     setBan({
-      noi: 'Cao trần', tieuDe: 'Cao trần', phu: ph.ten + ' · từ sàn lên trần', buoc: 'Phần 2/3 · Đo cao trần',
+      noi: 'Cao trần', tieuDe: ph.ten + ' · Cao trần', phu: 'Đo đứng giữa phòng · từ sàn lên trần · hiện ' + ph.caoTran, buoc: 'Phần 1/2 · Đo nhanh',
+      truoc: idTruoc ? () => moSo(idTruoc, true) : undefined,
+      nut2: { ten: '⊓ Có giật cấp', bat: ph.tran === 'giat', lam: () => { sua((_, p2) => { p2.tran = p2.tran === 'giat' ? 'phang' : 'giat'; }); doTran(idTruoc); } },
       xong: v => {
         if (v < 1500 || v > 10000) { setNhac({ s: 'Cao trần phải từ 1500 đến 10000 mm.' }); return; }
         sua((_, p2) => { p2.caoTran = Math.round(v); });
-        setBan(null); setPhanDo(3);
+        sangKiem();
       },
-      boQua: () => { setBan(null); setPhanDo(3); },
+      boQua: sangKiem, boPhan: sangKiem,
     });
   };
   const doKiem = () => {
@@ -559,7 +566,7 @@ export function App() {
     const i = Math.floor(Math.random() * ph.tuong.length), t = ph.tuong[i], ten = tenTuong(ph, i), cu = Math.round(t.dai);
     setChon({ kieu: 'tuong', id: t.id }); setSangSo(t.id);
     setBan({
-      noi: 'Đo kiểm, tường ' + docTen(ten), tieuDe: '🔍 Tường ' + ten, phu: ph.ten + ' · đo kiểm, không đổi hình', buoc: 'Phần 3/3 · Đo kiểm số tự tính',
+      noi: 'Đo kiểm, tường ' + docTen(ten), tieuDe: '🔍 Tường ' + ten, phu: ph.ten + ' · đo kiểm, không đổi hình', buoc: 'Phần 2/2 · Kiểm chéo số tự tính',
       xong: v => {
         const d = Math.round(v - cu), sd = (d > 0 ? '+' : '') + d, ad = Math.abs(d);
         sua(c => { (c.kiemCheo ||= []).push({ phong: ph.id, tuong: t.id, ten, do: Math.round(v), cu, luc: Date.now() }); });
@@ -576,7 +583,7 @@ export function App() {
     if (!ph.tuong.length) { setNhac({ s: 'Vẽ phòng trước rồi mới đo lần lượt.' }); setCc('ve'); return; }
     const t = ph.tuong.find(t => !t.daDo);
     setCc('do');
-    if (!t) { setBan(null); setChon(null); setPhanDo(2); return; }
+    if (!t) { doTran(ph.tuong[ph.tuong.length - 1].id); return; }
     setPhanDo(null);
     moSo(t.id, true);
   };
@@ -1066,13 +1073,15 @@ export function App() {
       <button class="nut-x" onClick=${() => { setBan(null); setSangSo(null); speechSynthesis?.cancel(); if (cc === 'do') setCc('chon'); }}>✕</button>
     </div>
     <div class="bp-so-hang">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => html`<button onClick=${() => datGt(gtR.current + n)}>${n}</button>`)}</div>
-    <div class="bp-hang">
+    <div class=${'bp-hang' + (ban.truoc || ban.nut2 ? ' nhieu' : '')}>
+      ${ban.truoc && html`<button class="nut-truoc" onClick=${ban.truoc}>‹ Trước</button>`}
       ${ban.donVi === '°' ? html`<button onClick=${() => datGt(gtR.current + '.')}>,</button>` : html`<button onClick=${() => datGt(gtR.current.slice(0, -1))}>⌫</button>`}
       ${ban.ke ? html`<button class="nhat" onClick=${keSo}>› Kế</button>` : ban.boQua ? html`<button onClick=${ban.boQua}>Bỏ qua ›</button>` : null}
+      ${ban.nut2 && html`<button class=${'nut-phu' + (ban.nut2.bat ? ' bat' : '')} onClick=${ban.nut2.lam}>${ban.nut2.ten}${ban.nut2.bat ? ' ✓' : ''}</button>`}
       <button class="chinh" onClick=${xongSo}>✓ Xong</button>
     </div>
     ${ban.donVi === '°' && html`<div class="bp-hang"><button onClick=${() => datGt(gtR.current.slice(0, -1))}>⌫</button>${ban.khac ? html`<button onClick=${ban.khac.lam}>${ban.khac.ten}</button>` : html`<span />`}<span /></div>`}
-    ${ban.buoc && html`<div class="bp-buoc">⚡ ${ban.buoc}${ban.ke ? ' · Enter = lưu và sang tường kế' : ''}</div>`}
+    ${(ban.buoc || ban.boPhan) && html`<div class="bp-chan"><div class="bp-buoc">⚡ ${ban.buoc}${ban.ke ? ' · Enter = lưu và sang tường kế' : ''}</div>${ban.boPhan && html`<button class="bo-phan" onClick=${ban.boPhan}>⏭ Bỏ qua phần này</button>`}</div>`}
     ${ban.donVi === '°' && html`<div class="bp-buoc">Góc đang giữ thì không đổi khi sửa số đo. Góc tự do (≈) thì tự xoay để phòng khép.</div>`}
   </div>`;
 
@@ -1099,12 +1108,9 @@ export function App() {
   let bang: any;
   if (ban) bang = banPhim;
   else if (phanDo && cc === 'do') bang = html`<div class="bang-trong the-phan">
-    <div class="tp-dau"><b>${phanDo === 2 ? '✓ Đo tường xong · Phần 2/3: Đo cao trần?' : '✓ Phần 3/3: Đo kiểm 1 tường?'}</b><button class="nut-x" onClick=${() => ketThucDo()}>✕</button></div>
-    <p class="tp-mo">${phanDo === 2
-      ? html`Trần đang là <b>${p.caoTran} mm</b>. Đo từ sàn lên trần ở giữa phòng để tính diện tích tường, ốp và trần cho đúng.`
-      : html`Máy chọn ngẫu nhiên một tường để đo lại, so với số đang có để biết lệch nhiều hay ít. Số đo kiểm <b>không</b> làm đổi hình đã dựng.`}</p>
-    <div class="tp-nut"><button onClick=${() => phanDo === 2 ? setPhanDo(3) : xongDo()}>Bỏ qua</button>
-      <button class="chinh" onClick=${phanDo === 2 ? doTran : doKiem}>${phanDo === 2 ? '📏 Đo cao trần' : '🔍 Đo kiểm 1 số'}</button></div>
+    <div class="tp-dau"><b>✓ Đo nhanh xong · Phần 2/2: Kiểm chéo số tự tính?</b><button class="nut-x" onClick=${() => ketThucDo()}>✕</button></div>
+    <p class="tp-mo">Máy chọn ngẫu nhiên một tường để đo lại, so với số đang có để biết lệch nhiều hay ít. Số đo kiểm <b>không</b> làm đổi hình đã dựng.</p>
+    <div class="tp-nut"><button onClick=${() => xongDo()}>Bỏ qua</button><button class="chinh" onClick=${doKiem}>🔍 Đo kiểm 1 số</button></div>
   </div>`;
   else if (menu === 'phong') bang = html`<div class="bang-trong">
     <div class="bp-dau"><b>${p.ten}</b><button class="nut-x" onClick=${() => setMenu(null)}>✕</button></div>

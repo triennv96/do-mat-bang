@@ -800,3 +800,13 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .the-kiem.do { border-color: #f1b8b0; background: #fdf1ef; }
 .the-kiem small { color: #5f666b; }
 .the-kiem .kc-dong { display: flex; justify-content: space-between; font-size: 12.5px; color: #44494d; }
+
+/* Bàn phím: nhiều nút (Trước, giật cấp) + Bỏ qua phần này */
+.bp-hang.nhieu { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.bp-hang.nhieu .chinh { grid-column: span 1; }
+.bp-hang .nut-truoc { color: var(--xanh-duong, #2a6fdb); background: #eaf2fe; }
+.bp-hang .nut-phu { font-size: 12.5px; line-height: 1.15; }
+.bp-hang .nut-phu.bat { background: var(--cam-nhat); color: var(--cam); border-color: var(--cam); }
+.bp-chan { display: flex; align-items: flex-start; gap: 8px; }
+.bp-chan .bp-buoc { flex: 1; }
+.bo-phan { border: 1px dashed var(--vien); background: none; border-radius: 8px; padding: 4px 8px; font-size: 12px; color: #5f666b; white-space: nowrap; margin-top: 6px; }
