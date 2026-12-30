@@ -40,6 +40,13 @@ const icKS = (d: string) => html`<svg viewBox="0 0 24 24" class="ic"><path d=${d
 const IC_KS = {
   chup: icKS('M4 8h3l2-2.5h6L17 8h3v11H4zM12 9.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7'),
   ghim: icKS('M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5'),
+  sua: icKS('M4 6h16M4 12h10M4 18h7'),
+  matDung: icKS('M4 4h16v16H4zM9 9h6v11H9z'),
+  ghi: icKS('M4 20l4-1 11-11-3-3L5 16zM14 6l3 3'),
+  xoay: icKS('M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5'),
+  lat: icKS('M12 3v18M9 7L4 12l5 5zM15 7l5 5-5 5z'),
+  nhan: icKS('M8 8h12v12H8zM4 16V4h12'),
+  xoa: icKS('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'),
   do2: icKS('M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2'),
   tran: icKS('M4 5h16M6 5v3h12V5M9 12h.01M15 12h.01M8 16h8'),
   tuong: icKS('M3 5h18v14H3zM3 10h18M3 14.5h18M9 5v5M15 10v4.5M9 14.5V19'),
@@ -102,6 +109,7 @@ export function App() {
   const [nhac, setNhac] = useState<{ s: string; nut?: { ten: string; lam: () => void } } | null>(null);
   const [xem3d, setXem3d] = useState(false);
   const [menu, setMenu] = useState<'ct' | 'phong' | 'ht' | null>(null);
+  const [moRong, setMoRong] = useState(false);   // điện thoại: thẻ chọn gọn ⇄ bảng đầy đủ
   const [vua, setVua] = useState(0);
   const [thangBanS, setThangBanS] = useState<{ id: string; k: 'sua' | 'mc' } | null>(null);
   const thangBan = thangBanS && chon?.kieu === 'vat' && chon.id === thangBanS.id ? thangBanS.k : null;
@@ -998,6 +1006,7 @@ export function App() {
     ${ban.donVi === '°' && html`<div class="bp-buoc">Góc đang giữ thì không đổi khi sửa số đo. Góc tự do (≈) thì tự xoay để phòng khép.</div>`}
   </div>`;
 
+  useEffect(() => { setMoRong(false); }, [chon?.kieu, chon?.kieu === 'tuong' ? chon.id : '']);
   const tuongChon = chon?.kieu === 'tuong' ? p.tuong.find(t => t.id === chon.id) : null;
   const oChon = chon?.kieu === 'o' ? p.o.find(o => o.id === chon.id) : null;
   const vatChon = chon?.kieu === 'vat' ? (p.vat || []).find(x => x.id === chon.id) : null;
@@ -1213,7 +1222,16 @@ export function App() {
   } else if (tuongChon) {
     const i = p.tuong.indexOf(tuongChon);
     const soO2 = p.o.filter(o => o.tuong === tuongChon.id).length;
-    bang = html`<div class="bang-trong">
+    const theGon = html`<div class="the-gon chi-dt">
+      <div class="tg-dau"><b>Tường ${tenTuong(p, i)}</b><span class=${'huy-hieu' + (tuongChon.daDo ? ' xanh' : '')}>${tuongChon.daDo ? '✓ đã đo' : '≈ ước'}</span>
+        <b class="tg-so" onClick=${() => moSo(tuongChon.id)}>${Math.round(tuongChon.dai)}</b>
+        <button class="nut-x" title="Thêm thao tác" onClick=${() => setMoRong(true)}>⋯</button><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
+      <div class="luoi2"><button class="tg-phu" onClick=${() => { const n = p.tuong.length; setChon({ kieu: 'tuong', id: p.tuong[(i + 1) % n].id }); }}>→ Tường kế</button><button class="tg-phu" onClick=${() => doiCc('dat')}>＋ Đặt cửa</button></div>
+      <div class="tg-hang"><button onClick=${() => moSo(tuongChon.id)}>${IC_KS.sua}<small>Sửa số</small></button>
+        <button class="tg-chinh" onClick=${() => setMdT(i)}>${IC_KS.matDung} Mặt đứng</button>
+        <button onClick=${() => moDinhKem({ loai: 'tuong', id: tuongChon.id })}>${IC_KS.ghi}<small>Ghi chú/Ảnh</small></button></div>
+    </div>`;
+    bang = html`${theGon}<div class="bang-trong day-du">
       <div class="bp-dau"><div><b>Tường ${tenTuong(p, i)}</b> <span class=${'huy-hieu' + (tuongChon.daDo ? ' xanh' : '')}>${tuongChon.daDo ? '✓ đã đo' : '≈ ước'}</span></div><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
       ${the6({ sua: () => moSo(tuongChon.id), ghi: () => moDinhKem({ loai: 'tuong', id: tuongChon.id }), xoa: p.khep || i === 0 || i === p.tuong.length - 1 ? () => xoaTuongChon(tuongChon.id) : undefined })}
       <div class="so-to">${Math.round(tuongChon.dai)}<small> mm</small></div>
@@ -1252,7 +1270,19 @@ export function App() {
       </div>
     </div>`;
   }
-  if (chon?.kieu === 'phong' && !ban && !menu && cc !== 'tong') bang = html`<div class="bang-trong">
+  if (chon?.kieu === 'phong' && !ban && !menu && cc !== 'tong') bang = html`<div class="the-gon chi-dt">
+      <div class="tg-dau"><b>${p.ten}</b><span class="huy-hieu">${p.khep ? 'khép kín' : 'hở'}</span>
+        <b class="tg-so">${m2(tk.dienTich)} m²</b>
+        <button class="nut-x" title="Thêm thao tác" onClick=${() => setMoRong(true)}>⋯</button><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
+      ${p.khep && html`<button class="tg-phu rong" onClick=${() => { setChon(null); doiCc('cot'); }}>▣ Cột góc đưa ra</button>`}
+      <div class="tg-hang sau">
+        <button class="tg-chon" onClick=${() => setMenu('phong')}>${IC_KS.sua}<small>Sửa số</small></button>
+        <button onClick=${() => xoayPhong(90)}>${IC_KS.xoay}<small>Xoay</small></button>
+        <button onClick=${latPhong}>${IC_KS.lat}<small>Lật</small></button>
+        <button onClick=${nhanBan}>${IC_KS.nhan}<small>Nhân bản</small></button>
+        <button onClick=${() => moDinhKem({ loai: 'phong', id: p.id })}>${IC_KS.ghi}<small>Ghi chú/Ảnh</small></button>
+        <button class="do-chu" onClick=${xoaPhong}>${IC_KS.xoa}<small>Xoá</small></button></div>
+    </div><div class="bang-trong day-du">
     <div class="bp-dau"><div><b>${p.ten}</b><small>đang chọn cả phòng</small></div><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
     <div class="so-to">${m2(tk.dienTich)}<small> m²</small></div>
     <div class="luoi3"><button class="o-vuong chinh" onClick=${nhanBan}>Nhân bản</button><button class="o-vuong" onClick=${() => xoayPhong(90)}>↻ Xoay <kbd>Q</kbd></button><button class="o-vuong" onClick=${latPhong}>⇋ Lật <kbd>⇧Q</kbd></button></div>
@@ -1333,7 +1363,9 @@ export function App() {
         <button class="nut-ic" title="Cài đặt" onClick=${() => setTrang('caiDat')}><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg></button>
         <button class="nut-ic an-dt" title="Làm lại (Ctrl+Shift+Z)" onClick=${() => hoanTac(true)} disabled=${!lich.current.toi.length}>${IC.lam}</button>
       </div>
+      ${menu === 'ct' && html`<div class="man-che chi-dt" onClick=${() => setMenu(null)} />`}
       ${menu === 'ct' && html`<div class="menu-ct" onClick=${(e: Event) => e.stopPropagation()}>
+        <div class="bp-dau chi-dt"><b>Công trình · menu</b><button class="nut-x" onClick=${() => setMenu(null)}>✕</button></div>
         <div class="tai-khoan">${nguoi ? html`
           <div class="tk-dau">${nguoi.anh ? html`<img src=${nguoi.anh} referrerpolicy="no-referrer" />` : null}<div><b>${nguoi.ten}</b><small>${nguoi.email}</small></div></div>
           <small class=${'tk-tt ' + db.tt}>${db.tt === 'dang' ? '⟳ Đang lưu lên tài khoản…' : db.tt === 'loi' ? '⚠ ' + db.loi : db.luc ? '☁ Đã đồng bộ lúc ' + new Date(db.luc).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '☁ Đã nối tài khoản'}</small>
@@ -1343,7 +1375,7 @@ export function App() {
           <button class="do-chu" onClick=${thoat}>Đăng xuất</button>` : html`
           <button class="nut-google" onClick=${dangNhap}><svg viewBox="0 0 48 48" width="18" height="18"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1C42.7 36.8 45 31.2 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.5A22 22 0 0 0 2 24c0 3.5.8 6.9 2.5 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>Đăng nhập Google</button>
           <small>Lưu công trình, ảnh, ghi âm theo tài khoản — mở máy nào cũng thấy, gửi được cho người vẽ. <a href="./bao-mat.html" target="_blank">Chính sách bảo mật</a> · <a href="./dieu-khoan.html" target="_blank">Điều khoản</a></small>`}</div>
-        <button onClick=${() => doiCT(null)}>＋ Công trình mới</button>
+        <div class="luoi-menu"><button class="moi" onClick=${() => doiCT(null)}>＋ Công trình mới</button>
         <button onClick=${() => { setTrang('caiDat'); setMenu(null); }}>⚙ Cài đặt công trình</button>
         <button onClick=${() => { setTrang('duToan'); setMenu(null); }}>₫ Dự toán</button>
         <button onClick=${() => { setTrang('bangGia'); setMenu(null); }}>☰ Bảng giá</button>
@@ -1352,7 +1384,7 @@ export function App() {
         <button onClick=${guiCho}>↗ Gửi cho…</button>
         <button onClick=${xuatAnh}>🖼 Lưu ảnh mặt bằng (PNG)</button>
         <button onClick=${xuatJson}>⤓ Xuất file công trình (.json)</button>
-        <button onClick=${nhapJson}>⤒ Mở file công trình…</button>
+        <button onClick=${nhapJson}>⤒ Mở file công trình…</button></div>
         ${(() => { const kho = Object.values(docKho()); return kho.length ? html`<div class="nhan">Công trình đã đo</div>${kho.sort((a, b) => b.suaLuc.localeCompare(a.suaLuc)).map(c => html`<div class="dong-ct"><button onClick=${() => doiCT(c.id)}><b>${c.ten}</b><small>${c.khach ? c.khach + ' · ' : ''}${c.phong.length} phòng · ${c.suaLuc}</small></button><button class="nut-x nho" onClick=${() => xoaCT(c.id)}>✕</button></div>`)}` : null; })()}
         <small>${nguoi ? 'Lưu trên máy này và trong tài khoản ' + nguoi.email + '.' : 'Dữ liệu chỉ lưu trên máy này — đăng nhập để lưu theo tài khoản.'}</small>
       </div>`}
@@ -1400,7 +1432,7 @@ export function App() {
           <button class=${khaoSat ? 'bat' : 'chinh' + (moKS ? ' mo' : '')} onClick=${() => { if (khaoSat) { setKhaoSat(null); setDoDiem([]); } else { setMoKS(!moKS); setMoHT(false); } }}>${khaoSat ? '✕ Thoát ' + (khaoSat === 'ghim' ? 'ghim' : 'đo') : html`<svg viewBox="0 0 24 24" class="ic"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg><span>Khảo sát</span>`}</button></div>`}
         ${thanhDuoi}
       </main>
-      <aside class=${'bang-phai' + (ban || chon || menu === 'phong' || menu === 'ht' || cc === 'tong' || cgJ !== null ? ' mo-dt' : '')}>${bang}</aside>
+      <aside class=${'bang-phai' + (ban || chon || menu === 'phong' || menu === 'ht' || cc === 'tong' || cgJ !== null ? ' mo-dt' : '') + (((tuongChon && !oChon && !vatChon && mdT === null) || chon?.kieu === 'phong') && !ban && !menu && cc !== 'tong' && cgJ === null && !moRong ? ' gon' : '')}>${bang}</aside>
     </div>
     <footer class="chan">
       <span class="phim-tat">${cc === 'dat' ? html`<b>1–7</b> đặt · <b>Enter</b> ✓ đặt · <b>Esc</b> huỷ bóng · ` : ''}<b>Space</b> chọn · <b>W</b> vẽ · <b>1–7</b> đặt · <b>C</b> cột · <b>N</b> đo lần lượt · <b>D</b> DIM · <b>Q</b> xoay · <b>⇧Q</b> lật · <b>Ctrl+D</b> nhân bản · <b>E</b> xoá · <b>Enter</b> sửa số · <b>Tab</b> tường kế · <b>Ctrl+Z</b> hoàn tác</span>
