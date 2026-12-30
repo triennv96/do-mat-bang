@@ -36,6 +36,12 @@ interface BanPhim { tieuDe: string; phu: string; xong: (v: number, tiep?: boolea
 
 // Biểu tượng nét tự vẽ
 const I = (d: string) => html`<svg viewBox="0 0 24 24" class="ic"><path d=${d} /></svg>`;
+const TB_DIM = [
+  'Ẩn bớt kích thước · chỉ ghi số lòng trong sát tường',
+  'DIM 1 · kích thước LÒNG TRONG từng cạnh (ghi ngoài tường) — chạm số để sửa',
+  'DIM 2 · lòng trong + CHIA ĐOẠN theo cửa / đồ / thiết bị trên tường (ghi ngoài tường)',
+  'DIM 3 · thêm kích thước PHỦ BÌ (mép ngoài) + cao trần — chạm số phủ bì để gõ, phần chênh dồn vào lòng trong',
+];
 const IC = {
   chon: I('M5 3l14 8-6 1.5L10 19z'),
   ve: I('M3 17h18v4H3zM5 17l4-4m2 4l4-4m2 4l3-3'),
@@ -340,6 +346,24 @@ export function App() {
   };
 
   // ---------- Nhập số ----------
+  /** DIM 3: gõ kích thước phủ bì của một tường — trừ phần dày tường ở hai góc rồi ghi vào lòng trong. */
+  const moSoNgoai = (idT: string, ngoai: number) => {
+    const ph = hien(), i = ph.tuong.findIndex(t => t.id === idT);
+    if (i < 0) return;
+    const bu = ngoai - ph.tuong[i].dai;   // phần dày tường hai đầu
+    setSangSo(idT); setChon({ kieu: 'tuong', id: idT });
+    setBan({
+      tieuDe: 'Phủ bì ' + tenTuong(ph, i), phu: `${ph.ten} · mép ngoài (lòng trong = phủ bì − ${Math.round(bu)})`,
+      xong: v => {
+        const trong = Math.round(v - bu);
+        if (trong < 10) { setNhac({ s: 'Số phủ bì nhỏ hơn bề dày tường hai đầu.' }); return; }
+        let lech = 0;
+        sua((_, p2) => { lech = datDai(p2, idT, trong); });
+        setNhac({ s: lech > 5 ? `Đã ghi lòng trong ${trong} — các số đo chưa khép, lệch ${Math.round(lech)} mm` : `Phủ bì ${Math.round(v)} ⇒ lòng trong ${trong}` });
+        setBan(null); setSangSo(null);
+      },
+    });
+  };
   const moSo = (idT: string, tuDo = false) => {
     const ph = hien();
     const i = ph.tuong.findIndex(t => t.id === idT);
@@ -1290,7 +1314,7 @@ export function App() {
       <div class="tieu-de" onClick=${suaTenCT}><b>${ct.ten}</b><small>${ct.suaLuc} · trần ${p.caoTran} — chạm để sửa</small></div>
       <div class="nhom-tren">
         <div class="phan-doan"><button class=${sapXep ? '' : 'chon'} onClick=${() => setSapXep(false)}>2D</button><button onClick=${() => setXem3d(true)}>3D</button><button class=${sapXep ? 'chon' : ''} onClick=${() => { setSapXep(!sapXep); setTangXem(p.tang || 0); setChon(null); setBan(null); setMdT(null); }}>Sắp xếp</button><button onClick=${moMatCat}>Mặt cắt</button></div>
-        <div class="phan-doan dim">${[0, 1, 2, 3].map(d => html`<button class=${dim === d ? 'chon' : ''} onClick=${() => { setDim(d as 0); setNhac({ s: ['DIM 0 · ẩn kích thước', 'DIM 1 · kích thước lòng trong từng cạnh', 'DIM 2 · thêm chuỗi số quanh cửa', 'DIM 3 · thêm kích thước bên ngoài (phủ bì)'][d] }); }}>${html`<span class="an-dt">DIM </span>`}${d}</button>`)}</div>
+        <div class="phan-doan dim">${[0, 1, 2, 3].map(d => html`<button class=${dim === d ? 'chon' : ''} onClick=${() => { setDim(d as 0); setNhac({ s: TB_DIM[d] }); }}>${html`<span class="an-dt">DIM </span>`}${d}</button>`)}</div>
         <button class=${'nut-may ' + db.tt} title=${!nguoi ? 'Đăng nhập để lưu theo tài khoản' : db.tt === 'loi' ? 'Lỗi đồng bộ: ' + db.loi : db.tt === 'dang' ? 'Đang lưu lên tài khoản…' : 'Đã lưu vào tài khoản ' + nguoi.email} onClick=${() => nguoi ? (db.tt === 'loi' ? dongBoHet() : setMenu(menu === 'ct' ? null : 'ct')) : dangNhap()}>
           ${nguoi?.anh ? html`<img src=${nguoi.anh} referrerpolicy="no-referrer" />` : html`<svg viewBox="0 0 24 24" class="ic"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z" /></svg>`}
           ${nguoi ? html`<i />` : html`<span>Đăng nhập</span>`}${hop?.length ? html`<b>${hop.length}</b>` : null}</button>
@@ -1347,7 +1371,7 @@ export function App() {
                 : tangXem === soTang - 1 && soTang > 1 && html`<button class="chip-nut" onClick=${() => { sua(c => { c.soTang = soTang - 1; }); setTangXem(soTang - 2); }}>✕ Bỏ tầng trống</button>`}</div>
             ${phongTang.some(x => x.id === p.id) && html`<div class="hang-nut-sx"><button class="chip-nut" onClick=${() => xoayPhong(90)}>⟳ 90°</button><button class="chip-nut" onClick=${latPhong}>⇋ Lật</button><button class="chip-nut" onClick=${latDoc}>⇵ Lật</button><button class="chip-nut" onClick=${() => { setSapXep(false); setCc('chon'); setVua(v => v + 1); }}>✎ Mở phòng</button></div>`}
           </div>` : html`<${BanVe} p=${p} oChung=${oChung(p, ct.phong)} congCu=${cc} veKieu=${veKieu} onNet=${onNet} onChamCot=${chamCot} hienGoc=${hienGoc} onChamGoc=${moGocBan} onChamSoO=${soO} dim=${dim} chon=${chon} sangSo=${sangSo} vienGiat=${ct.giatVien} chamNen=${khaoSat ? chamNen : null} doDiem=${doDiem} ghim=${(ct.ghim || []).filter(g => g.phong === p.id).map((g, i) => ({ ...g, so: i + 1 }))} onChamGhim=${(id: string) => { const so = (ct.ghim || []).filter(g => g.phong === p.id).findIndex(g => g.id === id) + 1; setDichDK({ loai: 'ghim', id, phong: p.id, ten: `Ghim ${so} · ${p.ten}` }); setTrang('dinhKem'); }} gocSang=${cgJ} datMon=${datMon} bongVat=${bongVat} onBongVat=${setBongVat} onDoiVat=${doiVat} onChamKc=${chamKc} onChamSoVat=${soVat} bong=${bong} vuaKhung=${vua}
-          onBong=${setBong} onChon=${(c: Chon) => { if (!c && cc === 'tong') setCc('chon'); setChon(c); setMenu(null); if (ban && !sangSo) setBan(null); }} onChamSo=${(id: string) => moSo(id)} onVe=${onVe}
+          onBong=${setBong} onChon=${(c: Chon) => { if (!c && cc === 'tong') setCc('chon'); setChon(c); setMenu(null); if (ban && !sangSo) setBan(null); }} onChamSo=${(id: string) => moSo(id)} onChamSoNgoai=${moSoNgoai} onVe=${onVe}
           onDoiO=${keoO}
           onNhac=${(s: string) => setNhac({ s })} />`}
         ${hopBong}
@@ -1355,7 +1379,7 @@ export function App() {
         ${nhac && html`<div class="nhac">${nhac.s}${nhac.nut && html`<button onClick=${() => { nhac.nut!.lam(); setNhac(null); }}>${nhac.nut.ten}</button>`}</div>`}
         <div class="nut-noi">
           ${!sapXep && p.khep && html`<button class="chi-dt nut-tron" onClick=${() => { setHtTab('san'); setMenu(menu === 'ht' ? null : 'ht'); }}><svg viewBox="0 0 24 24" class="ic"><path d="M5 4h11v5H5zM16 6.5h3v5h-7v3M12 14.5v6" /></svg><small>H.thiện</small></button>`}
-          <button class=${'chi-dt nut-tron chu' + (dim ? ' dac' : '')} onClick=${() => { const d = ((dim + 1) % 4) as 0; setDim(d); setNhac({ s: ['DIM 0 · ẩn kích thước', 'DIM 1 · kích thước lòng trong từng cạnh', 'DIM 2 · thêm chuỗi số quanh cửa', 'DIM 3 · thêm kích thước bên ngoài (phủ bì)'][d] }); }}>DIM ${dim}</button>
+          <button class=${'chi-dt nut-tron chu' + (dim ? ' dac' : '')} onClick=${() => { const d = ((dim + 1) % 4) as 0; setDim(d); setNhac({ s: TB_DIM[d] }); }}>${dim ? 'DIM ' + dim : 'DIM'}</button>
           <button class="chi-dt nut-tron chu cam" onClick=${() => setXem3d(true)}>3D</button>
           <button title="Vừa khung" onClick=${() => setVua(v => v + 1)}>${IC.khung}</button></div>
         ${!sapXep && html`<div class="khao-sat">

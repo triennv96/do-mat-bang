@@ -670,3 +670,13 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 }
 .khao-sat > button.chinh { display: flex; align-items: center; gap: 6px; }
 @media (max-width: 760px) { .khao-sat > button.chinh { flex-direction: column; justify-content: center; gap: 1px; } .khao-sat > button.chinh .ic { width: 18px; height: 18px; } }
+
+/* Đường DIM kiểu bản vẽ */
+.so .giong { stroke: #b9bec4; stroke-width: .8; }
+.so .gach-so { stroke: #6b7179; stroke-width: 1.3; }
+.so.ngoai line { stroke: #a6acb3; }
+.so.ngoai .giong { stroke: #b9bec4; }
+.so.ngoai text { fill: #8f959c; }
+.so.ngoai.do text { fill: #1f2328; font-weight: 700; }
+.so.trong text { font-size: 11.5px; }
+.chu-tran { font: 500 11px sans-serif; fill: #8f959c; pointer-events: none; }

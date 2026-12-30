@@ -33,6 +33,7 @@ interface Props {
   onBong: (b: Bong | null) => void;
   onChon: (c: Chon) => void;
   onChamSo: (idTuong: string) => void;
+  onChamSoNgoai?: (idTuong: string, ngoai: number) => void;   // DIM 3: gõ kích thước phủ bì
   onVe: (seg: { tu: Diem | null; huong: number; dai: number; khep: boolean }) => void;
   onDoiO: (id: string, cach: number, xong: boolean) => void;
   onNhac: (s: string) => void;
@@ -580,7 +581,8 @@ export function BanVe(pr: Props) {
 
   // Số đo
   const so: any[] = [];
-  const dongSo = (a0: Diem, b0: Diem, no: Diem, lechPx: number, chu: string, cls: string, bam?: () => void, key?: string) => {
+  // Đường kích thước kiểu bản vẽ: đường gióng từ mép tường ra, gạch chéo ở hai đầu, số nằm trên đường
+  const dongSo = (a0: Diem, b0: Diem, no: Diem, lechPx: number, chu: string, cls: string, bam?: () => void, key?: string, giongTu?: number) => {
     const a = S(a0), b = S(b0);
     const o: Diem = nhan(no, lechPx);
     const [p1, p2] = [cong(a, o), cong(b, o)];
@@ -589,21 +591,61 @@ export function BanVe(pr: Props) {
     const [mx, my] = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
     const dai = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
     if (dai < 14) return;
-    const t1 = cong(p1, nhan(no, -6)), t2 = cong(p2, nhan(no, -6));
+    const u: Diem = [(p2[0] - p1[0]) / dai, (p2[1] - p1[1]) / dai];
+    const g0 = giongTu ?? Math.max(0, lechPx - 6);
+    const gi1 = cong(a, nhan(no, g0)), gi2 = cong(b, nhan(no, g0));
+    const e1 = cong(p1, nhan(no, 5)), e2 = cong(p2, nhan(no, 5));
+    const cheo = nhan([u[0] + no[0], u[1] + no[1]], 4 / Math.SQRT2);
+    const gach = (q: Diem) => html`<line class="gach-so" x1=${q[0] - cheo[0]} y1=${q[1] - cheo[1]} x2=${q[0] + cheo[0]} y2=${q[1] + cheo[1]} />`;
+    // chữ đặt phía ngoài đường (phía no)
+    const trenNgoai = (no[0] * -Math.sin(goc * Math.PI / 180) + no[1] * Math.cos(goc * Math.PI / 180)) < 0;
     so.push(html`<g key=${key} class=${'so ' + cls}>
-      <line x1=${p1[0]} y1=${p1[1]} x2=${p2[0]} y2=${p2[1]} />
-      <line x1=${t1[0]} y1=${t1[1]} x2=${cong(p1, nhan(no, 4))[0]} y2=${cong(p1, nhan(no, 4))[1]} />
-      <line x1=${t2[0]} y1=${t2[1]} x2=${cong(p2, nhan(no, 4))[0]} y2=${cong(p2, nhan(no, 4))[1]} />
+      <line x1=${p1[0] - u[0] * 4} y1=${p1[1] - u[1] * 4} x2=${p2[0] + u[0] * 4} y2=${p2[1] + u[1] * 4} />
+      <line class="giong" x1=${gi1[0]} y1=${gi1[1]} x2=${e1[0]} y2=${e1[1]} />
+      <line class="giong" x1=${gi2[0]} y1=${gi2[1]} x2=${e2[0]} y2=${e2[1]} />
+      ${gach(p1)}${gach(p2)}
       <g transform=${`translate(${mx} ${my}) rotate(${goc})`}>
-        ${bam && html`<rect x=${-Math.max(26, chu.length * 4.2)} y="-11" width=${Math.max(52, chu.length * 8.4)} height="16" rx="4" class="o-so" onPointerDown=${(e: PointerEvent) => { e.stopPropagation(); bam(); }} />`}
-        <text y="0" text-anchor="middle" dy="-1">${chu}</text>
+        ${bam && html`<rect x=${-Math.max(26, chu.length * 4.2)} y=${trenNgoai ? -15 : -1} width=${Math.max(52, chu.length * 8.4)} height="16" rx="4" class="o-so" onPointerDown=${(e: PointerEvent) => { e.stopPropagation(); bam(); }} />`}
+        <text y=${trenNgoai ? -4 : 11} text-anchor="middle">${chu}</text>
       </g></g>`);
   };
+  // Mốc chia đoạn trên một tường: cửa, ô trống, lỗ dùng chung, đồ gắn tường
+  const mocTuong = (w: typeof H.tuong[0]) => {
+    const m = new Set<number>();
+    for (const o of [...p.o, ...(pr.oChung || [])]) if (o.tuong === w.t.id) { m.add(o.cach); m.add(o.cach + o.rong); }
+    for (const vt of vats) if (vt.tuong === w.t.id) { const c = vt.cach ?? 0; m.add(c); if (MON[vt.mon]?.kieu !== 'tuongDiem') m.add(c + vt.rong); }
+    const ds = [...m].filter(x => x > 1 && x < w.t.dai - 1).sort((x, y) => x - y);
+    return ds.length ? [0, ...ds, w.t.dai] : null;
+  };
+  const goc0 = p.day * v.s + 14, lopDim = 20;
+  if (dim === 0) {
+    // DIM 0: chỉ ghi số lòng trong sát mép trong tường, không kẻ đường
+    for (const w of H.tuong) {
+      const [ax, ay] = S(w.a), [bx, by] = S(w.b);
+      if (Math.hypot(bx - ax, by - ay) < 40) continue;
+      let goc = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
+      if (goc > 90) goc -= 180; if (goc <= -90) goc += 180;
+      const [mx, my] = cong([(ax + bx) / 2, (ay + by) / 2], nhan(w.no, -13));
+      const chu = (w.t.daDo ? '' : '≈') + Math.round(w.t.dai);
+      so.push(html`<g key=${'d0' + w.t.id} class=${'so trong ' + (w.t.daDo ? 'do' : 'uoc') + (pr.sangSo === w.t.id ? ' sang' : '')} transform=${`translate(${mx} ${my}) rotate(${goc})`}>
+        <rect x=${-Math.max(26, chu.length * 4.2)} y="-9" width=${Math.max(52, chu.length * 8.4)} height="16" rx="4" class="o-so" onPointerDown=${(e: PointerEvent) => { e.stopPropagation(); pr.onChamSo(w.t.id); }} />
+        <text y="4" text-anchor="middle">${chu}</text></g>`);
+    }
+  }
+  const lop: Record<string, number> = {};   // số lớp đã dùng ngoài mỗi tường
   if (dim > 0) {
     for (const w of H.tuong) {
       const chu = (w.t.daDo ? '' : '≈') + Math.round(w.t.dai);
       const cls = (w.t.daDo ? 'do' : 'uoc') + (pr.sangSo === w.t.id ? ' sang' : '');
-      dongSo(w.a, w.b, w.no, p.day * v.s + (p.o.some(o => o.tuong === w.t.id) ? 34 : 16), chu, cls, () => pr.onChamSo(w.t.id), 's' + w.t.id);
+      const moc = dim >= 2 ? mocTuong(w) : null;
+      let k = 0;
+      if (moc) {
+        // DIM 2: chuỗi chia đoạn sát tường, tổng lòng trong ra ngoài một lớp
+        for (let j = 0; j < moc.length - 1; j++) dongSo(cong(w.a, nhan(w.u, moc[j])), cong(w.a, nhan(w.u, moc[j + 1])), w.no, goc0, String(Math.round(moc[j + 1] - moc[j])), 'chuoi', undefined, `c${w.t.id}${j}`, p.day * v.s + 3);
+        k = 1;
+      }
+      dongSo(w.a, w.b, w.no, goc0 + k * lopDim, chu, cls, () => pr.onChamSo(w.t.id), 's' + w.t.id, p.day * v.s + 3);
+      lop[w.t.id] = k + 1;
     }
   }
   const oDangChon = chon?.kieu === 'o' ? p.o.find(o => o.id === chon.id) : undefined;
@@ -645,26 +687,21 @@ export function BanVe(pr: Props) {
       }
     }
   }
-  if (dim >= 2) {
-    // Chuỗi số trong phòng theo các ô trên mỗi tường
-    for (const w of H.tuong) {
-      if (oDangChon && oDangChon.tuong === w.t.id) continue;
-      const os = p.o.filter(o => o.tuong === w.t.id).sort((a, b) => a.cach - b.cach);
-      if (!os.length) continue;
-      const moc = [0, ...os.flatMap(o => [o.cach, o.cach + o.rong]), w.t.dai];
-      for (let k = 0; k < moc.length - 1; k++) {
-        const [m0, m1] = [moc[k], moc[k + 1]];
-        if (m1 - m0 < 1) continue;
-        dongSo(cong(w.a, nhan(w.u, m0)), cong(w.a, nhan(w.u, m1)), nhan(w.no, -1), 16, String(Math.round(m1 - m0)), 'chuoi', undefined, `c${w.t.id}${k}`);
-      }
-    }
-  }
   if (dim >= 3 && p.khep) {
+    // DIM 3: kích thước phủ bì (mép ngoài) ngoài cùng, chạm để gõ — phần chênh dồn vào lòng trong
     H.tuong.forEach((w, i) => {
       const g1 = H.goc[i], g2 = H.goc[(i + 1) % H.tuong.length];
       if (!g1 || !g2) return;
-      dongSo(g1.m, g2.m, w.no, p.o.some(o => o.tuong === w.t.id) ? 56 : 38, String(Math.round(Math.hypot(g2.m[0] - g1.m[0], g2.m[1] - g1.m[1]))), 'ngoai', undefined, 'n' + w.t.id);
+      const L = Math.hypot(g2.m[0] - g1.m[0], g2.m[1] - g1.m[1]);
+      // chiếu hai góc ngoài lên đường tường để đường gióng song song
+      const ch = (q: Diem): Diem => { const t = dot([q[0] - w.a[0], q[1] - w.a[1]], w.u); return cong(w.a, nhan(w.u, t)); };
+      dongSo(ch(g1.m), ch(g2.m), w.no, goc0 + (lop[w.t.id] || 1) * lopDim, (w.t.daDo ? '' : '≈') + Math.round(L), 'ngoai' + (w.t.daDo ? ' do' : ' uoc'), pr.onChamSoNgoai ? () => pr.onChamSoNgoai!(w.t.id, L) : undefined, 'n' + w.t.id, p.day * v.s + 3);
     });
+    if (H.d.length >= 3) {
+      const cx = H.d.reduce((t, q) => t + q[0], 0) / H.d.length, cy = H.d.reduce((t, q) => t + q[1], 0) / H.d.length;
+      const [x, y] = S([cx, cy]);
+      so.push(html`<text key="tran" x=${x} y=${y + 4} text-anchor="middle" class="chu-tran">⇕ trần ${p.caoTran}</text>`);
+    }
   }
 
   // Chữ góc
