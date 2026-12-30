@@ -794,3 +794,9 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .the-phan .tp-nut { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .the-phan .tp-nut button { padding: 11px 8px; border-radius: 10px; border: 1px solid var(--vien, #e2e4e6); background: #f4f5f6; font-weight: 600; }
 .the-phan .tp-nut .chinh { background: var(--cam); border-color: var(--cam); color: #fff; }
+
+.the-kiem { border: 1px solid #bfe3c8; background: #f1faf3; border-radius: 12px; padding: 10px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 4px; }
+.the-kiem.cam { border-color: #f3d2a8; background: #fff7ec; }
+.the-kiem.do { border-color: #f1b8b0; background: #fdf1ef; }
+.the-kiem small { color: #5f666b; }
+.the-kiem .kc-dong { display: flex; justify-content: space-between; font-size: 12.5px; color: #44494d; }

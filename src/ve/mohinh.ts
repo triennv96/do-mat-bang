@@ -94,6 +94,8 @@ export interface CongTrinh {
   /** Mở từ file .json (có thể là bản của người khác). */
   tuFile?: boolean;
   soTang?: number;
+  /** Đo kiểm (kiểm chéo): đo lại 1 tường để so với số đang có, không đổi hình. */
+  kiemCheo?: { phong: string; tuong: string; ten: string; do: number; cu: number; luc: number }[];
   khach?: string; diaChi?: string; ngayDo?: string; ghiChu?: string;
   caoTran?: number; dayTuong?: number;
   giatCao?: number; giatVien?: number; daySan?: number; chanCao?: number; chanDay?: number;

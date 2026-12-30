@@ -32,6 +32,17 @@ const m2 = (v: number) => v.toLocaleString('vi-VN', { minimumFractionDigits: 1, 
 const MON_SO = ['cuaDi', 'cuaSo', 'oThoang', 'oTrong'];
 type KhoaSoVat = KhoaVat | 'rong' | 'sau' | 'cao' | 'cachSan' | 'goc';
 
+// Đọc tên cạnh: chữ cái đọc kiểu bảng chữ cái tiếng Anh (A = ây, B = bi…), số đọc tiếng Việt
+const CHU_ANH: Record<string, string> = { A: 'ây', B: 'bi', C: 'xi', D: 'đi', E: 'i', F: 'ép', G: 'gi', H: 'ết', I: 'ai', J: 'giây', K: 'cây', L: 'eo', M: 'em', N: 'en', O: 'âu', P: 'pi', Q: 'kiu', R: 'a', S: 'ét', T: 'ti', U: 'diu', V: 'vi', W: 'đắp bờ liu', X: 'ếch', Y: 'oai', Z: 'di' };
+const docTen = (ten: string) => ten.replace(/[A-Z]/g, c => ' ' + (CHU_ANH[c] || c) + ' ').replace(/[–-]/g, ' ').replace(/\s+/g, ' ').trim();
+const noiChu = (chu: string) => {
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(chu.replace(/[()·]/g, ',').replace(/≈/g, ''));
+  u.lang = 'vi-VN'; u.rate = 1.05;
+  const giong = speechSynthesis.getVoices().find(g => g.lang.toLowerCase().startsWith('vi'));
+  if (giong) u.voice = giong;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+};
 interface BanPhim { noi?: string; tieuDe: string; phu: string; xong: (v: number, tiep?: boolean) => void; ke?: () => void; boQua?: () => void; buoc?: string; donVi?: string; khac?: { ten: string; lam: () => void } }
 
 // Biểu tượng nét tự vẽ
@@ -372,13 +383,8 @@ export function App() {
 
   // Đo lần lượt: đọc to tên chỗ đang hỏi ("Tường A B")
   useEffect(() => {
-    if (!ban?.noi || !tieng || !('speechSynthesis' in window)) return;
-    const chu = ban.noi.replace(/[–-]/g, ' ').replace(/[()·]/g, ',').replace(/≈/g, '');
-    const u = new SpeechSynthesisUtterance(chu);
-    u.lang = 'vi-VN'; u.rate = 1.05;
-    const giong = speechSynthesis.getVoices().find(g => g.lang.toLowerCase().startsWith('vi'));
-    if (giong) u.voice = giong;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    if (!ban?.noi || !tieng) return;
+    noiChu(ban.noi);
   }, [ban?.noi, ban?.tieuDe, tieng]);
   // ---------- Nhập số ----------
   /** DIM 3: gõ kích thước phủ bì của một tường — trừ phần dày tường ở hai góc rồi ghi vào lòng trong. */
@@ -406,7 +412,7 @@ export function App() {
     setSangSo(idT); setChon({ kieu: 'tuong', id: idT });
     const chuaDo = ph.tuong.filter(t => !t.daDo).length;
     setBan({
-      noi: tuDo ? 'Tường ' + tenTuong(ph, i) : undefined,
+      noi: tuDo ? 'Tường ' + docTen(tenTuong(ph, i)) : undefined,
       tieuDe: 'Tường ' + tenTuong(ph, i), phu: ph.ten + ' · đo mặt trong',
       buoc: tuDo ? `Phần 1/3 · Đo tường · còn ${chuaDo} tường chưa đo` : undefined,
       xong: (v, tiep) => {
@@ -528,6 +534,13 @@ export function App() {
     } catch (e: any) { if (e?.name !== 'NotFoundError') setNhac({ s: 'Không nối được thước: ' + (e?.message || e) }); }
   };
   const ketThucDo = (s?: string) => { setPhanDo(null); setBan(null); setSangSo(null); setCc('chon'); if (s) setNhac({ s }); };
+  // Hết 3 phần: đọc "Đã đo xong các cạnh …" rồi mở Tổng kết
+  const xongDo = (s?: string) => {
+    const ph = hien();
+    setPhanDo(null); setBan(null); setSangSo(null); setChon(null); setCc('tong');
+    if (s) setNhac({ s });
+    if (tieng) noiChu('Đã đo xong các cạnh ' + ph.tuong.map((_, k) => docTen(tenGoc(k, ph))).join(', '));
+  };
   const doTran = () => {
     const ph = hien();
     setBan({
@@ -546,15 +559,15 @@ export function App() {
     const i = Math.floor(Math.random() * ph.tuong.length), t = ph.tuong[i], ten = tenTuong(ph, i), cu = Math.round(t.dai);
     setChon({ kieu: 'tuong', id: t.id }); setSangSo(t.id);
     setBan({
-      noi: 'Đo kiểm, tường ' + ten, tieuDe: '🔍 Tường ' + ten, phu: ph.ten + ' · đo kiểm, không đổi hình', buoc: 'Phần 3/3 · Đo kiểm số tự tính',
+      noi: 'Đo kiểm, tường ' + docTen(ten), tieuDe: '🔍 Tường ' + ten, phu: ph.ten + ' · đo kiểm, không đổi hình', buoc: 'Phần 3/3 · Đo kiểm số tự tính',
       xong: v => {
-        const d = Math.round(v - cu), sd = (d > 0 ? '+' : '') + d;
-        ketThucDo(Math.abs(d) <= 10
-          ? `✓ Đo kiểm tường ${ten}: ${Math.round(v)} so với ${cu} — lệch ${sd} mm, khớp tốt`
+        const d = Math.round(v - cu), sd = (d > 0 ? '+' : '') + d, ad = Math.abs(d);
+        sua(c => { (c.kiemCheo ||= []).push({ phong: ph.id, tuong: t.id, ten, do: Math.round(v), cu, luc: Date.now() }); });
+        xongDo(ad <= 5 ? `✓ Đo kiểm tường ${ten}: lệch ${sd} mm — khớp`
+          : ad < 20 ? `Đo kiểm tường ${ten}: ${Math.round(v)} so với ${cu} — lệch ít ${sd} mm`
           : `⚠ Đo kiểm tường ${ten}: ${Math.round(v)} so với ${cu} — lệch ${sd} mm. Nên đo lại các tường hoặc góc.`);
-        setChon({ kieu: 'tuong', id: t.id });
       },
-      boQua: () => ketThucDo('✓ Xong đo lần lượt'),
+      boQua: () => xongDo(),
     });
   };
   useEffect(() => { if (cc !== 'do') setPhanDo(null); }, [cc]);
@@ -1090,7 +1103,7 @@ export function App() {
     <p class="tp-mo">${phanDo === 2
       ? html`Trần đang là <b>${p.caoTran} mm</b>. Đo từ sàn lên trần ở giữa phòng để tính diện tích tường, ốp và trần cho đúng.`
       : html`Máy chọn ngẫu nhiên một tường để đo lại, so với số đang có để biết lệch nhiều hay ít. Số đo kiểm <b>không</b> làm đổi hình đã dựng.`}</p>
-    <div class="tp-nut"><button onClick=${() => phanDo === 2 ? setPhanDo(3) : ketThucDo('✓ Xong đo lần lượt')}>Bỏ qua</button>
+    <div class="tp-nut"><button onClick=${() => phanDo === 2 ? setPhanDo(3) : xongDo()}>Bỏ qua</button>
       <button class="chinh" onClick=${phanDo === 2 ? doTran : doKiem}>${phanDo === 2 ? '📏 Đo cao trần' : '🔍 Đo kiểm 1 số'}</button></div>
   </div>`;
   else if (menu === 'phong') bang = html`<div class="bang-trong">
@@ -1122,6 +1135,17 @@ export function App() {
         <button class="o-tk" onClick=${() => { setDichDK(null); setTrang('dinhKem'); }}><b>${(ct.dinhKem || []).length}</b><small>đính kèm</small></button></div>
         <button class="the-dt" onClick=${() => setTrang('duToan')}><small>Dự toán</small><b>${Math.round(dt).toLocaleString('vi-VN')} đ</b><span>Xem →</span></button>
         <div class="thanh"><i style=${{ width: pt + '%' }} /></div>
+        ${(() => {
+          const kc = (ct.kiemCheo || []).filter(k => ct.phong.some(x => x.id === k.phong));
+          if (!kc.length) return null;
+          const lech = (k: { do: number; cu: number }) => Math.abs(k.do - k.cu);
+          const khop = kc.filter(k => lech(k) <= 5).length, it = kc.filter(k => lech(k) > 5 && lech(k) < 20).length, nhieu = kc.length - khop - it;
+          return html`<div class=${'the-kiem' + (nhieu ? ' do' : it ? ' cam' : '')}>
+            <b>🔍 Kiểm chéo ${kc.length} số tự tính</b>
+            <small>${khop} khớp (≤ 5 mm) · ${it} lệch ít (${'<'} 20 mm) · ${nhieu} lệch nhiều</small>
+            ${kc.slice(-4).reverse().map(k => { const d = k.do - k.cu; return html`<div class="kc-dong"><span>${ct.phong.find(x => x.id === k.phong)?.ten} · ${k.ten}</span><b>${k.do} / ${k.cu} (${d > 0 ? '+' : ''}${d})</b></div>`; })}
+          </div>`;
+        })()}
         ${thieu.length > 0 && html`<div class="nhan">Còn thiếu</div>
           <div class="ds-thieu">${thieu.slice(0, 30).map(m => html`<button onClick=${() => { setIdP(m.ph.id); setChon(m.loai === 'tuong' ? { kieu: 'tuong', id: m.id } : { kieu: m.loai, id: m.id } as any); setVua(v => v + 1); }}>
             <b>${m.ph.ten}</b> · ${m.ten}: ${m.khoa.map(k => CHU_THIEU[k]).join(', ')}</button>`)}
