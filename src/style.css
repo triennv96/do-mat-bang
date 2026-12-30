@@ -786,3 +786,11 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 @keyframes nhay-net { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .cc-do .hao-quang, .cc-do .mat-trong.chon, .cc-do .o.chon, .cc-do .vat.chon { animation: none; } }
 .nut-tieng { font-size: 15px; margin-right: 4px; }
+
+/* Đo lần lượt: thẻ Phần 2/3, 3/3 */
+.the-phan .tp-dau { display: flex; align-items: flex-start; gap: 8px; }
+.the-phan .tp-dau b { flex: 1; font-size: 16px; line-height: 1.3; }
+.the-phan .tp-mo { color: var(--mo, #6b7075); font-size: 13px; line-height: 1.45; margin: 8px 0 12px; }
+.the-phan .tp-nut { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.the-phan .tp-nut button { padding: 11px 8px; border-radius: 10px; border: 1px solid var(--vien, #e2e4e6); background: #f4f5f6; font-weight: 600; }
+.the-phan .tp-nut .chinh { background: var(--cam); border-color: var(--cam); color: #fff; }
