@@ -394,7 +394,9 @@ export function BanVe(pr: Props) {
   // Cột góc
   H.goc.forEach((g, j) => { if (g) el.push(html`<polygon key=${'g' + j} points=${pts([g.v, g.p1, g.m, g.p2])} class="cot-goc" />`); });
   // Đang chọn cả phòng: viền cam theo mép trong tường
-  if (pr.chon?.kieu === 'phong' && H.d.length >= 3 && p.khep) el.push(html`<polygon key="vien-chon" points=${pts(H.d)} class="vien-phong-chon" />`);
+  { const w = chon?.kieu === 'tuong' ? H.tuong.find(x => x.t.id === chon.id) : null;
+    if (w) { const [a, bb] = [S(w.a), S(w.b)]; el.push(html`<line key="hao-tuong" x1=${a[0]} y1=${a[1]} x2=${bb[0]} y2=${bb[1]} class="hao-quang" filter="url(#mo-sang)" />`); } }
+  if (pr.chon?.kieu === 'phong' && H.d.length >= 3 && p.khep) el.push(html`<polygon key="hao-chon" points=${pts(H.d)} class="hao-quang" filter="url(#mo-sang)" />`, html`<polygon key="vien-chon" points=${pts(H.d)} class="vien-phong-chon" />`);
   p.tuong.forEach((_, j) => { const c = hinhCotGoc(p, j); if (c) el.push(html`<polygon key=${'cg' + j} points=${pts(c)} class=${'cot-goc dua' + (pr.gocSang === j ? ' sang' : '')} />`); });
   if (pr.gocSang != null && H.d[pr.gocSang]) { const [x, y] = S(H.d[pr.gocSang]); el.push(html`<circle key="gsang" cx=${x} cy=${y} r="14" class="goc-sang" />`); }
   const tren: any[] = [];
@@ -805,7 +807,7 @@ export function BanVe(pr: Props) {
       }}
       onPointerDown=${xuong} onPointerMove=${di} onPointerUp=${len} onPointerCancel=${len}
       onContextMenu=${(e: Event) => e.preventDefault()}>
-    <defs><pattern id="gach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="gach" /></pattern></defs>
+    <defs><filter id="sang" filterUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="m" /><feFlood flood-color="#ff8a3d" flood-opacity="0.9" /><feComposite in2="m" operator="in" result="v" /><feMerge><feMergeNode in="v" /><feMergeNode in="v" /><feMergeNode in="SourceGraphic" /></feMerge></filter><filter id="mo-sang" filterUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000"><feGaussianBlur stdDeviation="5" /></filter><pattern id="gach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="gach" /></pattern></defs>
     <g class="luoi-g">${luoi}</g>
     ${nen}
     ${el}
