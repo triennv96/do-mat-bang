@@ -141,10 +141,9 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
       me.rotation.x = -Math.PI / 2; me.position.y = y0; scene.add(me);
     };
     if (m.hinh === 'cauThang') {
-      // Kiểu thang bậc gỗ treo trên cốn răng cưa, lan can kính tay vịn gỗ (hoặc song đứng), chiếu nghỉ gỗ
+      // Cầu thang khối liền ốp gỗ, lan can kính tay vịn gỗ (hoặc song đứng), chiếu nghỉ đặc
       const th = layThang(vt);
       const h = hinhThang(th, k.hr, k.hs, p.caoTran);
-      const vlBac = new THREE.MeshStandardMaterial({ color: '#b9b6ab', roughness: 0.8 });
       const vlGo = new THREE.MeshStandardMaterial({ color: '#c99d6e', roughness: 0.7, side: THREE.DoubleSide });
       const vlVin = new THREE.MeshStandardMaterial({ color: '#8b5a33', roughness: 0.55, side: THREE.DoubleSide });
       const vlKinh = new THREE.MeshStandardMaterial({ color: '#9ec9e6', roughness: 0.1, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
@@ -155,6 +154,7 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
         const me = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(ps), { depth: cao, bevelEnabled: false }), vl);
         me.rotation.x = -Math.PI / 2; me.position.y = y0; scene.add(me);
       };
+      const rongM = (ve: { rong: number }) => M(ve.rong);
       const huong3 = (v: [number, number]) => { const x = k.u[0] * v[0] + k.v[0] * v[1], y = k.u[1] * v[0] + k.v[1] * v[1]; return new THREE.Vector3(x, 0, y).normalize(); };
       // Tấm đứng theo vế: hình 2D (dọc vế d mét, cao y mét), dày theo phương ngang vế
       const tamDung = (ve: typeof h.ve[0], w: number, hinh: [number, number][], day: number, vl: THREE.Material) => {
@@ -166,38 +166,43 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
         mt.setPosition(M(ox), 0, M(oy));
         me.applyMatrix4(mt); scene.add(me);
       };
-      const TB = 0.04, CAO_LC = 0.9;
+      // Kiểu thang khối liền (bê tông ốp gỗ): mỗi vế một khối đặc — mặt trên bậc, bụng dưới phẳng nghiêng
+      const vlThan = new THREE.MeshStandardMaterial({ color: '#c9b08f', roughness: 0.85, side: THREE.DoubleSide });
+      const TB = 0.03, CAO_LC = 0.9, DAY_BUNG = 0.15, DAY_NGHI = 0.18;
       let truoc = 0;
       h.ve.forEach((ve, iv) => {
-        const L = M(ve.dai), sb = L / ve.bac, cb = M(h.caoBac), y0 = truoc * cb, rong = M(ve.rong);
+        const L = M(ve.dai), n = ve.bac, sb = L / n, cb = M(h.caoBac), y0 = truoc * cb;
         const P = (d: number, w: number): [number, number] => [ve.goc[0] + ve.huong[0] * d + ve.ngang[0] * w, ve.goc[1] + ve.huong[1] * d + ve.ngang[1] * w];
-        // Bậc: tấm dày 40 mm, mũi bậc nhô 20 mm
-        for (let b = 0; b < ve.bac; b++) {
-          const d0 = Math.max(0, ve.dai * b / ve.bac - 20), d1 = ve.dai * (b + 1) / ve.bac;
-          phien([P(d0, 0), P(d1, 0), P(d1, ve.rong), P(d0, ve.rong)], y0 + (b + 1) * cb - TB, TB, vlBac);
+        // Mặt cắt dọc vế: bậc răng cưa ở trên (chừa lớp ốp gỗ), bụng song song đường mũi bậc
+        const tan = cb / sb, cos = Math.cos(Math.atan(tan));
+        const w = cb + DAY_BUNG / cos;                           // khoảng đứng từ đường mũi bậc xuống bụng
+        const bung = (d: number) => y0 + cb + d * tan - w;
+        const dChan = Math.min(L, Math.max(0, (w - cb) / tan));  // chỗ bụng chạm sàn / chiếu nghỉ
+        const mc: [number, number][] = [[0, y0]];
+        for (let b = 0; b < n; b++) mc.push([b * sb, y0 + (b + 1) * cb - TB], [(b + 1) * sb, y0 + (b + 1) * cb - TB]);
+        mc.push([L, Math.max(y0, bung(L))]);
+        if (dChan > 0) mc.push([dChan, y0]);
+        tamDung(ve, 0, mc, rongM(ve), vlThan);
+        // Mặt bậc ốp gỗ, mũi nhô 20 mm
+        for (let b = 0; b < n; b++) {
+          const d0 = Math.max(0, ve.dai * b / n - 20), d1 = ve.dai * (b + 1) / n;
+          phien([P(d0, 0), P(d1, 0), P(d1, ve.rong), P(d0, ve.rong)], y0 + (b + 1) * cb - TB, TB, vlGo);
         }
-        // Cốn răng cưa hai bên, ngay dưới mặt bậc
-        const rang: [number, number][] = [[0, y0]];
-        for (let b = 0; b < ve.bac; b++) rang.push([b * sb, y0 + (b + 1) * cb - TB], [(b + 1) * sb, y0 + (b + 1) * cb - TB]);
-        const dayCon = 0.28 / Math.cos(Math.atan2(cb, sb));
-        rang.push([L, y0 + ve.bac * cb - TB - dayCon], [Math.min(sb, L), y0]);
-        const coKinh = th.lanCan !== 'khong';
-        tamDung(ve, 0, rang, 0.05, vlGo);
-        tamDung(ve, ve.rong - 50, rang, 0.05, vlGo);
         // Lan can phía ngoài (mép ngang = rộng vế)
-        if (coKinh) {
-          const ya = y0 + cb, yb = y0 + ve.bac * cb;
+        if (th.lanCan !== 'khong') {
+          const ya = y0 + cb, yb = y0 + n * cb;
           if (th.lanCan === 'kinh') tamDung(ve, ve.rong - 30, [[0, ya], [L, yb], [L, yb + CAO_LC - 0.05], [0, ya + CAO_LC - 0.05]], 0.012, vlKinh);
-          else for (let b = 0; b < ve.bac; b++) { const d = (b + 0.5) * sb, y = y0 + (b + 1) * cb; tamDung(ve, ve.rong - 40, [[d - 0.015, y], [d + 0.015, y], [d + 0.015, y + CAO_LC], [d - 0.015, y + CAO_LC]], 0.03, vlVin); }
+          else for (let b = 0; b < n; b++) { const d = (b + 0.5) * sb, y = y0 + (b + 1) * cb; tamDung(ve, ve.rong - 40, [[d - 0.015, y], [d + 0.015, y], [d + 0.015, y + CAO_LC], [d - 0.015, y + CAO_LC]], 0.03, vlVin); }
           tamDung(ve, ve.rong - 45, [[0, ya + CAO_LC - 0.05], [L, yb + CAO_LC - 0.05], [L, yb + CAO_LC + 0.01], [0, ya + CAO_LC + 0.01]], 0.06, vlVin);
         }
-        void rong;
-        truoc += ve.bac;
-        if (h.nghi[iv]) phien(h.nghi[iv], truoc * cb - 0.06, 0.06, vlGo);
+        truoc += n;
+        // Chiếu nghỉ: tấm đặc dày như sàn, mặt ốp gỗ
+        if (h.nghi[iv]) {
+          const yN = truoc * cb;
+          phien(h.nghi[iv], yN - TB - DAY_NGHI, DAY_NGHI, vlThan);
+          phien(h.nghi[iv], yN - TB, TB, vlGo);
+        }
       });
-      // Bậc đầu dưới sàn: khối gỗ đế
-      const v0 = h.ve[0];
-      if (v0) { const P = (d: number, w: number): [number, number] => [v0.goc[0] + v0.huong[0] * d + v0.ngang[0] * w, v0.goc[1] + v0.huong[1] * d + v0.ngang[1] * w]; phien([P(0, 0), P(v0.dai / v0.bac, 0), P(v0.dai / v0.bac, v0.rong), P(0, v0.rong)], 0, 0.06, vlGo); }
       return;
     }
     if (m.hinh === 'sen' || m.hinh === 'thoat') { add(0.002, 0.004); return; }
