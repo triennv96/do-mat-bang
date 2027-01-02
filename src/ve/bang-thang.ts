@@ -140,8 +140,8 @@ export function BangMatCat({ p, vt, i, suaV, setBan, onChonVe, onNhac, onAnh, on
   // Bậc thang + chiếu nghỉ (hình mờ phía trên gầm)
   const bac: string[] = [`${X(0)},${Y(m.caoDau)}`];
   for (let b = 0; b < m.bac; b++) { const y = m.caoDau + (b + 1) * m.caoBac; bac.push(`${X(b * m.sauBac)},${Y(y)}`, `${X((b + 1) * m.sauBac)},${Y(y)}`); }
-  const yTop = m.caoDau + m.bac * m.caoBac;
-  if (m.coNghi) bac.push(`${X(m.ve.dai + m.sauNghi)},${Y(yTop)}`, `${X(m.ve.dai + m.sauNghi)},${Y(yTop - 210)}`);
+  const yTop = m.coNghi ? m.caoNghi : m.caoDau + m.bac * m.caoBac;
+  if (m.coNghi) bac.push(`${X(m.ve.dai)},${Y(yTop)}`, `${X(m.ve.dai + m.sauNghi)},${Y(yTop)}`, `${X(m.ve.dai + m.sauNghi)},${Y(yTop - 210)}`);
   const kt = bacDauToiTuong(p, vt, i);
   const lbl = (j: number) => {
     const c = m.canh[j], a = m.diem[c.a], b = m.diem[c.b];

@@ -39,8 +39,8 @@ export function apThang(v: Vat, t: Thang) {
 export const soBac = (caoTran: number) => Math.max(2, Math.round(caoTran / CAO_BAC));
 
 /** Một vế: hình chữ nhật cục bộ, hướng đi (đơn vị), số bậc. Chiếu nghỉ là ô không có bậc. */
-export interface Ve { goc: Diem; huong: Diem; ngang: Diem; dai: number; rong: number; bac: number }
-export interface HinhThang { ve: Ve[]; nghi: Diem[][]; vien: Diem[]; muiTen: Diem[]; bac: number; caoBac: number; sauBac: number }
+export interface Ve { goc: Diem; huong: Diem; ngang: Diem; dai: number; rong: number; bac: number; dau?: number }
+export interface HinhThang { ve: Ve[]; nghi: Diem[][]; caoNghi: number[]; vien: Diem[]; muiTen: Diem[]; bac: number; caoBac: number; sauBac: number }
 
 export function hinhThang(t: Thang, hr: number, hs: number, caoTran: number): HinhThang {
   const n = soBac(caoTran), caoBac = caoTran / n;
@@ -48,34 +48,34 @@ export function hinhThang(t: Thang, hr: number, hs: number, caoTran: number): Hi
   const s = t.rePhai ? 1 : -1;  // vế 2 về phía +a (phải) hay −a (trái)
   if (t.kieu === 'thang') {
     const ve: Ve = { goc: [-hr, -hs], huong: [0, 1], ngang: [1, 0], dai: hs * 2, rong: hr * 2, bac: n };
-    return { ve: [ve], nghi: [], vien: [[-hr, -hs], [hr, -hs], [hr, hs], [-hr, hs]], muiTen: [[0, -hs + 60], [0, hs - 20]], bac: n, caoBac, sauBac: (hs * 2) / n };
+    return { ve: [ve], nghi: [], caoNghi: [], vien: [[-hr, -hs], [hr, -hs], [hr, hs], [-hr, hs]], muiTen: [[0, -hs + 60], [0, hs - 20]], bac: n, caoBac, sauBac: (hs * 2) / n };
   }
   if (t.kieu === 'L') {
     const r1 = Math.min(t.r1, hr * 2 - 100), r2 = Math.min(t.r2, hs * 2 - 100);
     const a1 = s > 0 ? -hr : hr - r1;                // mép trái vế 1
     const L1 = hs * 2 - r2, L2 = hr * 2 - r1;
-    const n1 = Math.max(1, Math.round(n * L1 / (L1 + L2))), n2 = Math.max(1, n - n1);
+    const n1 = Math.max(1, Math.round((n - 1) * L1 / (L1 + L2))), n2 = Math.max(1, n - 1 - n1);
     const ve1: Ve = { goc: [a1, -hs], huong: [0, 1], ngang: [1, 0], dai: L1, rong: r1, bac: n1 };
     const ve2: Ve = s > 0
-      ? { goc: [-hr + r1, hs], huong: [1, 0], ngang: [0, -1], dai: L2, rong: r2, bac: n2 }
-      : { goc: [hr - r1, hs - r2], huong: [-1, 0], ngang: [0, 1], dai: L2, rong: r2, bac: n2 };
+      ? { goc: [-hr + r1, hs], huong: [1, 0], ngang: [0, -1], dai: L2, rong: r2, bac: n2, dau: n1 + 1 }
+      : { goc: [hr - r1, hs - r2], huong: [-1, 0], ngang: [0, 1], dai: L2, rong: r2, bac: n2, dau: n1 + 1 };
     const nghi: Diem[] = [[a1, hs - r2], [a1 + r1, hs - r2], [a1 + r1, hs], [a1, hs]];
     vien.push(...(s > 0 ? [[-hr, -hs], [-hr + r1, -hs], [-hr + r1, hs - r2], [hr, hs - r2], [hr, hs], [-hr, hs]] : [[hr - r1, -hs], [hr, -hs], [hr, hs], [-hr, hs], [-hr, hs - r2], [hr - r1, hs - r2]]) as Diem[]);
     const cx = a1 + r1 / 2, cy = hs - r2 / 2;
-    return { ve: [ve1, ve2], nghi: [nghi], vien, muiTen: [[cx, -hs + 60], [cx, cy], [s > 0 ? hr - 20 : -hr + 20, cy]], bac: n, caoBac, sauBac: (L1 + L2) / n };
+    return { ve: [ve1, ve2], nghi: [nghi], caoNghi: [(n1 + 1) * caoBac], vien, muiTen: [[cx, -hs + 60], [cx, cy], [s > 0 ? hr - 20 : -hr + 20, cy]], bac: n, caoBac, sauBac: (L1 + L2) / (n - 1) };
   }
   // Chữ U: vế 1 đi lên, chiếu nghỉ hết bề ngang, vế 2 đi xuống bên cạnh
   const r1 = t.r1, r2 = t.r2, sau = Math.max(r1, r2);
   const L = hs * 2 - sau;
-  const n1 = Math.ceil(n / 2), n2 = Math.max(1, n - n1);
+  const n1 = Math.ceil((n - 1) / 2), n2 = Math.max(1, n - 1 - n1);
   const a1 = s > 0 ? -hr : hr - r1;
   const a2 = s > 0 ? hr - r2 : -hr;
   const ve1: Ve = { goc: [a1, -hs], huong: [0, 1], ngang: [1, 0], dai: L, rong: r1, bac: n1 };
-  const ve2: Ve = { goc: [a2 + r2, hs - sau], huong: [0, -1], ngang: [-1, 0], dai: L, rong: r2, bac: n2 };
+  const ve2: Ve = { goc: [a2 + r2, hs - sau], huong: [0, -1], ngang: [-1, 0], dai: L, rong: r2, bac: n2, dau: n1 + 1 };
   const nghi: Diem[] = [[-hr, hs - sau], [hr, hs - sau], [hr, hs], [-hr, hs]];
   vien.push([a1, -hs], [a1 + r1, -hs], [a1 + r1, hs - sau], [a2, hs - sau], [a2, -hs], [a2 + r2, -hs], [a2 + r2, hs], [a1, hs]);
   const c1 = a1 + r1 / 2, c2 = a2 + r2 / 2, cy = hs - sau / 2;
-  return { ve: [ve1, ve2], nghi: [nghi], vien: [[-hr, -hs], [hr, -hs], [hr, hs], [-hr, hs]], muiTen: [[c1, -hs + 60], [c1, cy], [c2, cy], [c2, -hs + 20]], bac: n, caoBac, sauBac: (L * 2) / n };
+  return { ve: [ve1, ve2], nghi: [nghi], caoNghi: [(n1 + 1) * caoBac], vien: [[-hr, -hs], [hr, -hs], [hr, hs], [-hr, hs]], muiTen: [[c1, -hs + 60], [c1, cy], [c2, cy], [c2, -hs + 20]], bac: n, caoBac, sauBac: (L * 2) / (n - 1) };
 }
 
 /** Các vạch bậc của một vế (đoạn thẳng cục bộ). */
@@ -106,8 +106,7 @@ export function matCat(p: Phong, v: Vat, i: number) {
   const t = layThang(v);
   const h = hinhThang(t, v.rong / 2, v.sau / 2, p.caoTran);
   const ve = h.ve[i] || h.ve[0];
-  const truoc = h.ve.slice(0, i).reduce((s, x) => s + x.bac, 0);
-  const caoDau = truoc * h.caoBac;                       // cao sàn bậc đầu vế
+  const caoDau = (ve.dau || 0) * h.caoBac;              // cao sàn bậc đầu vế
   const n = ve.bac, sauBac = ve.dai / n, cb = h.caoBac, tan = cb / sauBac, cos = Math.cos(Math.atan(tan));
   const w = cb + 150 / cos;                              // từ đường mũi bậc xuống bụng (đứng)
   const bung = (d: number) => caoDau + cb + d * tan - w;
@@ -118,7 +117,7 @@ export function matCat(p: Phong, v: Vat, i: number) {
   const coNghi = !!ng && sauNghi > 1;
   let uDay: number, uCao: number, uNghi = 0;
   if (coNghi) {
-    const yU = caoDau + n * cb - 210;
+    const yU = (h.caoNghi[i] ?? caoDau + n * cb) - 210;
     const dI = Math.min(ve.dai + sauNghi, Math.max(x0, (yU - (caoDau + cb - w)) / tan));
     uDay = ve.dai + sauNghi - x0; uCao = yU; uNghi = ve.dai + sauNghi - dI;
   } else { uDay = Math.max(0, ve.dai - x0); uCao = Math.min(p.caoTran, Math.max(0, bung(ve.dai))); }
@@ -148,7 +147,7 @@ export function matCat(p: Phong, v: Vat, i: number) {
     const giaTri: Record<KhoaMc, number> = { day: dayF, cao, xien, nghi, dau };
     canh = khoa.map((k, j) => ({ a: j, b: (j + 1) % diem.length, k, ten: k === 'xien' ? 'Xiên ' + (i + 1) : TEN_MC[k], dai: giaTri[k], da: da[k] }));
   }
-  return { ve, sauBac, caoBac: cb, bac: n, caoDau, x0, sauNghi, coNghi, coDau, day: dayF, cao, xien, nghi, dau, gocDo, da, lat: !!m.lat, diem, canh, tuDo: !!m.bien };
+  return { ve, sauBac, caoBac: cb, bac: n, caoDau, caoNghi: h.caoNghi[i] ?? 0, x0, sauNghi, coNghi, coDau, day: dayF, cao, xien, nghi, dau, gocDo, da, lat: !!m.lat, diem, canh, tuDo: !!m.bien };
 }
 
 /** Chiều cao gầm tại khoảng cách x (mm) tính từ chân đáy phía thấp. */

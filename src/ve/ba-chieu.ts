@@ -218,9 +218,8 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
           }
         });
       };
-      let truoc = 0;
       h.ve.forEach((ve, iv) => {
-        const L = M(ve.dai), n = ve.bac, sb = L / n, cb = M(h.caoBac), y0 = truoc * cb;
+        const L = M(ve.dai), n = ve.bac, sb = L / n, cb = M(h.caoBac), y0 = (ve.dau || 0) * cb;
         const P = (d: number, w: number): [number, number] => [ve.goc[0] + ve.huong[0] * d + ve.ngang[0] * w, ve.goc[1] + ve.huong[1] * d + ve.ngang[1] * w];
         // Mặt cắt dọc vế: bậc răng cưa ở trên (chừa lớp ốp gỗ), bụng song song đường mũi bậc
         const tan = cb / sb, cos = Math.cos(Math.atan(tan));
@@ -240,8 +239,8 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
         // Lan can: mỗi bên vế, trừ bên sát tường
         if (th.lanCan !== 'khong') {
           // Đường mũi bậc: (b·sb, y0+(b+1)·cb), b = 0..n-1; tới mũi bậc cuối thì đi ngang hết vế
-          const dM = (n - 1) * sb, yM = (d: number) => y0 + cb + Math.min(d, dM) * tan;
-          const duong = (dy: number): [number, number][] => dM > 0.001 ? [[0, yM(0) + dy], [dM, yM(dM) + dy], [L, yM(L) + dy]] : [[0, yM(0) + dy], [L, yM(L) + dy]];
+          const dM = h.nghi[iv] ? L : (n - 1) * sb, yM = (d: number) => y0 + cb + Math.min(d, dM) * tan;
+          const duong = (dy: number): [number, number][] => dM > 0.001 && dM < L - 0.001 ? [[0, yM(0) + dy], [dM, yM(dM) + dy], [L, yM(L) + dy]] : [[0, yM(0) + dy], [L, yM(L) + dy]];
           const dai = (duoi: number, tren: number) => [...duong(duoi), ...duong(tren).reverse()];
           for (const ben of [0, 1]) {
             const wB = ben ? ve.rong : 0;
@@ -264,10 +263,9 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
             tamDung(ve, o(60), dai(CAO_LC - 0.05, CAO_LC + 0.01), 0.06, vlVin);
           }
         }
-        truoc += n;
         // Chiếu nghỉ: tấm đặc dày như sàn, mặt ốp gỗ
         if (h.nghi[iv]) {
-          const yN = truoc * cb;
+          const yN = M(h.caoNghi[iv]);
           phien(h.nghi[iv], yN - TB - DAY_NGHI, DAY_NGHI, vlThan);
           phien(h.nghi[iv], yN - TB, TB, vlGo);
           if (th.lanCan !== 'khong') lanCanNghi(h.nghi[iv], yN);
