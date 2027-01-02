@@ -169,6 +169,55 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
       // Kiểu thang khối liền (bê tông ốp gỗ): mỗi vế một khối đặc — mặt trên bậc, bụng dưới phẳng nghiêng
       const vlThan = new THREE.MeshStandardMaterial({ color: '#c9b08f', roughness: 0.85, side: THREE.DoubleSide });
       const TB = 0.03, CAO_LC = 0.9, DAY_BUNG = 0.15, DAY_NGHI = 0.18;
+      const vlSong = new THREE.MeshStandardMaterial({ color: '#1f2123', roughness: 0.5, side: THREE.DoubleSide });
+      // Mép (toạ độ cục bộ, mm) nằm sát một tường của phòng thì không làm lan can
+      const kcDoan = (pt: [number, number], a: number[], b: number[]) => {
+        const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / l2));
+        return Math.hypot(pt[0] - a[0] - t * dx, pt[1] - a[1] - t * dy);
+      };
+      const satTuong = (A: [number, number], B: [number, number]) => H.tuong.some(tw =>
+        [0.15, 0.5, 0.85].every(f => kcDoan(the([A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]), tw.a, tw.b) < 150));
+      // Lan can ngang quanh chiếu nghỉ: mỗi cạnh trừ phần nối với vế và phần sát tường
+      const lanCanNghi = (ng: [number, number][], yN: number) => {
+        const cx = ng.reduce((s2, x) => s2 + x[0], 0) / ng.length, cy = ng.reduce((s2, x) => s2 + x[1], 0) / ng.length;
+        const mepVe = h.ve.flatMap(v => {
+          const Q = (d: number, w2: number): [number, number] => [v.goc[0] + v.huong[0] * d + v.ngang[0] * w2, v.goc[1] + v.huong[1] * d + v.ngang[1] * w2];
+          return [[Q(0, 0), Q(0, v.rong)], [Q(v.dai, 0), Q(v.dai, v.rong)]] as [number, number][][];
+        });
+        ng.forEach((A, ia) => {
+          const B = ng[(ia + 1) % ng.length];
+          const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy);
+          if (l < 1) return;
+          const hu: [number, number] = [dx / l, dy / l];
+          let ngg: [number, number] = [-hu[1], hu[0]];
+          if ((cx - A[0]) * ngg[0] + (cy - A[1]) * ngg[1] < 0) ngg = [hu[1], -hu[0]];
+          // Bỏ các đoạn trùng mép đầu/cuối vế (chỗ đi lên xuống)
+          let khoang: [number, number][] = [[0, l]];
+          for (const [e1, e2] of mepVe) {
+            const lech = (pt: [number, number]) => Math.abs((pt[0] - A[0]) * ngg[0] + (pt[1] - A[1]) * ngg[1]);
+            if (lech(e1) > 2 || lech(e2) > 2) continue;
+            const t1 = (e1[0] - A[0]) * hu[0] + (e1[1] - A[1]) * hu[1], t2 = (e2[0] - A[0]) * hu[0] + (e2[1] - A[1]) * hu[1];
+            const lo = Math.min(t1, t2), hi = Math.max(t1, t2);
+            khoang = khoang.flatMap(([x0, x1]) => hi <= x0 || lo >= x1 ? [[x0, x1]] : [...(lo > x0 ? [[x0, lo]] : []), ...(hi < x1 ? [[hi, x1]] : [])] as [number, number][]);
+          }
+          for (const [x0, x1] of khoang) {
+            if (x1 - x0 < 40) continue;
+            const g0: [number, number] = [A[0] + hu[0] * x0, A[1] + hu[1] * x0], g1: [number, number] = [A[0] + hu[0] * x1, A[1] + hu[1] * x1];
+            if (satTuong(g0, g1)) continue;
+            const gv = { goc: g0, huong: hu, ngang: ngg, dai: x1 - x0, rong: 0, bac: 1 } as typeof h.ve[0];
+            const Lm = M(x1 - x0), o = (dayMm: number) => 35 - dayMm / 2;
+            const ngangY = (d0: number, d1: number, y1: number, y2: number): [number, number][] => [[d0, y1], [d1, y1], [d1, y2], [d0, y2]];
+            if (th.lanCan === 'kinh') tamDung(gv, o(12), ngangY(0, Lm, yN + 0.02, yN + CAO_LC - 0.05), 0.012, vlKinh);
+            else {
+              const soSong = Math.max(1, Math.round(Lm / 0.12));
+              for (let k2 = 1; k2 < soSong; k2++) { const d = Lm * k2 / soSong; tamDung(gv, o(24), ngangY(d - 0.012, d + 0.012, yN, yN + CAO_LC - 0.03), 0.024, vlSong); }
+              for (const d of [0.035, Lm - 0.035]) tamDung(gv, o(70), ngangY(d - 0.035, d + 0.035, yN, yN + CAO_LC + 0.05), 0.07, vlVin);
+            }
+            tamDung(gv, o(60), ngangY(0, Lm, yN + CAO_LC - 0.05, yN + CAO_LC + 0.01), 0.06, vlVin);
+          }
+        });
+      };
       let truoc = 0;
       h.ve.forEach((ve, iv) => {
         const L = M(ve.dai), n = ve.bac, sb = L / n, cb = M(h.caoBac), y0 = truoc * cb;
@@ -188,26 +237,32 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
           const d0 = Math.max(0, ve.dai * b / n - 20), d1 = ve.dai * (b + 1) / n;
           phien([P(d0, 0), P(d1, 0), P(d1, ve.rong), P(d0, ve.rong)], y0 + (b + 1) * cb - TB, TB, vlGo);
         }
-        // Lan can phía ngoài (mép ngang = rộng vế)
+        // Lan can: mỗi bên vế, trừ bên sát tường
         if (th.lanCan !== 'khong') {
           // Đường mũi bậc: (b·sb, y0+(b+1)·cb), b = 0..n-1; tới mũi bậc cuối thì đi ngang hết vế
           const dM = (n - 1) * sb, yM = (d: number) => y0 + cb + Math.min(d, dM) * tan;
           const duong = (dy: number): [number, number][] => dM > 0.001 ? [[0, yM(0) + dy], [dM, yM(dM) + dy], [L, yM(L) + dy]] : [[0, yM(0) + dy], [L, yM(L) + dy]];
           const dai = (duoi: number, tren: number) => [...duong(duoi), ...duong(tren).reverse()];
-          if (th.lanCan === 'kinh') tamDung(ve, ve.rong - 30, dai(0.02, CAO_LC - 0.05), 0.012, vlKinh);
-          else {
-            // Song đứng: 2 song mỗi bậc, chân trên mặt bậc, đầu chạm tay vịn
-            for (let b = 0; b < n; b++) for (const f of [0.28, 0.72]) {
-              const d = (b + f) * sb, yChan = y0 + (b + 1) * cb, yDau = yM(d) + CAO_LC - 0.03;
-              tamDung(ve, ve.rong - 45, [[d - 0.012, yChan], [d + 0.012, yChan], [d + 0.012, yDau], [d - 0.012, yDau]], 0.024, vlVin);
+          for (const ben of [0, 1]) {
+            const wB = ben ? ve.rong : 0;
+            if (satTuong(P(0, wB), P(ve.dai, wB))) continue;
+            const tim = ben ? ve.rong - 35 : 35;                      // tim lan can cách mép vế 35 mm
+            const o = (dayMm: number) => tim - dayMm / 2;            // w để khối dày dayMm nằm giữa tim
+            if (th.lanCan === 'kinh') tamDung(ve, o(12), dai(0.02, CAO_LC - 0.05), 0.012, vlKinh);
+            else {
+              // Song đứng đen: 2 song mỗi bậc, chân trên mặt bậc, đầu chạm tay vịn
+              for (let b = 0; b < n; b++) for (const f of [0.28, 0.72]) {
+                const d = (b + f) * sb, yChan = y0 + (b + 1) * cb, yDau = yM(d) + CAO_LC - 0.03;
+                tamDung(ve, o(24), [[d - 0.012, yChan], [d + 0.012, yChan], [d + 0.012, yDau], [d - 0.012, yDau]], 0.024, vlSong);
+              }
+              // Trụ gỗ đầu và cuối vế
+              for (const d of [0.035, L - 0.035]) {
+                const b = Math.min(n - 1, Math.floor(d / sb)), yChan = y0 + (b + 1) * cb;
+                tamDung(ve, o(70), [[d - 0.035, yChan], [d + 0.035, yChan], [d + 0.035, yM(d) + CAO_LC + 0.05], [d - 0.035, yM(d) + CAO_LC + 0.05]], 0.07, vlVin);
+              }
             }
-            // Trụ đầu và cuối vế
-            for (const d of [0.03, L - 0.03]) {
-              const b = Math.min(n - 1, Math.floor(d / sb)), yChan = y0 + (b + 1) * cb;
-              tamDung(ve, ve.rong - 55, [[d - 0.03, yChan], [d + 0.03, yChan], [d + 0.03, yM(d) + CAO_LC + 0.04], [d - 0.03, yM(d) + CAO_LC + 0.04]], 0.06, vlVin);
-            }
+            tamDung(ve, o(60), dai(CAO_LC - 0.05, CAO_LC + 0.01), 0.06, vlVin);
           }
-          tamDung(ve, ve.rong - 55, dai(CAO_LC - 0.05, CAO_LC + 0.01), 0.06, vlVin);
         }
         truoc += n;
         // Chiếu nghỉ: tấm đặc dày như sàn, mặt ốp gỗ
@@ -215,6 +270,7 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
           const yN = truoc * cb;
           phien(h.nghi[iv], yN - TB - DAY_NGHI, DAY_NGHI, vlThan);
           phien(h.nghi[iv], yN - TB, TB, vlGo);
+          if (th.lanCan !== 'khong') lanCanNghi(h.nghi[iv], yN);
         }
       });
       return;
