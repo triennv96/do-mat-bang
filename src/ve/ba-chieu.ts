@@ -190,10 +190,24 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
         }
         // Lan can phía ngoài (mép ngang = rộng vế)
         if (th.lanCan !== 'khong') {
-          const ya = y0 + cb, yb = y0 + n * cb;
-          if (th.lanCan === 'kinh') tamDung(ve, ve.rong - 30, [[0, ya], [L, yb], [L, yb + CAO_LC - 0.05], [0, ya + CAO_LC - 0.05]], 0.012, vlKinh);
-          else for (let b = 0; b < n; b++) { const d = (b + 0.5) * sb, y = y0 + (b + 1) * cb; tamDung(ve, ve.rong - 40, [[d - 0.015, y], [d + 0.015, y], [d + 0.015, y + CAO_LC], [d - 0.015, y + CAO_LC]], 0.03, vlVin); }
-          tamDung(ve, ve.rong - 45, [[0, ya + CAO_LC - 0.05], [L, yb + CAO_LC - 0.05], [L, yb + CAO_LC + 0.01], [0, ya + CAO_LC + 0.01]], 0.06, vlVin);
+          // Đường mũi bậc: (b·sb, y0+(b+1)·cb), b = 0..n-1; tới mũi bậc cuối thì đi ngang hết vế
+          const dM = (n - 1) * sb, yM = (d: number) => y0 + cb + Math.min(d, dM) * tan;
+          const duong = (dy: number): [number, number][] => dM > 0.001 ? [[0, yM(0) + dy], [dM, yM(dM) + dy], [L, yM(L) + dy]] : [[0, yM(0) + dy], [L, yM(L) + dy]];
+          const dai = (duoi: number, tren: number) => [...duong(duoi), ...duong(tren).reverse()];
+          if (th.lanCan === 'kinh') tamDung(ve, ve.rong - 30, dai(0.02, CAO_LC - 0.05), 0.012, vlKinh);
+          else {
+            // Song đứng: 2 song mỗi bậc, chân trên mặt bậc, đầu chạm tay vịn
+            for (let b = 0; b < n; b++) for (const f of [0.28, 0.72]) {
+              const d = (b + f) * sb, yChan = y0 + (b + 1) * cb, yDau = yM(d) + CAO_LC - 0.03;
+              tamDung(ve, ve.rong - 45, [[d - 0.012, yChan], [d + 0.012, yChan], [d + 0.012, yDau], [d - 0.012, yDau]], 0.024, vlVin);
+            }
+            // Trụ đầu và cuối vế
+            for (const d of [0.03, L - 0.03]) {
+              const b = Math.min(n - 1, Math.floor(d / sb)), yChan = y0 + (b + 1) * cb;
+              tamDung(ve, ve.rong - 55, [[d - 0.03, yChan], [d + 0.03, yChan], [d + 0.03, yM(d) + CAO_LC + 0.04], [d - 0.03, yM(d) + CAO_LC + 0.04]], 0.06, vlVin);
+            }
+          }
+          tamDung(ve, ve.rong - 55, dai(CAO_LC - 0.05, CAO_LC + 0.01), 0.06, vlVin);
         }
         truoc += n;
         // Chiếu nghỉ: tấm đặc dày như sàn, mặt ốp gỗ
