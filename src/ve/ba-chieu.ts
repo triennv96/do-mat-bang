@@ -277,8 +277,10 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
         }
         // Chiếu nghỉ: tấm đặc dày như sàn, mặt ốp gỗ
         if (h.oNghi[iv]) {
-                    // Mỗi ô dày như vế (đáy = mặt ô − w): ô đầu gặp đúng bụng vế đến, ô cuối gặp bụng vế đi
-          for (const o of h.oNghi[iv]) { const yo = M(o.cao); phien(o.d, yo - w, w - TB, vlThan); phien(o.d, yo - TB, TB, vlGo); }
+                    // Các ô chiếu nghỉ là khối đặc chung một đáy phẳng = mặt ô đầu − w (gặp đúng bụng vế đến):
+          // ô cao hơn (chéo / xòe quạt) đặc kín từ đáy lên, không hở khe giữa các ô
+          const yDay = M(h.oNghi[iv][0].cao) - w;
+          for (const o of h.oNghi[iv]) { const yo = M(o.cao); phien(o.d, yDay, yo - TB - yDay, vlThan); phien(o.d, yo - TB, TB, vlGo); }
           if (th.lanCan !== 'khong') lanCanNghi(h.nghi[iv], h.oNghi[iv]);
         }
       });
