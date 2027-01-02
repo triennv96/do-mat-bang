@@ -44,6 +44,7 @@ interface Props {
   onChamGhim?: (id: string) => void;
   doDiem?: Diem[];
   onChamCot?: (j: number) => void;     // công cụ Cột: chạm góc = đưa ra / thu cột góc
+  mcThang?: { id: string; i: number | null } | null;   // đang xem mặt cắt gầm cầu thang: vẽ đường MC
   gocSang?: number | null;             // góc đang hỏi cột góc                      // đổi số này để ép vừa khung
 }
 
@@ -475,6 +476,7 @@ export function BanVe(pr: Props) {
       <polygon points=${pts(k.goc)} class="vat-vien" onPointerDown=${bam} />
       ${m.hinh === 'cauThang' ? (() => { const n = hinhThang(layThang(vt), k.hr, k.hs, p.caoTran).bac; return html`<g class="nhan-thang" transform=${`translate(${ex} ${ey})`}><rect x="-30" y="-8" width="60" height="16" rx="3" /><text text-anchor="middle" y="4">LÊN ${n} bậc</text></g>`; })()
         : nhanTen && html`<text x=${ex} y=${ey + 3.5} text-anchor="middle" class="vat-ten">${m.ten.split(' (')[0]}</text>`}
+      ${m.hinh === 'cauThang' && (dangChon || pr.mcThang?.id === vt.id) && duongThang(vt, k, pr.mcThang?.id === vt.id ? pr.mcThang.i : undefined, S, p.caoTran)}
       ${dangChon && !vt.tuong && m.kieu === 'tuDo' && (() => {
         const g0 = k.goc[0], d = nhan(cong(nhan(k.u, -1), nhan(k.v, -1)), 1 / Math.SQRT2);
         const [cx, cy] = S(g0);
@@ -822,6 +824,29 @@ export function BanVe(pr: Props) {
 }
 
 /** Ký hiệu từng loại đồ, toạ độ mm của khung vật: x ∈ [−hr, hr], y ∈ [−hs, hs], mặt sau ở y = −hs. */
+/** Cầu thang đang chọn: số rộng từng vế; khi xem mặt cắt: đường MC đỏ qua tim mỗi vế (toạ độ màn hình). */
+function duongThang(vt: Vat, k: Khung, mc: number | null | undefined, S: (q: Diem) => [number, number], caoTran: number): any {
+  const h = hinhThang(layThang(vt), k.hr, k.hs, caoTran);
+  const W = ([a, b]: [number, number]): [number, number] => S([k.tam[0] + k.u[0] * a + k.v[0] * b, k.tam[1] + k.u[1] * a + k.v[1] * b]);
+  const out: any[] = [];
+  h.ve.forEach((ve, j) => {
+    const P = (d: number, w: number): [number, number] => [ve.goc[0] + ve.huong[0] * d + ve.ngang[0] * w, ve.goc[1] + ve.huong[1] * d + ve.ngang[1] * w];
+    if (mc === undefined) {
+      // số rộng vế ngay sau mép bậc đầu
+      const [x, y] = W(P(Math.min(260, ve.dai / 2), ve.rong / 2));
+      out.push(html`<g class="so-rong-ve" transform=${`translate(${x} ${y})`}><rect x="-17" y="-7" width="34" height="14" rx="3" /><text text-anchor="middle" y="3.5">${Math.round(ve.rong)}</text></g>`);
+      return;
+    }
+    const a = W(P(-220, ve.rong / 2)), b = W(P(ve.dai + 220, ve.rong / 2));
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 9, ny = dx / l * 9;
+    const cls = 'duong-mc' + (mc === j ? ' dang' : '');
+    out.push(html`<g class=${cls}><line x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} />
+      <line x1=${a[0]} y1=${a[1]} x2=${a[0] + nx} y2=${a[1] + ny} /><line x1=${b[0]} y1=${b[1]} x2=${b[0] + nx} y2=${b[1] + ny} />
+      <text x=${a[0] - dx / l * 14} y=${a[1] - dy / l * 14 + 4} text-anchor="middle">MC${j + 1}</text></g>`);
+  });
+  return out;
+}
+
 /** Cầu thang trên mặt bằng: các vế có vạch bậc, chiếu nghỉ, mũi tên "LÊN n bậc". */
 function hinhCauThang(vt: Vat, hr: number, hs: number, caoTran: number): any {
   const t = layThang(vt);

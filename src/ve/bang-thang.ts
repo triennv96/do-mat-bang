@@ -1,7 +1,11 @@
 // Bảng sửa cầu thang (kiểu, lan can, kích thước vế, hướng) và bảng mặt cắt gầm.
 import { html } from 'htm/preact';
+import { useRef, useState } from 'preact/hooks';
+import { hinhPhong } from './banve.ts';
+import { khungVat } from './vat.ts';
 import type { Phong, Vat } from './mohinh.ts';
-import { apThang, caoGamTai, hinhThang, HUONG_GOC, layThang, matCat, soBac, type MatCat, type Thang } from './thang.ts';
+import { apThang, hinhThang, HUONG_GOC, layThang, matCat, soBac, type KhoaMc, type MatCat, type Thang } from './thang.ts';
+import type { Diem } from './mohinh.ts';
 
 interface PropsThang {
   p: Phong; vt: Vat;
@@ -26,7 +30,7 @@ export function BangThang({ p, vt, suaV, onMatCat, onXoa, onXong }: PropsThang) 
     <div class="nhan">Lan can (chỉ phía hở, mép sát tường không làm):</div>
     <div class="luoi-chon c3">${nut(t.lanCan === 'kinh', 'Kính + tay vịn', () => doi(t2 => { t2.lanCan = 'kinh'; }))}${nut(t.lanCan === 'song', 'Song đứng', () => doi(t2 => { t2.lanCan = 'song'; }))}${nut(t.lanCan === 'khong', 'Không lan can', () => doi(t2 => { t2.lanCan = 'khong'; }))}</div>
     ${t.kieu === 'thang' && html`<div class="luoi2">${o('Rộng', 'r1')}${o('Dài', 'd1')}</div>`}
-    ${t.kieu === 'L' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng (theo vế 1)', 'd1')}${o('Dài tổng (theo vế 2)', 'd2')}</div>`}
+    ${t.kieu === 'L' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng (theo vế 1)', 'd1')}${o('Rộng tổng (theo vế 2)', 'd2')}</div>`}
     ${t.kieu === 'U' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng', 'd1')}<label class="dong-nhap doc"><span>Rộng tổng (2 vế + khe)</span><input type="number" value=${t.r1 + t.r2 + t.khe} onChange=${(e: any) => { const v = Math.round(+e.target.value || 0); doi(t2 => { t2.khe = Math.max(0, v - t2.r1 - t2.r2); }, 'khe'); }} /></label>${o('Khe giữa 2 vế', 'khe')}</div>`}
     <p class="mo nho">Ước tính (theo cao trần ${p.caoTran}): ${soBac(p.caoTran)} bậc · cao bậc ≈${Math.round(h.caoBac)} · sâu bậc ≈${Math.round(h.sauBac)}. Số làm tủ gầm: đo ở ✂ Mặt cắt gầm.</p>
     <button class="hang" onClick=${onMatCat}>✂ Mặt cắt gầm — số làm tủ gầm thang</button>
@@ -47,18 +51,53 @@ interface PropsMatCat {
   setBan: (b: any) => void;
   onChonVe: (i: number | null) => void;
   onNhac: (s: string) => void;
+  onAnh?: () => void;
   onXong: () => void;
 }
 
-/** Mặt cắt gầm: danh sách vế, rồi hình cắt một vế với các cạnh chạm để nhập. */
-export function BangMatCat({ p, vt, i, suaV, setBan, onChonVe, onNhac, onXong }: PropsMatCat) {
+/** Khoảng cách từ mép bậc đầu vế i, nhìn ngược chiều đi lên, tới tường gần nhất (mm). */
+function bacDauToiTuong(p: Phong, vt: Vat, i: number): number | null {
+  const H = hinhPhong(p);
+  const k = khungVat(H.tuong, vt); if (!k) return null;
+  const h = hinhThang(layThang(vt), k.hr, k.hs, p.caoTran);
+  const ve = h.ve[i]; if (!ve) return null;
+  const the = (a: number, b: number): Diem => [k.tam[0] + k.u[0] * a + k.v[0] * b, k.tam[1] + k.u[1] * a + k.v[1] * b];
+  const g = the(ve.goc[0] + ve.ngang[0] * ve.rong / 2, ve.goc[1] + ve.ngang[1] * ve.rong / 2);
+  const o = the(0, 0), d1 = the(-ve.huong[0], -ve.huong[1]);
+  const dx = d1[0] - o[0], dy = d1[1] - o[1];
+  let best: number | null = null;
+  for (const tw of H.tuong) {
+    const ex = tw.b[0] - tw.a[0], ey = tw.b[1] - tw.a[1], den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((tw.a[0] - g[0]) * ey - (tw.a[1] - g[1]) * ex) / den, s2 = ((tw.a[0] - g[0]) * dy - (tw.a[1] - g[1]) * dx) / den;
+    if (t > -1 && s2 >= -0.001 && s2 <= 1.001 && (best === null || t < best)) best = t;
+  }
+  return best === null ? null : Math.max(0, best);
+}
+
+/** Chiều cao gầm (trên − dưới của biên dạng) tại hoành độ x. */
+function caoTaiX(diem: Diem[], x: number) {
+  const ys: number[] = [];
+  diem.forEach((a, k) => { const b = diem[(k + 1) % diem.length]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) ys.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); else if (a[0] === x) ys.push(a[1]); });
+  return ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
+}
+
+type CheDo = null | 'keo' | 'them' | 'bot' | 've';
+
+/** Mặt cắt gầm: danh sách vế, rồi hình cắt một vế với các cạnh chạm để nhập, sửa biên dạng. */
+export function BangMatCat({ p, vt, i, suaV, setBan, onChonVe, onNhac, onAnh, onXong }: PropsMatCat) {
+  const [cheDo, setCheDo] = useState<CheDo>(null);
+  const [nhap2, setNhap2] = useState<Diem[]>([]);
+  const keo = useRef<number | null>(null);
+  const svg = useRef<SVGSVGElement>(null);
   const t = layThang(vt);
   const h = hinhThang(t, vt.rong / 2, vt.sau / 2, p.caoTran);
   const tenVe = (k: number) => h.ve.length > 1 ? `Vế ${k + 1}` : 'Thang';
-  const tom = (k: number) => { const m = matCat(p, vt, k); return `Đáy ${Math.round(m.day)}${m.da.day ? '' : '≈'} · Cao sau ${Math.round(m.cao)}${m.da.cao ? '' : '≈'} · Xiên ${k + 1} ${Math.round(m.xien)}${m.da.xien ? '' : '≈'}`; };
+  const so = (v: number, da: boolean) => `${Math.round(v)}${da ? '' : '≈'}`;
+  const tom = (k: number) => matCat(p, vt, k).canh.map(c => `${c.ten} ${so(c.dai, c.da)}`).join(' · ');
   if (i === null) return html`<div class="bang-trong bang-cua">
     <div class="bp-dau"><b>✂ Mặt cắt gầm · cầu thang<br />${p.ten}</b><button class="nut-x" onClick=${onXong}>✕</button></div>
-    <p class="mo nho">Mỗi vế 1 mặt cắt qua TIM vế (chiếu nghỉ thuộc vế trước). Đo các CẠNH khoảng gầm để làm tủ: mặt cắt là số sản xuất — đo xong thì thang trên mặt bằng tự theo (dài vế, chiều cao).</p>
+    <p class="mo nho">Mỗi vế 1 mặt cắt qua TIM vế (đường MC đỏ trên mặt bằng; chiếu nghỉ thuộc vế trước). Đo các CẠNH khoảng gầm để làm tủ: mặt cắt là số sản xuất.</p>
     ${h.ve.map((_, k) => html`<button class="hang" onClick=${() => onChonVe(k)}>⟋ MC${k + 1} · ${tenVe(k)}</button><div class="tk-dong nho"><span>${tom(k)}</span></div>`)}
     <div class="chan-bang"><button onClick=${onXong}>‹ Cầu thang</button><button class="chinh rong" onClick=${onXong}>Xong</button></div>
   </div>`;
@@ -68,49 +107,83 @@ export function BangMatCat({ p, vt, i, suaV, setBan, onChonVe, onNhac, onXong }:
     t2.mc = t2.mc || [];
     t2.mc[i] = t2.mc[i] || {};
     f(t2.mc[i]);
-    // Đo đáy của thang thẳng thì chiều dài thang trên mặt bằng theo
-    if (t2.kieu === 'thang' && t2.mc[i].day !== undefined) t2.d1 = Math.round(t2.mc[i].day! + m.sauBac);
+    // Đo đáy của thang thẳng (không biên dạng tay) thì chiều dài thang trên mặt bằng theo
+    if (t2.kieu === 'thang' && t2.mc[i].day !== undefined && !t2.mc[i].bien) t2.d1 = Math.round(t2.mc[i].day! + m.x0);
     apThang(x, t2);
   });
-  const thuTu: (keyof MatCat)[] = ['day', 'cao', 'xien'];
-  const ten: Record<string, string> = { day: 'Đáy', cao: 'Cao sau', xien: 'Xiên ' + (i + 1) };
-  const nhap = (k: 'day' | 'cao' | 'xien', lanLuot = false) => setBan({
-    tieuDe: `MC${i + 1} · ${ten[k]}`, phu: `${tenVe(i)} · hiện ${Math.round(m[k])}`,
-    xong: (v: number) => { datMc(mc => { mc[k] = v; }); const j = thuTu.indexOf(k); if (lanLuot && j < 2) nhap(thuTu[j + 1] as any, true); else setBan(null); },
-    ke: () => { const j = thuTu.indexOf(k); if (j < 2) nhap(thuTu[j + 1] as any, lanLuot); else setBan(null); },
-  });
-  // Hình cắt: trục x theo đáy, y lên; khung vẽ 380×230
-  const Wv = 380, Hv = 230, pad = 26;
-  const tongNgang = m.day + m.sauBac, tongCao = Math.max(m.cao + m.caoBac, p.caoTran - m.caoDau);
-  const k = Math.min((Wv - pad * 2) / tongNgang, (Hv - pad * 2) / tongCao);
-  const X = (x: number) => { const v = pad + x * k; return m.lat ? Wv - v : v; }, Y = (y: number) => Hv - pad - y * k;
-  const bac: string[] = [];
-  let x = 0, y = 0;
-  bac.push(`${X(0)},${Y(0)}`);
-  for (let b = 0; b < m.bac; b++) { y += m.caoBac; bac.push(`${X(x)},${Y(y)}`); x += m.sauBac; bac.push(`${X(x)},${Y(y)}`); }
-  const x0 = m.sauBac;  // chân gầm bắt đầu sau bậc đầu
-  const tam = [[x0, 0], [x0 + m.day, 0], [x0 + m.day, m.cao]];
-  const lbl = (kk: 'day' | 'cao' | 'xien', lx: number, ly: number) => html`<g class=${'mc-so' + (m.da[kk] ? ' da' : '')} onClick=${() => nhap(kk)}><rect x=${lx - 38} y=${ly - 9} width="76" height="18" rx="4" /><text x=${lx} y=${ly + 4} text-anchor="middle">${ten[kk]} ${Math.round(m[kk])}${m.da[kk] ? '' : '≈'}</text></g>`;
+  const datBien = (f: (b: Diem[]) => Diem[]) => datMc(mc => { mc.bien = f((mc.bien && mc.bien.length >= 3 ? mc.bien : m.diem).map(q => [Math.round(q[0]), Math.round(q[1])] as Diem)); });
+  // Nhập độ dài một cạnh
+  const nhapCanh = (j: number, lanLuot = false) => {
+    const c = m.canh[j];
+    setBan({
+      tieuDe: `MC${i + 1} · ${c.ten}`, phu: `${tenVe(i)} · hiện ${Math.round(c.dai)}`,
+      xong: (v: number) => {
+        if (c.k) datMc(mc => { mc[c.k as KhoaMc] = v; });
+        else datBien(b => { const a = b[c.a], q = b[c.b], l = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1; b[c.b] = [Math.round(a[0] + (q[0] - a[0]) * v / l), Math.round(a[1] + (q[1] - a[1]) * v / l)]; return b; });
+        if (lanLuot && j + 1 < m.canh.length) nhapCanh(j + 1, true); else setBan(null);
+      },
+      ke: () => { if (j + 1 < m.canh.length) nhapCanh(j + 1, lanLuot); else setBan(null); },
+    });
+  };
+  // Khung vẽ
+  const Wv = 380, Hv = 240, pad = 24;
+  const xs = [...m.diem.map(q => q[0]), 0, m.ve.dai + m.sauNghi], ys = [...m.diem.map(q => q[1]), p.caoTran, 0];
+  const minX = Math.min(...xs), maxX = Math.max(...xs), maxY = Math.max(...ys);
+  const k = Math.min((Wv - pad * 2) / (maxX - minX || 1), (Hv - pad * 2) / (maxY || 1));
+  const X = (x: number) => { const v = pad + (x - minX) * k; return m.lat ? Wv - v : v; }, Y = (y: number) => Hv - pad - y * k;
+  const veMm = (e: PointerEvent): Diem => {
+    const el = svg.current!, pt = el.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(el.getScreenCTM()!.inverse());
+    const sx = m.lat ? Wv - q.x : q.x;
+    return [Math.round(((sx - pad) / k + minX) / 10) * 10, Math.max(0, Math.round(((Hv - pad - q.y) / k) / 10) * 10)];
+  };
+  // Bậc thang + chiếu nghỉ (hình mờ phía trên gầm)
+  const bac: string[] = [`${X(0)},${Y(m.caoDau)}`];
+  for (let b = 0; b < m.bac; b++) { const y = m.caoDau + (b + 1) * m.caoBac; bac.push(`${X(b * m.sauBac)},${Y(y)}`, `${X((b + 1) * m.sauBac)},${Y(y)}`); }
+  const yTop = m.caoDau + m.bac * m.caoBac;
+  if (m.coNghi) bac.push(`${X(m.ve.dai + m.sauNghi)},${Y(yTop)}`, `${X(m.ve.dai + m.sauNghi)},${Y(yTop - 210)}`);
+  const kt = bacDauToiTuong(p, vt, i);
+  const lbl = (j: number) => {
+    const c = m.canh[j], a = m.diem[c.a], b = m.diem[c.b];
+    const mx = (X(a[0]) + X(b[0])) / 2, my = (Y(a[1]) + Y(b[1])) / 2;
+    const ngang = Math.abs(a[1] - b[1]) < 1, dung = Math.abs(a[0] - b[0]) < 1;
+    const lx = mx + (dung ? (X(a[0]) > Wv / 2 ? 44 : -44) : 0), ly = my + (ngang ? (a[1] < 1 ? 13 : -11) : 0);
+    const chu = `${c.ten} ${so(c.dai, c.da)}${c.k === 'xien' ? ` ∠${Math.round(m.gocDo)}°` : ''}`;
+    const w = chu.length * 5.6 + 10;
+    const cx = Math.max(w / 2 + 2, Math.min(Wv - w / 2 - 2, lx));
+    return html`<g class=${'mc-so' + (c.da ? ' da' : '')} onClick=${() => { if (cheDo === 'them') { datBien(bb => { const A = bb[c.a], B = bb[c.b]; bb.splice(c.a + 1, 0, [Math.round((A[0] + B[0]) / 2), Math.round((A[1] + B[1]) / 2)]); return bb; }); } else nhapCanh(j); }}><rect x=${cx - w / 2} y=${ly - 9} width=${w} height="18" rx="4" /><text x=${cx} y=${ly + 4} text-anchor="middle">${chu}</text></g>`;
+  };
+  const chamNen = (e: PointerEvent) => { if (cheDo === 've') setNhap2([...nhap2, veMm(e)]); };
+  const diChuot = (e: PointerEvent) => { if (cheDo === 'keo' && keo.current !== null) { const j = keo.current, q = veMm(e); datBien(b => { b[j] = q; return b; }); } };
+  const batDauVe = () => { if (cheDo === 've') { if (nhap2.length >= 3) datMc(mc => { mc.bien = nhap2; }); setNhap2([]); setCheDo(null); } else { setNhap2([]); setCheDo('ve'); } };
+  const nutCd = (cd: CheDo, ten: string) => html`<button class=${'o-vuong' + (cheDo === cd ? ' chon' : '')} onClick=${() => setCheDo(cheDo === cd ? null : cd)}>${ten}</button>`;
   return html`<div class="bang-trong bang-cua bang-rong">
     <div class="bp-dau"><b>MC${i + 1} · ${tenVe(i)} · ${p.ten}</b><button class="nut-x" onClick=${onXong}>✕</button></div>
-    <p class="mo nho">Chạm SỐ trên cạnh để nhập (đen = đã đo · xám = chưa). Vùng xanh = khoảng gầm. Cạnh chưa đo cuối cùng tự khớp.</p>
-    <svg viewBox=${`0 0 ${Wv} ${Hv}`} class="hinh-mc">
-      <line x1=${X(0)} y1=${Y(p.caoTran - m.caoDau)} x2=${X(tongNgang)} y2=${Y(p.caoTran - m.caoDau)} class="mc-tran" />
-      <text x=${X(0) + (m.lat ? -4 : 4)} y=${Y(p.caoTran - m.caoDau) - 4} class="mc-chu" text-anchor=${m.lat ? 'end' : 'start'}>trần ${p.caoTran}</text>
-      <line x1=${X(0)} y1=${Y(0)} x2=${X(tongNgang)} y2=${Y(0)} class="mc-san" />
-      <polygon points=${tam.map(([a, b]) => `${X(a)},${Y(b)}`).join(' ')} class="mc-gam" />
+    <p class="mo nho">${cheDo === 'keo' ? 'Kéo các chấm đỉnh để sửa biên dạng.' : cheDo === 'them' ? 'Chạm SỐ trên một cạnh để chèn đỉnh giữa cạnh đó.' : cheDo === 'bot' ? 'Chạm một chấm đỉnh để xoá (giữ tối thiểu 3 đỉnh).' : cheDo === 've' ? `Chạm lần lượt các đỉnh biên dạng mới (${nhap2.length} đỉnh) · bấm lại "Vẽ biên dạng mới" để khép.` : 'Chạm SỐ trên cạnh để nhập (đen = đã đo · xám = chưa). Vùng xanh = khoảng gầm. Cạnh chưa đo cuối cùng tự khớp.'}</p>
+    <svg ref=${svg} viewBox=${`0 0 ${Wv} ${Hv}`} class=${'hinh-mc' + (cheDo ? ' sua' : '')} onPointerDown=${chamNen} onPointerMove=${diChuot} onPointerUp=${() => { keo.current = null; }} onPointerLeave=${() => { keo.current = null; }}>
+      <line x1=${X(minX)} y1=${Y(p.caoTran)} x2=${X(maxX)} y2=${Y(p.caoTran)} class="mc-tran" />
+      <text x=${X(minX) + (m.lat ? -4 : 4)} y=${Y(p.caoTran) - 4} class="mc-chu" text-anchor=${m.lat ? 'end' : 'start'}>trần ${p.caoTran}${kt !== null ? ` · bậc đầu → tường ${Math.round(kt)}` : ''}</text>
+      <line x1=${X(minX)} y1=${Y(0)} x2=${X(maxX)} y2=${Y(0)} class="mc-san" />
       <polyline points=${bac.join(' ')} class="mc-bac" />
-      ${lbl('day', (X(x0) + X(x0 + m.day)) / 2, Y(0) + 12)}
-      ${lbl('cao', X(x0 + m.day) + (m.lat ? 42 : -42), (Y(0) + Y(m.cao)) / 2 + 20)}
-      ${lbl('xien', (X(x0) + X(x0 + m.day)) / 2 + (m.lat ? 26 : -26), (Y(0) + Y(m.cao)) / 2 - 10)}
-      <text x=${(X(x0) + X(x0 + m.day)) / 2 + (m.lat ? -20 : 20)} y=${Y(0) - 8} text-anchor="middle" class="mc-chu">∠${Math.round(m.gocDo)}° · ${m.bac} bậc · cao bậc ${Math.round(m.caoBac)}</text>
+      ${cheDo === 've' ? html`<polyline points=${nhap2.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')} class="mc-gam" />${nhap2.map(q => html`<circle cx=${X(q[0])} cy=${Y(q[1])} r="4" class="mc-dinh" />`)}`
+      : html`<polygon points=${m.diem.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')} class="mc-gam" />
+        ${m.canh.map((_, j) => lbl(j))}
+        ${(cheDo === 'keo' || cheDo === 'bot') && m.diem.map((q, j) => html`<circle cx=${X(q[0])} cy=${Y(q[1])} r="6" class="mc-dinh" onPointerDown=${(e: PointerEvent) => { e.stopPropagation(); if (cheDo === 'bot') { if (m.diem.length > 3) datBien(b => { b.splice(j, 1); return b; }); } else { keo.current = j; (e.target as Element).setPointerCapture?.(e.pointerId); } }} />`)}`}
     </svg>
     <div class="tk-dong nho"><span>${tom(i)}</span></div>
     <div class="luoi3">
-      <button class="o-vuong chinh-cam" onClick=${() => nhap('day', true)}>📏 Đo lần lượt các cạnh</button>
-      <button class="o-vuong" onClick=${() => setBan({ tieuDe: 'Cao gầm tại…', phu: 'khoảng cách từ chân gầm (phía thấp), mm', xong: (v: number) => { onNhac(`Cao gầm tại ${Math.round(v)} mm: ${Math.round(caoGamTai(m.day, m.cao, v))} mm`); setBan(null); } })}>↕ Cao gầm tại…</button>
-      <button class="o-vuong" onClick=${() => datMc(mc => { mc.lat = !mc.lat; })}>⇄ Lật hướng nhìn</button>
+      <button class="o-vuong chinh-cam" onClick=${() => nhapCanh(0, true)}>📏 Đo lần lượt các cạnh</button>
+      <button class="o-vuong" onClick=${onAnh} title="Ghi chú / ảnh">📎</button>
+      <button class="o-vuong" onClick=${() => setBan({ tieuDe: 'Cao gầm tại…', phu: 'khoảng cách từ chân gầm (phía thấp), mm', xong: (v: number) => { onNhac(`Cao gầm tại ${Math.round(v)} mm: ${Math.round(caoTaiX(m.diem, Math.min(...m.diem.map(q => q[0])) + v))} mm`); setBan(null); } })}>↕ Cao gầm tại…</button>
     </div>
-    <div class="chan-bang"><button onClick=${() => datMc(mc => { delete mc.day; delete mc.cao; delete mc.xien; })}>Về mặc định</button><button onClick=${() => onChonVe(null)}>‹ Các mặt cắt</button><button class="chinh rong" onClick=${onXong}>Xong</button></div>
+    <div class="luoi4">
+      <button class="o-vuong" disabled=${i <= 0} onClick=${() => { setCheDo(null); onChonVe(i - 1); }}>‹ MC trước</button>
+      <button class="o-vuong" disabled=${i >= h.ve.length - 1} onClick=${() => { setCheDo(null); onChonVe(i + 1); }}>MC sau ›</button>
+      <button class="o-vuong" onClick=${() => datMc(mc => { mc.lat = !mc.lat; })}>⇄ Lật hướng nhìn</button>
+      <button class="o-vuong" onClick=${() => { setCheDo(null); datMc(mc => { delete mc.day; delete mc.cao; delete mc.xien; delete mc.nghi; delete mc.dau; delete mc.bien; }); }}>Về mặc định</button>
+      <button class=${'o-vuong' + (cheDo === 've' ? ' chon' : '')} onClick=${batDauVe}>✎ Vẽ biên dạng mới</button>
+      ${nutCd('keo', '✥ Kéo đỉnh')}${nutCd('them', '+ Đỉnh')}${nutCd('bot', '− Đỉnh')}
+    </div>
+    <div class="chan-bang"><button onClick=${() => onChonVe(null)}>‹ Các mặt cắt</button><button class="chinh rong" onClick=${onXong}>Xong</button></div>
   </div>`;
 }

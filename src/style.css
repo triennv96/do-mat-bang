@@ -810,3 +810,16 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .bp-chan { display: flex; align-items: flex-start; gap: 8px; }
 .bp-chan .bp-buoc { flex: 1; }
 .bo-phan { border: 1px dashed var(--vien); background: none; border-radius: 8px; padding: 4px 8px; font-size: 12px; color: #5f666b; white-space: nowrap; margin-top: 6px; }
+/* Mặt cắt gầm: sửa biên dạng, đường MC trên mặt bằng */
+.luoi4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.luoi4 .o-vuong { font-size: 12.5px; padding: 9px 4px; }
+.o-vuong.chon { background: #fff1e8; border-color: var(--cam); color: var(--cam); }
+.o-vuong:disabled { opacity: .45; }
+.hinh-mc.sua { cursor: crosshair; touch-action: none; }
+.mc-dinh { fill: #fff; stroke: var(--cam); stroke-width: 2; cursor: grab; }
+.duong-mc line { stroke: #d9534f; stroke-width: 1.2; stroke-dasharray: 10 3 2 3; opacity: .55; }
+.duong-mc.dang line { stroke-width: 1.8; opacity: 1; }
+.duong-mc text { font: 700 10px sans-serif; fill: #d9534f; }
+.so-rong-ve rect { fill: #fff; stroke: #e58a4e; stroke-width: 1; }
+.so-rong-ve text { font: 600 9.5px sans-serif; fill: #3a3f45; }
+@media (max-width: 700px) { .luoi4 { grid-template-columns: repeat(2, 1fr); } }

@@ -6,7 +6,7 @@ export type KieuThang = 'thang' | 'L' | 'U';
 export type LanCan = 'kinh' | 'song' | 'khong';
 
 /** Số đo một mặt cắt gầm (một vế). Thiếu thì tự tính từ hình thang. */
-export interface MatCat { day?: number; cao?: number; xien?: number; lat?: boolean }
+export interface MatCat { day?: number; cao?: number; xien?: number; nghi?: number; dau?: number; lat?: boolean; bien?: Diem[] }
 
 export interface Thang {
   kieu: KieuThang;
@@ -96,25 +96,59 @@ export const khungVe = (ve: Ve): Diem[] => {
   return [g, [g[0] + e[0], g[1] + e[1]], [g[0] + e[0] + w[0], g[1] + e[1] + w[1]], [g[0] + w[0], g[1] + w[1]]];
 };
 
-/** Mặt cắt gầm của vế i: đáy (chiều ngang gầm), cao sau, xiên; số nào đã đo thì giữ, số còn lại tự khớp. */
+export type KhoaMc = 'day' | 'cao' | 'xien' | 'nghi' | 'dau';
+export interface CanhMc { a: number; b: number; k: KhoaMc | null; ten: string; dai: number; da: boolean }
+export const TEN_MC: Record<KhoaMc, string> = { day: 'Đáy', cao: 'Cao sau', xien: 'Xiên', nghi: 'Đáy chiếu nghỉ', dau: 'Cao đầu' };
+
+/** Mặt cắt gầm của vế i qua tim vế. Trục x dọc vế từ mép bậc đầu, y từ sàn lên (mm).
+ *  Gầm = vùng dưới bụng thang (dày 150) và dưới chiếu nghỉ đi sau vế (dày 210). Số đã đo thì giữ, còn lại tự khớp. */
 export function matCat(p: Phong, v: Vat, i: number) {
   const t = layThang(v);
   const h = hinhThang(t, v.rong / 2, v.sau / 2, p.caoTran);
   const ve = h.ve[i] || h.ve[0];
   const truoc = h.ve.slice(0, i).reduce((s, x) => s + x.bac, 0);
   const caoDau = truoc * h.caoBac;                       // cao sàn bậc đầu vế
-  const sauBac = ve.dai / ve.bac;
-  const uocDay = Math.max(0, ve.dai - sauBac), uocCao = Math.max(0, (truoc + ve.bac - 1) * h.caoBac);
+  const n = ve.bac, sauBac = ve.dai / n, cb = h.caoBac, tan = cb / sauBac, cos = Math.cos(Math.atan(tan));
+  const w = cb + 150 / cos;                              // từ đường mũi bậc xuống bụng (đứng)
+  const bung = (d: number) => caoDau + cb + d * tan - w;
+  const coDau = caoDau > 0;
+  const x0 = coDau ? 0 : Math.min(ve.dai, Math.max(0, (w - cb) / tan));
+  const ng = h.nghi[i];
+  const sauNghi = ng ? Math.max(0, ...ng.map(q => (q[0] - ve.goc[0]) * ve.huong[0] + (q[1] - ve.goc[1]) * ve.huong[1] - ve.dai)) : 0;
+  const coNghi = !!ng && sauNghi > 1;
+  let uDay: number, uCao: number, uNghi = 0;
+  if (coNghi) {
+    const yU = caoDau + n * cb - 210;
+    const dI = Math.min(ve.dai + sauNghi, Math.max(x0, (yU - (caoDau + cb - w)) / tan));
+    uDay = ve.dai + sauNghi - x0; uCao = yU; uNghi = ve.dai + sauNghi - dI;
+  } else { uDay = Math.max(0, ve.dai - x0); uCao = Math.min(p.caoTran, Math.max(0, bung(ve.dai))); }
+  const uDau = coDau ? Math.max(0, bung(0)) : 0;
   const m = t.mc?.[i] || {};
-  let day = m.day ?? uocDay, cao = m.cao ?? uocCao;
+  const day = m.day ?? uDay, nghi = coNghi ? Math.min(day, m.nghi ?? uNghi) : 0, dau = coDau ? (m.dau ?? uDau) : 0;
+  let base = day - nghi, rise = (m.cao ?? uCao) - dau;
   if (m.xien !== undefined) {
-    if (m.day !== undefined && m.cao === undefined) cao = Math.sqrt(Math.max(0, m.xien ** 2 - day ** 2));
-    else if (m.cao !== undefined && m.day === undefined) day = Math.sqrt(Math.max(0, m.xien ** 2 - cao ** 2));
-    else if (m.day === undefined && m.cao === undefined) { const k = m.xien / Math.hypot(uocDay, uocCao); day = uocDay * k; cao = uocCao * k; }
+    if (m.day !== undefined && m.cao === undefined) rise = Math.sqrt(Math.max(0, m.xien ** 2 - base ** 2));
+    else if (m.cao !== undefined && m.day === undefined) base = Math.sqrt(Math.max(0, m.xien ** 2 - rise ** 2));
+    else if (m.day === undefined && m.cao === undefined) { const k = m.xien / (Math.hypot(base, rise) || 1); base *= k; rise *= k; }
   }
-  const xien = m.xien ?? Math.hypot(day, cao);
-  const gocDo = Math.atan2(cao, day) * 180 / Math.PI;
-  return { ve, sauBac, caoBac: h.caoBac, bac: ve.bac, caoDau, day, cao, xien, gocDo, da: { day: m.day !== undefined, cao: m.cao !== undefined, xien: m.xien !== undefined }, lat: !!m.lat };
+  const dayF = nghi + base, cao = dau + rise, xien = m.xien ?? Math.hypot(base, rise);
+  const gocDo = Math.atan2(rise, base) * 180 / Math.PI;
+  const da = { day: m.day !== undefined, cao: m.cao !== undefined, xien: m.xien !== undefined, nghi: m.nghi !== undefined, dau: m.dau !== undefined };
+  // Biên dạng: mặc định tự dựng; đã vẽ/kéo tay thì dùng đúng các đỉnh đã lưu
+  let diem: Diem[], canh: CanhMc[];
+  if (m.bien && m.bien.length >= 3) {
+    diem = m.bien;
+    canh = diem.map((q, k) => { const r = diem[(k + 1) % diem.length]; return { a: k, b: (k + 1) % diem.length, k: null, ten: 'Cạnh ' + (k + 1), dai: Math.hypot(r[0] - q[0], r[1] - q[1]), da: true }; });
+  } else {
+    diem = [[x0, 0], [x0 + dayF, 0], [x0 + dayF, cao]];
+    const khoa: KhoaMc[] = ['day', 'cao'];
+    if (coNghi) { diem.push([x0 + dayF - nghi, cao]); khoa.push('nghi'); }
+    khoa.push('xien');
+    if (coDau) { diem.push([x0, dau]); khoa.push('dau'); }
+    const giaTri: Record<KhoaMc, number> = { day: dayF, cao, xien, nghi, dau };
+    canh = khoa.map((k, j) => ({ a: j, b: (j + 1) % diem.length, k, ten: k === 'xien' ? 'Xiên ' + (i + 1) : TEN_MC[k], dai: giaTri[k], da: da[k] }));
+  }
+  return { ve, sauBac, caoBac: cb, bac: n, caoDau, x0, sauNghi, coNghi, coDau, day: dayF, cao, xien, nghi, dau, gocDo, da, lat: !!m.lat, diem, canh, tuDo: !!m.bien };
 }
 
 /** Chiều cao gầm tại khoảng cách x (mm) tính từ chân đáy phía thấp. */
