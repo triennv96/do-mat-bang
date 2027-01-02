@@ -4,7 +4,7 @@ import { useRef, useState } from 'preact/hooks';
 import { hinhPhong } from './banve.ts';
 import { khungVat } from './vat.ts';
 import type { Phong, Vat } from './mohinh.ts';
-import { apThang, hinhThang, HUONG_GOC, layThang, matCat, soBac, type KhoaMc, type MatCat, type Thang } from './thang.ts';
+import { apThang, BAC_CHUAN, hinhThang, HUONG_GOC, layThang, matCat, soBac, type KhoaMc, type MatCat, type Thang } from './thang.ts';
 import type { Diem } from './mohinh.ts';
 
 interface PropsThang {
@@ -32,7 +32,9 @@ export function BangThang({ p, vt, suaV, onMatCat, onXoa, onXong }: PropsThang) 
     ${t.kieu === 'thang' && html`<div class="luoi2">${o('Rộng', 'r1')}${o('Dài', 'd1')}</div>`}
     ${t.kieu === 'L' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng (theo vế 1)', 'd1')}${o('Rộng tổng (theo vế 2)', 'd2')}</div>`}
     ${t.kieu === 'U' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng', 'd1')}<label class="dong-nhap doc"><span>Rộng tổng (2 vế + khe)</span><input type="number" value=${t.r1 + t.r2 + t.khe} onChange=${(e: any) => { const v = Math.round(+e.target.value || 0); doi(t2 => { t2.khe = Math.max(0, v - t2.r1 - t2.r2); }, 'khe'); }} /></label>${o('Khe giữa 2 vế', 'khe')}</div>`}
-    <p class="mo nho">Ước tính (theo cao trần ${p.caoTran}): ${soBac(p.caoTran)} bậc · cao bậc ≈${Math.round(h.caoBac)} · sâu bậc ≈${Math.round(h.sauBac)}. Số làm tủ gầm: đo ở ✂ Mặt cắt gầm.</p>
+    <div class="nhan">Số bậc 1 tầng (luôn lẻ, tối thiểu 17):</div>
+    <div class="luoi-chon c5">${nut(!t.soBac, `Tự (${soBac(p.caoTran)})`, () => doi(t2 => { delete t2.soBac; }))}${BAC_CHUAN.map(n => nut(t.soBac === n, String(n), () => doi(t2 => { t2.soBac = n; })))}</div>
+    <p class="mo nho">Ước tính (theo cao trần ${p.caoTran}): ${h.bac} bậc · cao bậc ≈${Math.round(h.caoBac)} · sâu bậc ≈${Math.round(h.sauBac)}. Số làm tủ gầm: đo ở ✂ Mặt cắt gầm.</p>
     <button class="hang" onClick=${onMatCat}>✂ Mặt cắt gầm — số làm tủ gầm thang</button>
     <div class="hang-huong">
       <button onClick=${() => suaV(vt.id, x => { x.goc = ((x.goc || 0) + 270) % 360; })}>⟲ 90°</button>

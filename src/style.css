@@ -262,6 +262,7 @@ button.chinh { background: var(--cam); color: #fff; border-color: var(--cam) !im
 .luoi-chon { display: grid; gap: 6px; }
 .luoi-chon.c2 { grid-template-columns: 1fr 1fr; }
 .luoi-chon.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.luoi-chon.c5 { grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; }
 .o-chon { padding: 10px 6px; border-radius: 10px; border: 1px solid var(--vien); background: #fff; font-weight: 500; line-height: 1.2; }
 .o-chon.chon { background: var(--cam); border-color: var(--cam); color: #fff; font-weight: 650; }
 .dong-nhap { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; font-size: 13px; color: #444; }

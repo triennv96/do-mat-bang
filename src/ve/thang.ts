@@ -15,6 +15,7 @@ export interface Thang {
   d1: number; d2: number;   // dài tổng theo vế 1; L: dài tổng theo vế 2
   khe: number;              // U: khe giữa 2 vế
   rePhai?: boolean;         // L/U: vế 2 nằm bên phải người đi lên
+  soBac?: number;           // số bậc chọn tay (mặc định tự chọn 17/21/23/25)
   mc?: MatCat[];            // mặt cắt theo vế
 }
 
@@ -36,14 +37,22 @@ export function apThang(v: Vat, t: Thang) {
   v.rong = Math.round(r); v.sau = Math.round(s);
 }
 
-export const soBac = (caoTran: number) => Math.max(2, Math.round(caoTran / CAO_BAC));
+/** Số bậc một tầng luôn lẻ, tối thiểu 17: chọn trong 17, 21, 23, 25 (cao tầng lớn hơn thì số lẻ kế tiếp),
+ *  lấy số nhỏ nhất để cao bậc không quá 180 mm. */
+export const BAC_CHUAN = [17, 21, 23, 25];
+export const soBac = (caoTran: number, chon?: number) => {
+  if (chon && chon >= 3) return chon;
+  for (const n of BAC_CHUAN) if (caoTran / n <= CAO_BAC) return n;
+  let n = 27; while (caoTran / n > CAO_BAC) n += 2;
+  return n;
+};
 
 /** Một vế: hình chữ nhật cục bộ, hướng đi (đơn vị), số bậc. Chiếu nghỉ là ô không có bậc. */
 export interface Ve { goc: Diem; huong: Diem; ngang: Diem; dai: number; rong: number; bac: number; dau?: number }
 export interface HinhThang { ve: Ve[]; nghi: Diem[][]; caoNghi: number[]; vien: Diem[]; muiTen: Diem[]; bac: number; caoBac: number; sauBac: number }
 
 export function hinhThang(t: Thang, hr: number, hs: number, caoTran: number): HinhThang {
-  const n = soBac(caoTran), caoBac = caoTran / n;
+  const n = soBac(caoTran, t.soBac), caoBac = caoTran / n;
   const vien: Diem[] = [];
   const s = t.rePhai ? 1 : -1;  // vế 2 về phía +a (phải) hay −a (trái)
   if (t.kieu === 'thang') {
