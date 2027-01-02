@@ -71,8 +71,8 @@ const conThieuDu = (ph: Phong): MucThieu[] => {
     }
     if (v.mon === 'cauThang') {
       const t = layThang(v);
-      const ks = t.kieu === 'thang' ? ['r1', 'd1'] : t.kieu === 'L' ? ['r1', 'r2', 'd1', 'd2'] : ['r1', 'r2', 'd1', 'khe'];
-      for (const k of ks) if (!da.includes(k)) { khoa.push(k); chu[k] = t.kieu === 'thang' ? (k === 'r1' ? 'rộng' : 'dài') : KHOA_THANG[k]; }
+      const ks = t.kieu === 'thang' ? ['r1', 'd1'] : t.kieu === 'L' ? ['r1', 'r2', 'd1', 'd2'] : t.kieu === 'U3' ? ['r1', 'd1', 'd2'] : t.kieu === 'xoan' ? ['d1'] : ['r1', 'r2', 'd1', 'khe'];
+      for (const k of ks) if (!da.includes(k)) { khoa.push(k); chu[k] = t.kieu === 'thang' ? (k === 'r1' ? 'rộng' : 'dài') : t.kieu === 'xoan' ? 'đường kính' : t.kieu === 'U3' ? ({ r1: 'rộng vế', d1: 'dài tổng', d2: 'rộng tổng' } as any)[k] : KHOA_THANG[k]; }
     }
     if (khoa.length) ds.push({ loai: 'vat', id: v.id, ten: mon.ten, khoa, chu });
   }
@@ -1304,7 +1304,7 @@ export function App() {
   }
   else if (vatChon && MON[vatChon.mon]?.hinh === 'cauThang') {
     const n = hinhThang(layThang(vatChon), vatChon.rong / 2, vatChon.sau / 2, p.caoTran).bac;
-    const kieu = { thang: '', L: ' chữ L', U: ' chữ U' }[layThang(vatChon).kieu];
+    const kieu = { thang: '', L: ' 2 vế vuông góc', U: ' 2 vế song song', U3: ' 3 vế', xoan: ' xoắn ốc' }[layThang(vatChon).kieu];
     bang = html`<div class="bang-trong bang-cua">
       <div class="bp-dau"><div><b>Cầu thang${kieu} ${n} bậc</b> <span class="the-uoc">≈ ước</span></div><button class="nut-x" onClick=${() => setChon(null)}>✕</button></div>
       ${the6({ sua: () => setThangBan('sua'), xoay: () => xoayVat(vatChon.id, 90), lat: () => suaV(vatChon.id, x => { const t = layThang(x); t.rePhai = !t.rePhai; x.thang = t; }), nhan: () => nhanBanVat(vatChon), ghi: () => moDinhKem({ loai: 'vat', id: vatChon.id }), xoa: () => xoaVat(vatChon.id) })}

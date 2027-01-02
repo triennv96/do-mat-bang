@@ -4,7 +4,7 @@ import { useRef, useState } from 'preact/hooks';
 import { hinhPhong } from './banve.ts';
 import { khungVat } from './vat.ts';
 import type { Phong, Vat } from './mohinh.ts';
-import { apThang, BAC_CHUAN, hinhThang, HUONG_GOC, layThang, matCat, soBac, type KhoaMc, type MatCat, type Thang } from './thang.ts';
+import { apThang, BAC_CHUAN, hinhThang, HUONG_GOC, layNghi, layThang, matCat, soBac, type KieuNghi, type KhoaMc, type MatCat, type Thang } from './thang.ts';
 import type { Diem } from './mohinh.ts';
 
 interface PropsThang {
@@ -26,21 +26,26 @@ export function BangThang({ p, vt, suaV, onMatCat, onXoa, onXong }: PropsThang) 
   const g = vt.goc || 0;
   return html`<div class="bang-trong bang-cua">
     <div class="bp-dau"><b>Cầu thang · ${p.ten}</b><button class="nut-x" onClick=${onXong}>✕</button></div>
-    <div class="luoi-chon c3">${nut(t.kieu === 'thang', 'Thẳng', () => doi(t2 => { t2.kieu = 'thang'; }))}${nut(t.kieu === 'L', 'Chữ L', () => doi(t2 => { t2.kieu = 'L'; if (t2.d1 < 2000) t2.d1 = 3460; }))}${nut(t.kieu === 'U', 'Chữ U', () => doi(t2 => { t2.kieu = 'U'; if (t2.d1 < 2000) t2.d1 = 3460; }))}</div>
+    <div class="luoi-chon c4">${nut(t.kieu === 'thang', '1 vế thẳng', () => doi(t2 => { t2.kieu = 'thang'; }))}${nut(t.kieu === 'U' || t.kieu === 'L', '2 vế', () => doi(t2 => { t2.kieu = 'U'; delete t2.nghi; if (t2.d1 < 2000) t2.d1 = 3460; }))}${nut(t.kieu === 'U3', '3 vế', () => doi(t2 => { t2.kieu = 'U3'; delete t2.nghi; if (t2.d1 < 2400) t2.d1 = 3000; if (t2.d2 < t2.r1 * 2 + 600) t2.d2 = t2.r1 * 2 + 1000; }))}${nut(t.kieu === 'xoan', 'Xoắn ốc', () => doi(t2 => { t2.kieu = 'xoan'; if (t2.d1 < 1200 || t2.d1 > 2600) t2.d1 = 1600; }))}</div>
+    ${(t.kieu === 'U' || t.kieu === 'L') && html`<div class="luoi-chon c2">${nut(t.kieu === 'U', '2 vế song song', () => doi(t2 => { t2.kieu = 'U'; delete t2.nghi; }))}${nut(t.kieu === 'L', '2 vế vuông góc', () => doi(t2 => { t2.kieu = 'L'; delete t2.nghi; }))}</div>`}
+    ${(t.kieu === 'U' || t.kieu === 'L' || t.kieu === 'U3') && html`<div class="nhan">Chiếu nghỉ${t.kieu === 'U3' ? ' (2 ô vuông cạnh = rộng vế)' : ''}:</div>
+      <div class=${'luoi-chon ' + (t.kieu === 'U' ? 'c4' : 'c3')}>${(t.kieu === 'U' ? [['chuNhat', 'Chữ nhật'], ['vuong', 'Vuông'], ['cheo', 'Chéo ½ vuông'], ['quat', 'Xòe quạt 3 bậc']] : [['vuong', 'Vuông'], ['cheo', 'Chéo ½ vuông'], ['quat', 'Xòe quạt 3 bậc']]).map(([k, ten]) => nut(layNghi(t) === k, ten, () => doi(t2 => { t2.nghi = k as KieuNghi; })))}</div>`}
     <div class="nhan">Lan can (chỉ phía hở, mép sát tường không làm):</div>
     <div class="luoi-chon c3">${nut(t.lanCan === 'kinh', 'Kính + tay vịn', () => doi(t2 => { t2.lanCan = 'kinh'; }))}${nut(t.lanCan === 'song', 'Song đứng', () => doi(t2 => { t2.lanCan = 'song'; }))}${nut(t.lanCan === 'khong', 'Không lan can', () => doi(t2 => { t2.lanCan = 'khong'; }))}</div>
     ${t.kieu === 'thang' && html`<div class="luoi2">${o('Rộng', 'r1')}${o('Dài', 'd1')}</div>`}
+    ${t.kieu === 'U3' && html`<div class="luoi2">${o('Rộng vế', 'r1')}${o('Dài tổng', 'd1')}${o('Rộng tổng', 'd2')}</div>`}
+    ${t.kieu === 'xoan' && html`<div class="luoi2">${o('Đường kính', 'd1')}</div>`}
     ${t.kieu === 'L' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng (theo vế 1)', 'd1')}${o('Rộng tổng (theo vế 2)', 'd2')}</div>`}
     ${t.kieu === 'U' && html`<div class="luoi2">${o('Rộng vế 1', 'r1')}${o('Rộng vế 2', 'r2')}${o('Dài tổng', 'd1')}<label class="dong-nhap doc"><span>Rộng tổng (2 vế + khe)</span><input type="number" value=${t.r1 + t.r2 + t.khe} onChange=${(e: any) => { const v = Math.round(+e.target.value || 0); doi(t2 => { t2.khe = Math.max(0, v - t2.r1 - t2.r2); }, 'khe'); }} /></label>${o('Khe giữa 2 vế', 'khe')}</div>`}
     <div class="nhan">Số bậc 1 tầng (luôn lẻ, tối thiểu 17):</div>
-    <div class="luoi-chon c5">${nut(!t.soBac, `Tự (${soBac(p.caoTran)})`, () => doi(t2 => { delete t2.soBac; }))}${BAC_CHUAN.map(n => nut(t.soBac === n, String(n), () => doi(t2 => { t2.soBac = n; })))}</div>
+    <div class="luoi-chon c6">${nut(!t.soBac, `Tự (${soBac(p.caoTran)})`, () => doi(t2 => { delete t2.soBac; }))}${BAC_CHUAN.map(n => nut(t.soBac === n, String(n), () => doi(t2 => { t2.soBac = n; })))}</div>
     <p class="mo nho">Ước tính (theo cao trần ${p.caoTran}): ${h.bac} bậc · cao bậc ≈${Math.round(h.caoBac)} · sâu bậc ≈${Math.round(h.sauBac)}. Số làm tủ gầm: đo ở ✂ Mặt cắt gầm.</p>
-    <button class="hang" onClick=${onMatCat}>✂ Mặt cắt gầm — số làm tủ gầm thang</button>
+    ${t.kieu !== 'xoan' && html`<button class="hang" onClick=${onMatCat}>✂ Mặt cắt gầm — số làm tủ gầm thang</button>`}
     <div class="hang-huong">
       <button onClick=${() => suaV(vt.id, x => { x.goc = ((x.goc || 0) + 270) % 360; })}>⟲ 90°</button>
       ${Object.entries(HUONG_GOC).map(([k, v]) => html`<button class=${g === v ? 'chon' : ''} onClick=${() => suaV(vt.id, x => { x.goc = v; })}>${k}</button>`)}
       <button onClick=${() => suaV(vt.id, x => { x.goc = ((x.goc || 0) + 90) % 360; })}>⟳ 90°</button>
-      ${t.kieu !== 'thang' && html`<button class=${t.rePhai ? 'chon' : ''} onClick=${() => doi(t2 => { t2.rePhai = !t2.rePhai; })}>${t.rePhai ? 'Rẽ phải' : 'Rẽ trái'}</button>`}
+      ${t.kieu !== 'thang' && html`<button class=${t.rePhai ? 'chon' : ''} onClick=${() => doi(t2 => { t2.rePhai = !t2.rePhai; })}>${t.kieu === 'xoan' ? (t.rePhai ? 'Quay phải' : 'Quay trái') : t.rePhai ? 'Rẽ phải' : 'Rẽ trái'}</button>`}
     </div>
     <div class="chan-bang"><button class="do-chu" onClick=${onXoa}>🗑 Xoá cầu thang</button><button class="chinh rong" onClick=${onXong}>Xong</button></div>
     <p class="mo nho">Hướng lên ${g}° · trên mặt bằng: kéo tay nắm ↻ để xoay, kéo thang để dời.</p>
@@ -143,7 +148,7 @@ export function BangMatCat({ p, vt, i, suaV, setBan, onChonVe, onNhac, onAnh, on
   const bac: string[] = [`${X(0)},${Y(m.caoDau)}`];
   for (let b = 0; b < m.bac; b++) { const y = m.caoDau + (b + 1) * m.caoBac; bac.push(`${X(b * m.sauBac)},${Y(y)}`, `${X((b + 1) * m.sauBac)},${Y(y)}`); }
   const yTop = m.coNghi ? m.caoNghi : m.caoDau + m.bac * m.caoBac;
-  if (m.coNghi) bac.push(`${X(m.ve.dai)},${Y(yTop)}`, `${X(m.ve.dai + m.sauNghi)},${Y(yTop)}`, `${X(m.ve.dai + m.sauNghi)},${Y(yTop - 210)}`);
+  if (m.coNghi) bac.push(`${X(m.ve.dai)},${Y(yTop)}`, `${X(m.ve.dai + m.sauNghi)},${Y(yTop)}`, `${X(m.ve.dai + m.sauNghi)},${Y(m.yDayNghi)}`);
   const kt = bacDauToiTuong(p, vt, i);
   const lbl = (j: number) => {
     const c = m.canh[j], a = m.diem[c.a], b = m.diem[c.b];

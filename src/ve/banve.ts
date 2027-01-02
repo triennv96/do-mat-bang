@@ -857,7 +857,14 @@ function hinhCauThang(vt: Vat, hr: number, hs: number, caoTran: number): any {
     out.push(html`<polygon points=${P(khungVe(ve))} class="nen" vector-effect="non-scaling-stroke" />`);
     for (const [a, b] of vachBac(ve)) out.push(html`<line x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]} class="mo" vector-effect="non-scaling-stroke" />`);
   }
-  for (const n of h.nghi) out.push(html`<polygon points=${P(n)} class="nen nghi" vector-effect="non-scaling-stroke" />`);
+  for (const nhom of h.oNghi) if (nhom) for (const o of nhom) out.push(html`<polygon points=${P(o.d)} class="nen nghi" vector-effect="non-scaling-stroke" />`);
+  if (h.xoan) {
+    const { R, rc, a0, da } = h.xoan;
+    out.push(html`<circle r=${R} class="nen" vector-effect="non-scaling-stroke" />`);
+    const soVach = Math.min(h.bac, Math.ceil((2 * Math.PI) / Math.abs(da)));
+    for (let b = 0; b <= soVach; b++) { const a = a0 + b * da; out.push(html`<line x1=${Math.cos(a) * rc} y1=${Math.sin(a) * rc} x2=${Math.cos(a) * R} y2=${Math.sin(a) * R} class="mo" vector-effect="non-scaling-stroke" />`); }
+    out.push(html`<circle r=${rc} class="dac" />`);
+  }
   out.push(html`<polyline points=${P(h.muiTen)} class="mui-thang" vector-effect="non-scaling-stroke" />`);
   const [ex, ey] = h.muiTen[h.muiTen.length - 1], [fx, fy] = h.muiTen[h.muiTen.length - 2];
   const L = Math.hypot(ex - fx, ey - fy) || 1, ux = (ex - fx) / L, uy = (ey - fy) / L, k = Math.min(140, hr * 0.4);

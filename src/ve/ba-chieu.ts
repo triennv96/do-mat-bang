@@ -168,7 +168,7 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
       };
       // Kiểu thang khối liền (bê tông ốp gỗ): mỗi vế một khối đặc — mặt trên bậc, bụng dưới phẳng nghiêng
       const vlThan = new THREE.MeshStandardMaterial({ color: '#c9b08f', roughness: 0.85, side: THREE.DoubleSide });
-      const TB = 0.03, CAO_LC = 0.9, DAY_BUNG = 0.15, DAY_NGHI = 0.18;
+      const TB = 0.03, CAO_LC = 0.9, DAY_BUNG = 0.15;
       const vlSong = new THREE.MeshStandardMaterial({ color: '#1f2123', roughness: 0.5, side: THREE.DoubleSide });
       // Mép (toạ độ cục bộ, mm) nằm sát một tường của phòng thì không làm lan can
       const kcDoan = (pt: [number, number], a: number[], b: number[]) => {
@@ -179,7 +179,8 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
       const satTuong = (A: [number, number], B: [number, number]) => H.tuong.some(tw =>
         [0.15, 0.5, 0.85].every(f => kcDoan(the([A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]), tw.a, tw.b) < 150));
       // Lan can ngang quanh chiếu nghỉ: mỗi cạnh trừ phần nối với vế và phần sát tường
-      const lanCanNghi = (ng: [number, number][], yN: number) => {
+      const trongDa = (pt: [number, number], d: [number, number][]) => { let c = false; for (let a = 0, b = d.length - 1; a < d.length; b = a++) if ((d[a][1] > pt[1]) !== (d[b][1] > pt[1]) && pt[0] < (d[b][0] - d[a][0]) * (pt[1] - d[a][1]) / (d[b][1] - d[a][1]) + d[a][0]) c = !c; return c; };
+      const lanCanNghi = (ng: [number, number][], cac: { d: [number, number][]; cao: number }[]) => {
         const cx = ng.reduce((s2, x) => s2 + x[0], 0) / ng.length, cy = ng.reduce((s2, x) => s2 + x[1], 0) / ng.length;
         const mepVe = h.ve.flatMap(v => {
           const Q = (d: number, w2: number): [number, number] => [v.goc[0] + v.huong[0] * d + v.ngang[0] * w2, v.goc[1] + v.huong[1] * d + v.ngang[1] * w2];
@@ -201,7 +202,15 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
             const lo = Math.min(t1, t2), hi = Math.max(t1, t2);
             khoang = khoang.flatMap(([x0, x1]) => hi <= x0 || lo >= x1 ? [[x0, x1]] : [...(lo > x0 ? [[x0, lo]] : []), ...(hi < x1 ? [[hi, x1]] : [])] as [number, number][]);
           }
+          // Cắt mỗi đoạn theo ô chiếu nghỉ (ô bậc xòe/chéo cao khác nhau): mỗi khúc một độ cao
+          const caoTai = (t: number) => { const pt: [number, number] = [A[0] + hu[0] * t + ngg[0] * 60, A[1] + hu[1] * t + ngg[1] * 60]; const o = cac.find(c => trongDa(pt, c.d)) || cac[0]; return M(o.cao); };
+          const khuc: [number, number, number][] = [];
           for (const [x0, x1] of khoang) {
+            let a0 = x0, y0k = caoTai(x0 + 1);
+            for (let t = x0 + 20; t < x1; t += 20) { const y = caoTai(t); if (Math.abs(y - y0k) > 0.001) { khuc.push([a0, t, y0k]); a0 = t; y0k = y; } }
+            khuc.push([a0, x1, y0k]);
+          }
+          for (const [x0, x1, yN] of khuc) {
             if (x1 - x0 < 40) continue;
             const g0: [number, number] = [A[0] + hu[0] * x0, A[1] + hu[1] * x0], g1: [number, number] = [A[0] + hu[0] * x1, A[1] + hu[1] * x1];
             if (satTuong(g0, g1)) continue;
@@ -226,10 +235,13 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
         const w = cb + DAY_BUNG / cos;                           // khoảng đứng từ đường mũi bậc xuống bụng
         const bung = (d: number) => y0 + cb + d * tan - w;
         const dChan = Math.min(L, Math.max(0, (w - cb) / tan));  // chỗ bụng chạm sàn / chiếu nghỉ
-        const mc: [number, number][] = [[0, y0]];
+        // Vế xuất phát từ chiếu nghỉ: kéo bụng lùi 1 bậc vào trong chiếu nghỉ để gặp đúng đáy ô chiếu nghỉ cuối
+        const tuNghi = (ve.dau || 0) > 0;
+        const mc: [number, number][] = tuNghi ? [[-sb, y0 - TB], [0, y0 - TB]] : [[0, y0]];
         for (let b = 0; b < n; b++) mc.push([b * sb, y0 + (b + 1) * cb - TB], [(b + 1) * sb, y0 + (b + 1) * cb - TB]);
         mc.push([L, Math.max(y0, bung(L))]);
-        if (dChan > 0) mc.push([dChan, y0]);
+        if (tuNghi) mc.push([-sb, y0 - w]);
+        else if (dChan > 0) mc.push([dChan, y0]);
         tamDung(ve, 0, mc, rongM(ve), vlThan);
         // Mặt bậc ốp gỗ, mũi nhô 20 mm
         for (let b = 0; b < n; b++) {
@@ -264,13 +276,39 @@ export function dungCanh(el: HTMLElement, dsVao: Phong | Phong[]): Canh {
           }
         }
         // Chiếu nghỉ: tấm đặc dày như sàn, mặt ốp gỗ
-        if (h.nghi[iv]) {
-          const yN = M(h.caoNghi[iv]);
-          phien(h.nghi[iv], yN - TB - DAY_NGHI, DAY_NGHI, vlThan);
-          phien(h.nghi[iv], yN - TB, TB, vlGo);
-          if (th.lanCan !== 'khong') lanCanNghi(h.nghi[iv], yN);
+        if (h.oNghi[iv]) {
+                    // Mỗi ô dày như vế (đáy = mặt ô − w): ô đầu gặp đúng bụng vế đến, ô cuối gặp bụng vế đi
+          for (const o of h.oNghi[iv]) { const yo = M(o.cao); phien(o.d, yo - w, w - TB, vlThan); phien(o.d, yo - TB, TB, vlGo); }
+          if (th.lanCan !== 'khong') lanCanNghi(h.nghi[iv], h.oNghi[iv]);
         }
       });
+      // Thang xoắn ốc: bậc rẻ quạt quanh trụ giữa, lan can song theo mép ngoài
+      if (h.xoan) {
+        const { R, rc, a0, da } = h.xoan, cb = M(h.caoBac);
+        const Pc = (a: number, rr: number): [number, number] => [Math.cos(a) * rr, Math.sin(a) * rr];
+        const W3 = (q: [number, number], y: number) => { const [x, z] = the(q); return new THREE.Vector3(M(x), y, M(z)); };
+        const ong = (a: THREE.Vector3, b: THREE.Vector3, rr: number, vl: THREE.Material) => {
+          const d = new THREE.Vector3().subVectors(b, a);
+          const me = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, d.length(), 10), vl);
+          me.position.copy(a).addScaledVector(d, 0.5);
+          me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+          scene.add(me);
+        };
+        const dinh: THREE.Vector3[] = [];
+        for (let b = 0; b < h.bac; b++) {
+          const a1 = a0 + b * da, a2 = a1 + da, y = (b + 1) * cb, d: [number, number][] = [];
+          for (let k2 = 0; k2 <= 6; k2++) d.push(Pc(a1 + (a2 - a1) * k2 / 6, R));
+          d.push(Pc(a2, rc), Pc(a1, rc));
+          phien(d, y - 0.06, 0.06, vlGo);
+          if (th.lanCan !== 'khong') {
+            const am = (a1 + a2) / 2, q = Pc(am, R - 45);
+            ong(W3(q, y), W3(q, y + CAO_LC), 0.012, vlSong);
+            dinh.push(W3(q, y + CAO_LC));
+          }
+        }
+        ong(W3([0, 0], 0), W3([0, 0], M(p.caoTran)), M(rc), vlVin);
+        for (let k2 = 1; k2 < dinh.length; k2++) ong(dinh[k2 - 1], dinh[k2], 0.025, vlVin);
+      }
       return;
     }
     if (m.hinh === 'sen' || m.hinh === 'thoat') { add(0.002, 0.004); return; }
